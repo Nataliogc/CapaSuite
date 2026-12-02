@@ -659,7 +659,7 @@
         const statusBadge = document.getElementById('dayDetailStatusBadge');
         const closedInExpedia = !!(my && !my.sold && (my.originalSold === true || my.originalStatus === 'sold'));
         if (closedInExpedia) {
-            statusBadge.innerText = 'Ventas cerradas en Expedia · tarifa manual';
+            statusBadge.innerText = 'Ventas cerradas · tarifa manual';
             statusBadge.style.background = 'rgba(100, 116, 139, 0.14)';
             statusBadge.style.color = '#475569';
         } else if (my && my.sold) {
