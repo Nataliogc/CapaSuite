@@ -63,10 +63,12 @@
 
     function switchIntelTab(tabId) {
         activeIntelTab = tabId;
-        const tabs = ['daily', 'month_dow', 'comparison'];
+        const tabs = ['daily', 'month_dow', 'comparison', 'closed'];
+        const btnIds = { daily: 'tabBtnDaily', month_dow: 'tabBtnMonthDow', comparison: 'tabBtnComparison', closed: 'tabBtnClosed' };
+        const containerIds = { daily: 'viewContainerDaily', month_dow: 'viewContainerMonthDow', comparison: 'viewContainerComparison', closed: 'viewContainerClosed' };
         tabs.forEach(t => {
-            const btn = document.getElementById(t === 'daily' ? 'tabBtnDaily' : (t === 'month_dow' ? 'tabBtnMonthDow' : 'tabBtnComparison'));
-            const container = document.getElementById(t === 'daily' ? 'viewContainerDaily' : (t === 'month_dow' ? 'viewContainerMonthDow' : 'viewContainerComparison'));
+            const btn = document.getElementById(btnIds[t]);
+            const container = document.getElementById(containerIds[t]);
             if (btn) {
                 if (t === tabId) btn.classList.add('active');
                 else btn.classList.remove('active');
@@ -86,6 +88,8 @@
             renderMonthAndDowView(data, selMonth);
         } else if (tabId === 'comparison') {
             runComparisonAnalysis();
+        } else if (tabId === 'closed' && typeof window.renderClosedDatesView === 'function') {
+            window.renderClosedDatesView();
         }
     }
 
@@ -653,7 +657,12 @@
 
         // Status badge
         const statusBadge = document.getElementById('dayDetailStatusBadge');
-        if (my && my.sold) {
+        const closedInExpedia = !!(my && !my.sold && (my.originalSold === true || my.originalStatus === 'sold'));
+        if (closedInExpedia) {
+            statusBadge.innerText = 'Ventas cerradas en Expedia · tarifa manual';
+            statusBadge.style.background = 'rgba(100, 116, 139, 0.14)';
+            statusBadge.style.color = '#475569';
+        } else if (my && my.sold) {
             statusBadge.innerText = 'Ventas cerradas';
             statusBadge.style.background = 'rgba(239, 68, 68, 0.12)';
             statusBadge.style.color = '#dc2626';

@@ -15,20 +15,20 @@
     <script src="js/xlsx.full.min.js"></script>
     <script src="js/chart.js"></script>
     <script src="js/state.js"></script>
-    <script src="js/storage.js?v=20261202-2121"></script>
+    <script src="js/storage.js?v=20261202-2136"></script>
     <script src="js/revenue-history.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-    <script src="js/nav.js?v=20261202-2121"></script>
+    <script src="js/nav.js?v=20261202-2136"></script>
     <script src="js/theme-manager.js"></script>
-    <script src="js/firebase-auth.js?v=20261202-2121"></script>
-    <script src="js/version.js?v=20261202-2121"></script>
-    <script src="js/pricing-intelligence.js?v=20261202-2121"></script>
-    <script src="js/competencia-intelligence-ui.js?v=20261202-2121"></script>
+    <script src="js/firebase-auth.js?v=20261202-2136"></script>
+    <script src="js/version.js?v=20261202-2136"></script>
+    <script src="js/pricing-intelligence.js?v=20261202-2136"></script>
+    <script src="js/competencia-intelligence-ui.js?v=20261202-2136"></script>
 
     <link rel="stylesheet" href="css/tokens.css">
-    <link rel="stylesheet" href="css/nav.css?v=20261202-2121">
+    <link rel="stylesheet" href="css/nav.css?v=20261202-2136">
     <style>
         :root {
             /* Page-specific variables not in tokens.css */
@@ -1847,7 +1847,7 @@
         }
 
     </style>
-    <link rel="stylesheet" href="css/daily-table.css?v=20261202-2121">
+    <link rel="stylesheet" href="css/daily-table.css?v=20261202-2136">
 </head>
 
 <body style="padding: 0;">
@@ -1985,6 +1985,9 @@
                     <button id="tabBtnComparison" class="intel-tab-btn" onclick="switchIntelTab('comparison')">
                         ⚖️ Comparación &amp; Evolución
                     </button>
+                    <button id="tabBtnClosed" class="intel-tab-btn" onclick="switchIntelTab('closed')">
+                        🔒 Fechas cerradas
+                    </button>
                 </div>
                 <div id="dailyTableActions" style="display:flex; gap:8px; align-items:center;">
                     <button class="btn btn-sm" onclick="toggleColumnConfigModal()" title="Configurar columnas visibles de la tabla diaria" style="font-size:0.8rem; display:inline-flex; align-items:center; gap:5px; background:var(--bg-surface); border:1px solid var(--border); color:var(--text-main);">
@@ -2081,6 +2084,21 @@
             </div>
 
             <!-- CONTAINER 3: COMPARACIÓN & EVOLUCIÓN -->
+            <!-- CONTAINER 4: FECHAS CERRADAS -->
+            <div id="viewContainerClosed" style="display:none;">
+                <div class="card">
+                    <div class="panel-heading" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                        <div style="display:flex; align-items:center; gap:8px;"><span>🔒 Fechas cerradas en Expedia</span><span id="closedViewHotel" style="font-size:0.78rem; color:var(--text-muted);"></span></div>
+                        <div id="closedViewFilters" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+                    </div>
+                    <div id="closedViewSummary" style="padding:10px 16px; font-size:0.84rem; color:var(--text-main);"></div>
+                    <div style="overflow-x:auto;"><table class="data-table" style="width:100%;"><thead><tr>
+                        <th class="th-date">Fecha</th><th style="text-align:center;">Estado en Expedia</th><th style="text-align:center;">Ocupación</th>
+                        <th>Diagnóstico</th><th>Tu precio de referencia</th><th style="text-align:center;">Mercado</th><th style="text-align:center;">Comp. cerrados</th>
+                    </tr></thead><tbody id="closedViewBody"></tbody></table></div>
+                </div>
+            </div>
+
             <div id="viewContainerComparison" style="display:none;">
                 <div class="card" style="margin-bottom:16px;">
                     <div class="panel-heading">
@@ -4850,6 +4868,7 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
                 renderKPIs(data);
                 renderChart(data);
                 renderTable(data);
+                if (document.getElementById('viewContainerClosed')?.style.display === 'block') renderClosedDatesView();
                 
                 updateRecordCountDisplay(data.length);
 
@@ -5307,6 +5326,74 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
             return `<div class="sell-ref" style="font-size:0.62rem; color:var(--text-muted); margin-top:2px; white-space:nowrap;" title="Último: último precio visto en Expedia para este día (antes de cerrar o de la estancia mínima). BAR: tarifa base de tu matriz. ADR: precio medio de las reservas ya hechas (previsión).">${parts.join(' · ')}</div>`;
         }
 
+        // --- Vista "Fechas cerradas": todas las fechas futuras cerradas o con estancia mínima en Expedia ---
+        let closedViewFilter = 'all';
+        function setClosedViewFilter(f) { closedViewFilter = f; renderClosedDatesView(); }
+        function openClosedDateInDaily(dayIndex) {
+            if (typeof switchIntelTab === 'function') switchIntelTab('daily');
+            setTimeout(() => focusRow(dayIndex), 50);
+        }
+        function renderClosedDatesView() {
+            const body = document.getElementById('closedViewBody');
+            if (!body) return;
+            const hotel = activeHotel || 'Guadiana';
+            const cap = HOTEL_CAPACITY[hotel] || (hotel === 'Cumbria' ? 59 : 108);
+            const t = new Date(); t.setHours(0, 0, 0, 0);
+            const todayIso = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+            const rows = [];
+            (processedData || []).forEach(d => {
+                if (!d || !d.dateISO || d.dateISO < todayIso || !d.hotels) return;
+                const my = d.hotels[hotel];
+                if (!my) return;
+                const closed = !!(my.sold || my.status === 'sold' || isClosedInChannel(my));
+                const minStay = !closed && (my.status === 'minStay' || !!my.minStayFlag);
+                if (!closed && !minStay) return;
+                const occ = Math.round((my.occupancy > 0 ? my.occupancy : my.otbRooms) || 0);
+                const free = cap - occ;
+                const manual = (my.price > 0 && !my.sold);
+                let kind, diag, color;
+                if (minStay) { kind = 'minstay'; diag = `Estancia mínima M${my.minStayDays || (my.minStayFlag === true ? '' : my.minStayFlag) || ''}`; color = '#2563eb'; }
+                else if (free <= 0) { kind = 'full'; diag = free < 0 ? `Correcto: lleno con overbooking (+${-free})` : 'Correcto: hotel lleno'; color = '#059669'; }
+                else if (my.isSoldOut || (my.cupos > 0 && free <= 0)) { kind = 'full'; diag = 'Correcto: cupos / bloqueos'; color = '#059669'; }
+                else { kind = 'free'; diag = `¡Hay sitio! ${free} libre${free !== 1 ? 's' : ''}: reabrir o registrar cupos`; color = '#d97706'; }
+                rows.push({ d, my, occ, free, kind, diag, color, manual });
+            });
+            const counts = { all: rows.length, free: rows.filter(r => r.kind === 'free').length, full: rows.filter(r => r.kind === 'full').length, minstay: rows.filter(r => r.kind === 'minstay').length };
+            const hotelEl = document.getElementById('closedViewHotel');
+            if (hotelEl) hotelEl.textContent = `· ${hotel} · todo el año`;
+            const filters = [['all', 'Todas'], ['free', '⚠️ Con plazas libres'], ['full', '✅ Llenas'], ['minstay', 'Estancia mínima']];
+            const fEl = document.getElementById('closedViewFilters');
+            if (fEl) fEl.innerHTML = filters.map(([k, l]) => `<button class="intel-tab-btn${closedViewFilter === k ? ' active' : ''}" style="font-size:0.75rem; padding:4px 10px;" onclick="setClosedViewFilter('${k}')">${l} (${counts[k]})</button>`).join('');
+            const sEl = document.getElementById('closedViewSummary');
+            if (sEl) sEl.innerHTML = rows.length
+                ? `<b>${counts.all - counts.minstay}</b> fecha${counts.all - counts.minstay !== 1 ? 's' : ''} cerrada${counts.all - counts.minstay !== 1 ? 's' : ''} y <b>${counts.minstay}</b> con estancia mínima. ${counts.free ? `<span style="color:#d97706; font-weight:700;">${counts.free} cerrada${counts.free !== 1 ? 's' : ''} con plazas libres: revísalas.</span>` : '<span style="color:#059669; font-weight:700;">Todas las cerradas están llenas.</span>'}`
+                : 'No hay fechas futuras cerradas ni con estancia mínima en Expedia.';
+            const list = rows.filter(r => closedViewFilter === 'all' || r.kind === closedViewFilter);
+            if (!list.length) { body.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:18px; color:var(--text-muted);">Sin fechas en este filtro.</td></tr>`; return; }
+            const dows = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+            const months = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+            body.innerHTML = list.map(r => {
+                const dt = new Date(r.d.dateISO + 'T00:00:00');
+                const pct = Math.round(r.occ / cap * 100);
+                const state = r.kind === 'minstay'
+                    ? `<span class="price-minstay">M${r.my.minStayDays || ''}</span>${r.manual ? '<div style="font-size:0.62rem; color:var(--text-muted);">tarifa manual</div>' : ''}`
+                    : `<span class="price-sold">CERRADO</span>${r.manual ? '<div style="font-size:0.62rem; color:var(--text-muted);">con tarifa manual</div>' : ''}`;
+                const ref = (r.manual ? `<b style="color:#2563eb;">Tu tarifa ${Math.round(r.my.price)}€</b>` : '') + (sellingRefHtml(r.d, hotel, r.manual ? null : r.my) || '');
+                return `<tr class="daily-row" style="cursor:pointer;" onclick="openClosedDateInDaily(${r.d.dayIndex})" title="Click para verla en Detalle Diario">
+                    <td class="th-date"><b>${dt.getDate()} ${months[dt.getMonth()]}</b> <span style="font-size:0.75rem; color:var(--text-muted);">${dows[dt.getDay()]} '${String(dt.getFullYear()).slice(-2)}</span></td>
+                    <td style="text-align:center;">${state}</td>
+                    <td style="text-align:center; white-space:nowrap;"><b>${pct}%</b> <span style="font-size:0.72rem; color:var(--text-muted);">${r.occ}/${cap}</span></td>
+                    <td style="color:${r.color}; font-weight:700; font-size:0.8rem;">${r.diag}</td>
+                    <td style="font-size:0.78rem;">${ref || '<span style="color:var(--text-muted);">-</span>'}</td>
+                    <td style="text-align:center;">${r.d.compAvg > 0 ? Math.round(r.d.compAvg) + ' €' : '-'}</td>
+                    <td style="text-align:center;">${r.d.activeSoldComps || 0}</td>
+                </tr>`;
+            }).join('');
+        }
+        window.renderClosedDatesView = renderClosedDatesView;
+        window.setClosedViewFilter = setClosedViewFilter;
+        window.openClosedDateInDaily = openClosedDateInDaily;
+
         function renderTable(data) {
             try { rememberSellingPrices(processedData); } catch (e) {}
             const thead = document.getElementById('tableHeader');
@@ -5464,7 +5551,7 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
                 // === ALERTA CRÍTICA 2: OVERBOOKING / OCUPACIÓN COMPLETA ===
                 if (currentOcc > capacityVal) {
                     const obExcess = currentOcc - capacityVal;
-                    if (isOpen) {
+                    if (isOpen && !isClosedInChannel(my)) {
                         alertHtml = `
                             <div class="alert-pulse-critical" style="margin-top:2px; background:#ef4444; border:1px solid #b91c1c; color:#fff; font-size:0.62rem; font-weight:800; padding:2px 4px; border-radius:4px; text-align:center; line-height:1.2; cursor:pointer;" onclick="openCuposModal('${activeHotel}', '${d.dateISO}', event)" title="¡PELIGRO CRÍTICO! Hotel en Overbooking (+${obExcess} habs) pero mantiene VENTAS ABIERTAS. ¡Cerrar inmediatamente en canales para evitar walk-outs!">
                                 🚨 OVERBOOKING (+${obExcess})<br><span style="font-size:0.56rem; background:#7f1d1d; padding:1px 4px; border-radius:2px; display:inline-block; margin-top:1px;">🛑 VENTAS ABIERTAS</span>
@@ -5628,7 +5715,11 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
                             <button class="step-btn up" onclick="stepManualPrice(${d.dayIndex}, '${activeHotel}', 1, event)" title="Subir 1€ (Shift: 5€)">▲</button>
                         </div>
                     `;
-                    html += `<td class="price-val" style="font-size:1.05rem;">${priceWrap}${urgentOpenWarning}${occupancyLabel}</td>`;
+                    // Tarifa manual en un día que Expedia muestra CERRADO: dejarlo bien visible
+                    const channelClosedTag = isClosedInChannel(my)
+                        ? `<div style="margin-top:3px; font-size:0.6rem; background:rgba(100,116,139,0.12); color:#475569; border:1px solid rgba(100,116,139,0.35); padding:1px 5px; border-radius:4px; font-weight:800; text-align:center; white-space:nowrap;" title="Expedia muestra este día CERRADO. La tarifa que ves es manual (tuya); la venta en Expedia sigue cerrada.">🔒 CERRADO en Expedia · tarifa manual</div>`
+                        : '';
+                    html += `<td class="price-val" style="font-size:1.05rem;">${priceWrap}${channelClosedTag}${urgentOpenWarning}${occupancyLabel}</td>`;
                 }
 
                 // Columnas opcionales de Inteligencia de Precios
