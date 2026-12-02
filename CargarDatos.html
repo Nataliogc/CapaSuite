@@ -9,18 +9,18 @@
     <script src="js/chart.js"></script>
     <script src="js/xlsx.full.min.js"></script>
     <script src="js/state.js"></script>
-    <script src="js/storage.js?v=20261125-1541"></script>
+    <script src="js/storage.js?v=20261202-2101"></script>
     <script src="js/revenue-history.js?v=20261016-2"></script>
     <script src="js/daily-pickup.js"></script>
-    <script src="js/segment-analysis.js?v=20261125-1541"></script>
+    <script src="js/segment-analysis.js?v=20261202-2101"></script>
     <script src="js/segment-review.js?v=20261016-2"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-    <script src="js/version.js?v=20261125-1541"></script>
-    <script src="js/nav.js?v=20261125-1541"></script>
+    <script src="js/version.js?v=20261202-2101"></script>
+    <script src="js/nav.js?v=20261202-2101"></script>
     <script src="js/pricing-intelligence.js"></script>
-    <script src="js/firebase-auth.js?v=20261125-1541"></script>
+    <script src="js/firebase-auth.js?v=20261202-2101"></script>
     <script src="js/theme-manager.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
     <style>
@@ -662,7 +662,7 @@
             }
         }
     </style>
-    <link rel="stylesheet" href="css/nav.css?v=20261125-1541">
+    <link rel="stylesheet" href="css/nav.css?v=20261202-2101">
 </head>
 
 <body style="padding: 0;">
@@ -2022,11 +2022,40 @@
                 }
             }
             saveData();
+            const otbCheck = (type === 'Otb' || type === 'Prevision') ? verifyOtbPersisted(hotel) : null;
             const { pickupBefore, ...historyMetadata } = metadata;
             if (historyId) await CapaRevenueHistory.commit(historyId, { ...historyMetadata, period });
             document.getElementById('loader').style.display = 'none';
-            showToast(`✅ Archivo de ${type === 'Hist' ? 'Histórico' : (type === 'Prod' ? 'Producción' : (type === 'Seg' ? 'Segmentos' : 'Previsión'))} cargado correctamente`, 'success');
+            if (otbCheck && otbCheck.bad.length) {
+                const ej = otbCheck.bad.slice(0, 3).map(b => `${b.iso.split('-').reverse().join('/')}: Excel ${b.expected} hab, guardado ${b.stored}`).join('\n');
+                showToast(`❌ La previsión de ${hotel} NO se ha guardado bien (${otbCheck.bad.length} días distintos). Vuelve a cargarla.`, 'error');
+                alert(`⚠️ La previsión de ${hotel} no coincide con el Excel en ${otbCheck.bad.length} de ${otbCheck.total} días.\n\n${ej}\n\nVuelve a cargar el archivo. Si se repite, cierra las demás pestañas de CapaSuite y prueba otra vez.`);
+            } else if (otbCheck) {
+                const f = otbCheck.first;
+                showToast(`✅ Previsión de ${hotel} guardada: ${otbCheck.total} días · ${f.iso.split('-').reverse().join('/')}: ${f.expected} hab`, 'success');
+            } else {
+                showToast(`✅ Archivo de ${type === 'Hist' ? 'Histórico' : (type === 'Prod' ? 'Producción' : (type === 'Seg' ? 'Segmentos' : 'Previsión'))} cargado correctamente`, 'success');
+            }
             updateHistory();
+        }
+
+        // Relee lo grabado y lo compara con la fila de habitaciones del Excel de previsiones.
+        function verifyOtbPersisted(hotel) {
+            const exp = window.__lastOtbExpected;
+            window.__lastOtbExpected = null;
+            if (!exp || exp.hotel !== hotel) return null;
+            let stored = {};
+            try { stored = JSON.parse(CapaStorage.getItem(DB_KEY)) || {}; } catch (e) { stored = {}; }
+            const isos = Object.keys(exp.rooms).sort();
+            if (!isos.length) return null;
+            const bad = [];
+            for (const iso of isos) {
+                const day = stored[hotel]?.[iso.slice(0, 4)]?.daily_otb?.[iso];
+                const got = Math.round((typeof day === 'number' ? day : day?.rooms) || 0);
+                if (got !== exp.rooms[iso]) bad.push({ iso, expected: exp.rooms[iso], stored: got });
+            }
+            const firstIso = isos.find(i => exp.rooms[i] > 0) || isos[0];
+            return { total: isos.length, bad, first: { iso: firstIso, expected: exp.rooms[firstIso] } };
         }
 
         function showToast(message, type = 'info') {
@@ -2721,6 +2750,7 @@
 
                 // 2. Data Extraction Loop
                 let foundRMS = 0, foundREV = 0;
+                const otbExpectedRooms = {}; // iso -> habitaciones según la primera fila de habitaciones del Excel
                 let customEvents = [];
                 const savedEvents = CapaStorage.getItem('custom_events');
                 if (savedEvents) {
@@ -2843,6 +2873,7 @@
                                 // However, usually "Hab." is the small one (1) and "Habitación" is the big one (92).
                                 // Actually, if we correctly identified "Habitación" as isREV, it wouldn't be here.
                                 // But as an extra safeguard:
+                                if (otbExpectedRooms[iso] === undefined) otbExpectedRooms[iso] = roundedRooms;
                                 if (roundedRooms > 0) {
                                     if (!targetYear.daily_otb[iso]._roomsFound) {
                                         targetYear.daily_otb[iso].rooms = roundedRooms;
@@ -3034,6 +3065,8 @@
                     console.log("OTB and Forecast Segments cleanly parsed and merged via SegmentAnalysis");
                     } else {
                         // Sync Calendario Estratégico for non-segment OTB files
+                        // Guardar lo que dice el Excel para comprobar después que se ha grabado de verdad
+                        window.__lastOtbExpected = { hotel, rooms: otbExpectedRooms };
                         let revRaw = CapaStorage.getItem('revenue_data_v2');
                         let revDB = typeof revRaw === 'string' ? JSON.parse(revRaw) : (revRaw || { data: [] });
                         if (!revDB.data) revDB.data = [];

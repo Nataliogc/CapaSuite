@@ -15,20 +15,20 @@
     <script src="js/xlsx.full.min.js"></script>
     <script src="js/chart.js"></script>
     <script src="js/state.js"></script>
-    <script src="js/storage.js?v=20261125-1541"></script>
+    <script src="js/storage.js?v=20261202-2101"></script>
     <script src="js/revenue-history.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-    <script src="js/nav.js?v=20261125-1541"></script>
+    <script src="js/nav.js?v=20261202-2101"></script>
     <script src="js/theme-manager.js"></script>
-    <script src="js/firebase-auth.js?v=20261125-1541"></script>
-    <script src="js/version.js?v=20261125-1541"></script>
-    <script src="js/pricing-intelligence.js?v=20261125-1541"></script>
-    <script src="js/competencia-intelligence-ui.js?v=20261125-1541"></script>
+    <script src="js/firebase-auth.js?v=20261202-2101"></script>
+    <script src="js/version.js?v=20261202-2101"></script>
+    <script src="js/pricing-intelligence.js?v=20261202-2101"></script>
+    <script src="js/competencia-intelligence-ui.js?v=20261202-2101"></script>
 
     <link rel="stylesheet" href="css/tokens.css">
-    <link rel="stylesheet" href="css/nav.css?v=20261125-1541">
+    <link rel="stylesheet" href="css/nav.css?v=20261202-2101">
     <style>
         :root {
             /* Page-specific variables not in tokens.css */
@@ -1847,7 +1847,7 @@
         }
 
     </style>
-    <link rel="stylesheet" href="css/daily-table.css?v=20261125-1541">
+    <link rel="stylesheet" href="css/daily-table.css?v=20261202-2101">
 </head>
 
 <body style="padding: 0;">
@@ -2272,6 +2272,7 @@
                 }
                 updateHotelLogo();
                 renderAll();
+                updateOtbFreshness();
             } finally {
                 _isSwitchingHotel = false;
             }
@@ -2643,6 +2644,7 @@
             const num = Math.max(0, Math.round(Number(newPrice)));
             if (!Number.isFinite(num)) return;
 
+            if (h.status === 'minStay') h.minStayFlag = h.minStayDays || true; // recordar la restricción de estancia mínima
             h.price = num;
             h.sold = false;
             if (num > 0) h.status = 'available';
@@ -3037,7 +3039,11 @@
                 : 0;
             const cap = HOTEL_CAPACITY[activeHotel] || (activeHotel === 'Cumbria' ? 59 : 108);
 
-            if (type === 'overbooking_open') {
+            if (typeof type === 'string' && type.startsWith('expert_')) {
+                const set = (window.__expertDateSets || {})[type] || new Set();
+                filterLabel = (window.__expertDateLabels || {})[type] || 'Análisis Experto';
+                filtered = baseData.filter(d => set.has(d.dateISO));
+            } else if (type === 'overbooking_open') {
                 filterLabel = "🚨 Overbooking con Ventas Abiertas (¡CERRAR YA!)";
                 filtered = baseData.filter(d => {
                     ensureHotelStructure(d, activeHotel);
@@ -3371,7 +3377,38 @@
             return lite;
         }
 
+        // Indica cuándo se cargó la previsión (OTB) del hotel activo. El botón "Actualizado hoy" solo mide la competencia.
+        function updateOtbFreshness() {
+            const sub = document.getElementById('headerSubtitle');
+            if (!sub) return;
+            let badge = document.getElementById('otbFreshness');
+            if (!badge) {
+                badge = document.createElement('div');
+                badge.id = 'otbFreshness';
+                badge.style.cssText = 'display:inline-block; margin-top:4px; padding:2px 10px; border-radius:12px; font-size:0.78rem; font-weight:700; color:#fff;';
+                sub.insertAdjacentElement('afterend', badge);
+            }
+            const hotel = activeHotel || 'Guadiana';
+            let label = '';
+            try {
+                const db = JSON.parse(CapaStorage.getItem('hotel_manager_db_v2') || '{}') || {};
+                const hKey = Object.keys(db).find(k => k === hotel) || Object.keys(db).find(k => k.toLowerCase().includes(hotel.toLowerCase()));
+                const toTime = l => { const m = String(l || '').match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{2,4})/); if (!m) return 0; const y = m[3].length === 2 ? 2000 + +m[3] : +m[3]; return new Date(y, m[2] - 1, +m[1]).getTime(); };
+                Object.values(hKey ? db[hKey] : {}).forEach(y => {
+                    const l = y?.lastOtbDate || y?.updates?.otb;
+                    if (toTime(l) > toTime(label)) label = l;
+                });
+                const t = toTime(label);
+                const today = new Date(); today.setHours(0, 0, 0, 0);
+                const days = t ? Math.round((today.getTime() - t) / 86400000) : null;
+                if (days === null) { badge.textContent = `⚠️ Previsión ${hotel}: sin cargar`; badge.style.background = '#ef4444'; }
+                else if (days <= 0) { badge.textContent = `🔮 Previsión ${hotel}: ${label} (hoy)`; badge.style.background = '#10b981'; }
+                else { badge.textContent = `⚠️ Previsión ${hotel}: ${label} (hace ${days} día${days === 1 ? '' : 's'})`; badge.style.background = days === 1 ? '#f59e0b' : '#ef4444'; }
+            } catch (e) { badge.textContent = ''; }
+        }
+
         function updateOutdatedStatus() {
+            updateOtbFreshness();
             const saved = CapaStorage.getItem('revenue_data_v2');
             const btn = document.getElementById('updateBtn');
             if (!btn) return;
@@ -4838,6 +4875,7 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
             let soldOutDays = [];
             let compressionUnshieldedDays = [];
             let compressionShieldedDays = [];
+            let minStayNoPriceDays = [];
 
             const todayDt = new Date();
             todayDt.setHours(0, 0, 0, 0);
@@ -4867,6 +4905,10 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
                 if (isSold && currentOcc < hotelCap && !my?.isSoldOut && (hotelCap - currentOcc >= 1)) {
                     const roomGap = hotelCap - currentOcc;
                     closedWithAvailableDays.push({ ...d, currentOcc, roomGap, occPct, daysOutVal });
+                }
+
+                if (my?.status === 'minStay' && !(my.price > 0) && occPct >= 50) {
+                    minStayNoPriceDays.push({ ...d, currentOcc, occPct, daysOutVal });
                 }
 
                 if (!isOpen) return;
@@ -4928,229 +4970,144 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
                 }
             });
 
-            let alertCount = 0;
+            // ===== ANÁLISIS EXPERTO: una fecha = un diagnóstico y una sola acción =====
+            // Prioridad: crítico > subir > bajar > vigilar. Las señales secundarias (pickup, Expedia, mercado)
+            // no generan tarjetas propias: se muestran como motivos dentro de la fecha.
+            const RANK = { critico: 0, subir: 1, bajar: 2, vigilar: 3 };
+            const dx = new Map();
+            const urgency = days => 1 / (1 + Math.max(0, days || 0) / 7);
+            const freeRooms = x => Math.max(0, hotelCap - (x.currentOcc || 0));
+            const assign = (x, group, action, impact, extra = {}) => {
+                let e = dx.get(x.dateISO);
+                if (!e) { e = { d: x, iso: x.dateISO, group: null, action: '', impact: 0, notes: [] }; dx.set(x.dateISO, e); }
+                if (e.group === null || RANK[group] < RANK[e.group]) { e.group = group; e.action = action; e.kind = extra.kind || group; }
+                e.impact = Math.max(e.impact, impact || 0);
+                if (extra.note) e.notes.push(extra.note);
+                e.currentOcc = x.currentOcc; e.occPct = x.occPct; e.daysOutVal = x.daysOutVal;
+                return e;
+            };
+            const compSet = new Map(compressionUnshieldedDays.map(x => [x.dateISO, x]));
+            const changeOf = x => { const c = x.hotels?.[activeHotel]?.otbChange; return Number.isFinite(c) ? c : 0; };
 
-            // --- INSIGHT CRÍTICO 1: OVERBOOKING CON VENTAS ABIERTAS (¡CERRAR YA!) ---
-            if (overbookingOpenDays.length > 0) {
-                alertCount++;
-                overbookingOpenDays.sort((a, b) => b.currentOcc - a.currentOcc);
-                const chips = overbookingOpenDays.slice(0, 6).map(d => {
-                    const excessLabel = d.obExcess > 0 ? `+${d.obExcess}` : '100%';
-                    return makeDateChip(d, `${excessLabel} · CERRAR YA`, '#dc2626');
-                });
+            overbookingOpenDays.forEach(x => assign(x, 'critico', x.obExcess > 0 ? `Cerrar venta (+${x.obExcess} sobre capacidad)` : 'Cerrar venta (lleno)', 1e9 - (x.daysOutVal || 0), { kind: 'overbooking' }));
+            closedWithAvailableDays.forEach(x => assign(x, 'critico', `Reabrir venta (${x.roomGap} libres)`, 1e8 + x.roomGap * 100 * urgency(x.daysOutVal), { kind: 'cerrado' }));
+
+            [...subirEscaladoDays, ...subirBarDays].forEach(x => {
+                const yi = x.yieldInfo || {};
+                const myP = Math.round(x.hotels[activeHotel]?.price || 0);
+                const diff = Math.max(0, yi.diffAmount || 0);
+                assign(x, 'subir', `${myP}€ ➔ ${yi.targetPrice}€`, diff * Math.max(1, Math.min(freeRooms(x), 20)) * urgency(x.daysOutVal),
+                    { note: subirBarDays.includes(x) ? 'bajo BAR base' : 'escalado por ocupación' });
+            });
+
+            revisarBajadaDays.forEach(x => {
+                const yi = x.yieldInfo || {};
+                const myP = Math.round(x.hotels[activeHotel]?.price || 0);
+                const pick = changeOf(x);
+                if (pick >= 3) {
+                    assign(x, 'vigilar', `No bajar: entran reservas (+${pick} RN)`, pick * urgency(x.daysOutVal));
+                } else if (compSet.has(x.dateISO)) {
+                    assign(x, 'vigilar', `No bajar: mercado en pico (${Math.round(x.compAvg)}€)`, 1);
+                } else {
+                    assign(x, 'bajar', `${myP}€ ➔ ${yi.targetPrice}€`, Math.abs(yi.diffAmount || 0) * Math.max(1, Math.min(freeRooms(x), 20)) * urgency(x.daysOutVal));
+                }
+            });
+
+            // Mercado en pico y tu tarifa por debajo, sin que el motor ya proponga subir: revisión al alza
+            compressionUnshieldedDays.forEach(x => {
+                if (dx.has(x.dateISO)) return;
+                const myP = Math.round(x.hotels[activeHotel]?.price || 0);
+                assign(x, 'subir', `${myP}€ ➔ revisar (mercado ${Math.round(x.compAvg)}€)`,
+                    Math.max(0, x.compAvg - myP) * Math.max(1, Math.min(freeRooms(x), 20)) * urgency(x.daysOutVal) * 0.5, { note: 'mercado en pico' });
+            });
+
+            minStayNoPriceDays.forEach(x => {
+                const m = x.hotels[activeHotel]?.minStayDays;
+                assign(x, 'vigilar', `Introduce tu tarifa (M${m || ''}): sin precio no hay recomendación`, x.occPct * urgency(x.daysOutVal));
+            });
+            negPickup.forEach(x => { if (!dx.has(x.dateISO)) assign(x, 'vigilar', `Cancelaciones (${x.otbChange} RN): revisar condiciones`, Math.abs(x.otbChange) * urgency(x.daysOutVal)); });
+            pendienteDemandaDays.forEach(x => { if (!dx.has(x.dateISO)) assign(x, 'vigilar', 'Mantener · pendiente de evaluación de demanda', 0.1 * urgency(x.daysOutVal)); });
+
+            // Motivos de cada fecha (sin repetir fechas en otras tarjetas)
+            const soldSet = new Map(soldOutDays.map(x => [x.dateISO, x.soldComps]));
+            const reasonsOf = e => {
+                const x = e.d, tags = [];
+                tags.push(`${Math.round(e.occPct || 0)}% ocup.`);
+                const pick = changeOf(x);
+                if (pick) tags.push(`${pick > 0 ? '+' : ''}${pick} RN`);
+                if (x.compAvg > 0) tags.push(`mercado ${Math.round(x.compAvg)}€`);
+                if (soldSet.has(e.iso)) tags.push(`${soldSet.get(e.iso)} comp. sin tarifa Expedia`);
+                e.notes.forEach(n => { if (!tags.includes(n)) tags.push(n); });
+                if (Number.isFinite(e.daysOutVal) && e.daysOutVal < 999) tags.push(e.daysOutVal <= 0 ? 'hoy' : `en ${e.daysOutVal} d`);
+                return tags;
+            };
+            const rowHtml = (e, color) => `<div style="flex-basis:100%; display:flex; align-items:center; gap:6px; flex-wrap:wrap; padding:3px 0; border-bottom:1px dashed var(--border);">
+                    ${makeDateChip(e.d, '', '')}
+                    <b style="font-size:0.74rem; color:${color};">${e.action}</b>
+                    <span style="font-size:0.68rem; color:var(--text-muted);">${reasonsOf(e).join(' · ')}</span>
+                </div>`;
+
+            const all = [...dx.values()];
+            const groupOf = (g, kind) => all.filter(e => e.group === g && (!kind || e.kind === kind));
+            window.__expertDateSets = {};
+            window.__expertDateLabels = {};
+            const MAX_ROWS = 6;
+            const addGroupCard = ({ list, key, type, icon, title, desc, color, label, sortByDate }) => {
+                if (!list.length) return;
+                list.sort(sortByDate ? (a, b) => a.iso.localeCompare(b.iso) : (a, b) => b.impact - a.impact);
+                window.__expertDateSets[key] = new Set(list.map(e => e.iso));
+                window.__expertDateLabels[key] = label;
+                const extra = list.length > MAX_ROWS ? `<div style="flex-basis:100%; font-size:0.68rem; color:var(--text-muted); padding-top:2px;">+${list.length - MAX_ROWS} fechas más con menor impacto</div>` : '';
                 addExpertInsightCard({
-                    type: 'overbooking-open',
-                    icon: '🚨',
-                    title: 'OVERBOOKING · VENTAS ABIERTAS',
-                    badge: `${overbookingOpenDays.length} crítica${overbookingOpenDays.length !== 1 ? 's' : ''}`,
-                    desc: `<b>🚨 ¡CERRAR YA!</b> Ocupación completa o superior a la capacidad (${hotelCap} habs) con ventas abiertas en canales. Riesgo inminente de sobreventa y walk-outs.`,
-                    chips: chips,
-                    filterType: 'overbooking_open',
-                    filterCount: overbookingOpenDays.length
+                    type, icon, title,
+                    badge: `${list.length} fecha${list.length !== 1 ? 's' : ''}`,
+                    desc,
+                    chips: [...list.slice(0, MAX_ROWS).map(e => rowHtml(e, color)), extra],
+                    filterType: key,
+                    filterCount: list.length
+                });
+            };
+
+            const critOB = groupOf('critico', 'overbooking'), critClosed = groupOf('critico', 'cerrado');
+            const up = groupOf('subir'), down = groupOf('bajar'), watch = groupOf('vigilar');
+            const actionable = critOB.length + critClosed.length + up.length + down.length;
+            const strongNoAction = posPickup.filter(x => !dx.has(x.dateISO)).length;
+
+            // Resumen en una línea
+            if (all.length) {
+                const parts = [];
+                if (critOB.length + critClosed.length) parts.push(`🚨 ${critOB.length + critClosed.length} crítica${critOB.length + critClosed.length !== 1 ? 's' : ''}`);
+                if (up.length) parts.push(`⬆️ ${up.length} subir`);
+                if (down.length) parts.push(`⬇️ ${down.length} bajar`);
+                if (watch.length) parts.push(`👁️ ${watch.length} vigilar`);
+                addExpertInsightCard({
+                    type: 'neutral', icon: '🧭', title: 'Resumen del día',
+                    badge: `${actionable} para actuar`,
+                    desc: `${parts.join(' · ')}. Cada fecha aparece una sola vez, con su acción principal y los motivos.${strongNoAction ? ` ${strongNoAction} fecha${strongNoAction !== 1 ? 's' : ''} con buen ritmo ya tiene${strongNoAction !== 1 ? 'n' : ''} el precio alineado.` : ''}`,
+                    chips: []
                 });
             }
 
-            // --- INSIGHT CRÍTICO 2: CIERRE CON HABITACIONES DISPONIBLES (¡HAY SITIO!) ---
-            if (closedWithAvailableDays.length > 0) {
-                alertCount++;
-                closedWithAvailableDays.sort((a, b) => b.roomGap - a.roomGap);
-                const chips = closedWithAvailableDays.slice(0, 6).map(d => {
-                    return makeDateChip(d, `${d.roomGap} libres`, '#d97706');
-                });
-                addExpertInsightCard({
-                    type: 'closed-available',
-                    icon: '🔔',
-                    title: 'Cierre con Plazas Libres',
-                    badge: `${closedWithAvailableDays.length} fecha${closedWithAvailableDays.length !== 1 ? 's' : ''}`,
-                    desc: `<b>🔔 ¡HAY SITIO!</b> El hotel está cerrado en canales pero constan habitaciones libres (${hotelCap} habs capacidad). Si corresponden a cupos o bloqueos garantizados, regístralos en cupos; de lo contrario, reabre venta.`,
-                    chips: chips,
-                    filterType: 'closed_available',
-                    filterCount: closedWithAvailableDays.length
-                });
-            }
+            addGroupCard({ list: critOB, key: 'expert_ob', type: 'overbooking-open', icon: '🚨', title: 'OVERBOOKING · VENTAS ABIERTAS', color: '#dc2626',
+                label: '🚨 Overbooking con ventas abiertas',
+                desc: `<b>¡Cerrar ya!</b> Ocupación igual o superior a la capacidad (${hotelCap} habs) con venta abierta.` });
+            addGroupCard({ list: critClosed, key: 'expert_closed', type: 'closed-available', icon: '🔔', title: 'Cierre con Plazas Libres', color: '#d97706',
+                label: '🔔 Cerrado con plazas libres',
+                desc: 'Cerrado en canales con habitaciones libres. Si son cupos o bloqueos, regístralos en cupos; si no, reabre la venta.' });
+            addGroupCard({ list: up, key: 'expert_up', type: 'subir-escalado', icon: '⬆️', title: 'Subir tarifa', color: '#059669',
+                label: '⬆️ Subir tarifa (Análisis Experto)',
+                desc: 'Ordenadas por impacto: euros de diferencia × habitaciones por vender, con más peso a las fechas cercanas.' });
+            addGroupCard({ list: down, key: 'expert_down', type: 'revisar-bajada', icon: '⬇️', title: 'Revisar bajada', color: '#d97706',
+                label: '⬇️ Revisar bajada (Análisis Experto)',
+                desc: 'Tarifa por encima del rango sin entrada de reservas ni pico de mercado. Ya se han descartado las fechas con demanda.' });
+            addGroupCard({ list: watch, key: 'expert_watch', type: 'pendiente-demanda', icon: '👁️', title: 'Vigilar (sin cambiar precio)', color: '#6366f1', sortByDate: true,
+                label: '👁️ Vigilar (Análisis Experto)',
+                desc: 'Señales que conviene seguir, pero sin mover la tarifa todavía.' });
 
-            // --- INSIGHT 1: SUBIDA POR ESCALADO DE OCUPACIÓN (YIELDING ACTIVO) ---
-            if (subirEscaladoDays.length > 0) {
-                alertCount++;
-                subirEscaladoDays.sort((a, b) => b.occPct - a.occPct);
-                const avgDiff = Math.round(subirEscaladoDays.reduce((s, d) => s + (d.yieldInfo.diffAmount || 0), 0) / subirEscaladoDays.length);
-                const minOcc = Math.round(Math.min(...subirEscaladoDays.map(d => d.occPct)));
-                const maxOcc = Math.round(Math.max(...subirEscaladoDays.map(d => d.occPct)));
-                const chips = subirEscaladoDays.slice(0, 6).map(d => 
-                    makeDateChip(d, `+${d.yieldInfo.diffAmount}€ (${Math.round(d.occPct)}%)`, '#10b981')
-                );
-                addExpertInsightCard({
-                    type: 'subir-escalado',
-                    icon: '📈',
-                    title: 'Subida por Escalado (Yielding)',
-                    badge: `${subirEscaladoDays.length} fecha${subirEscaladoDays.length !== 1 ? 's' : ''}`,
-                    desc: `Ocupación en tramos de rendimiento (${minOcc}%–${maxOcc}%). La estrategia recomienda subir tarifa (+${avgDiff}€ media) para rentabilizar la alta demanda y optimizar las últimas plazas disponibles.`,
-                    chips: chips,
-                    filterType: 'subir_escalado',
-                    filterCount: subirEscaladoDays.length
-                });
-            }
-
-            // --- INSIGHT 2: BAJO BAR BASE (ALINEAR A SUELO ESTRATÉGICO) ---
-            if (subirBarDays.length > 0) {
-                alertCount++;
-                subirBarDays.sort((a, b) => (b.yieldInfo.diffAmount || 0) - (a.yieldInfo.diffAmount || 0));
-                const avgDiff = Math.round(subirBarDays.reduce((s, d) => s + (d.yieldInfo.diffAmount || 0), 0) / subirBarDays.length);
-                const chips = subirBarDays.slice(0, 6).map(d => {
-                    const currentP = Math.round(d.hotels[activeHotel]?.price || 0);
-                    return makeDateChip(d, `${currentP}€ ➔ ${d.yieldInfo.targetPrice}€`, '#059669');
-                });
-                addExpertInsightCard({
-                    type: 'subir-bar',
-                    icon: '🛡️',
-                    title: 'Bajo BAR Base (Alinear Tarifa)',
-                    badge: `${subirBarDays.length} fecha${subirBarDays.length !== 1 ? 's' : ''}`,
-                    desc: `Tarifas publicadas por debajo de la BAR base fijada para ${activeHotel} (+${avgDiff}€ media). Se recomienda alinear al suelo comercial de partida para evitar fugas de ingresos.`,
-                    chips: chips,
-                    filterType: 'subir_bar',
-                    filterCount: subirBarDays.length
-                });
-            }
-
-            // --- INSIGHT 3: REVISAR BAJADA (FUERA DE RANGO COMERCIAL) ---
-            if (revisarBajadaDays.length > 0) {
-                alertCount++;
-                revisarBajadaDays.sort((a, b) => Math.abs(b.yieldInfo.diffAmount || 0) - Math.abs(a.yieldInfo.diffAmount || 0));
-                const avgDiff = Math.round(Math.abs(revisarBajadaDays.reduce((s, d) => s + (d.yieldInfo.diffAmount || 0), 0) / revisarBajadaDays.length));
-                const chips = revisarBajadaDays.slice(0, 6).map(d => {
-                    const currentP = Math.round(d.hotels[activeHotel]?.price || 0);
-                    return makeDateChip(d, `${currentP}€ ➔ ${d.yieldInfo.targetPrice}€ (${d.yieldInfo.diffAmount}€)`, '#d97706');
-                });
-                addExpertInsightCard({
-                    type: 'revisar-bajada',
-                    icon: '⚠️',
-                    title: 'Revisar Bajada (Fuera de Rango)',
-                    badge: `${revisarBajadaDays.length} fecha${revisarBajadaDays.length !== 1 ? 's' : ''}`,
-                    desc: `Tarifa superior al techo comercial recomendado con ocupación moderada y antelación sin pickup (-${avgDiff}€ media). Riesgo de frenar conversión frente a los competidores.`,
-                    chips: chips,
-                    filterType: 'revisar_bajada',
-                    filterCount: revisarBajadaDays.length
-                });
-            }
-
-            // --- INSIGHT 4: PENDIENTE EVALUACIÓN DE DEMANDA (EN OBSERVACIÓN) ---
-            if (pendienteDemandaDays.length > 0) {
-                alertCount++;
-                pendienteDemandaDays.sort((a, b) => (a.daysOutVal || 999) - (b.daysOutVal || 999));
-                const chips = pendienteDemandaDays.slice(0, 6).map(d => {
-                    const currentP = Math.round(d.hotels[activeHotel]?.price || 0);
-                    return makeDateChip(d, `${currentP}€ (BAR ${d.yieldInfo.baseBar || '-'}€)`, '#6366f1');
-                });
-                addExpertInsightCard({
-                    type: 'pendiente-demanda',
-                    icon: '📋',
-                    title: 'Pendiente Evaluación Demanda',
-                    badge: `${pendienteDemandaDays.length} en observación`,
-                    desc: `El precio difiere de la BAR base pero no consta suficiente histórico de pickup para justificar la prima sobre el mercado. Mantener en observación comercial (no clasificar como en rango).`,
-                    chips: chips,
-                    filterType: 'pendiente_demanda',
-                    filterCount: pendienteDemandaDays.length
-                });
-            }
-
-            // --- INSIGHT 5: ACELERACIÓN DE PICK-UP (+) ---
-            if (posPickup.length > 0) {
-                alertCount++;
-                posPickup.sort((a, b) => (b.otbChange || 0) - (a.otbChange || 0));
-                const totalGain = posPickup.reduce((sum, d) => sum + (d.otbChange || 0), 0);
-                const chips = posPickup.slice(0, 6).map(d => 
-                    makeDateChip(d, `+${d.otbChange} RN`, '#10b981')
-                );
-                addExpertInsightCard({
-                    type: 'pickup-pos',
-                    icon: '⚡',
-                    title: 'Aceleración de Reservas',
-                    badge: `${posPickup.length} fecha${posPickup.length !== 1 ? 's' : ''}`,
-                    desc: `Fuerte entrada de reservas (+${totalGain} habs en total). Velocidad de demanda acelerada; momento idóneo para validar subidas y blindar inventario.`,
-                    chips: chips,
-                    filterType: 'pickup_pos',
-                    filterCount: posPickup.length
-                });
-            }
-
-            // --- INSIGHT 6: CAÍDA DE PICK-UP / CANCELACIONES (-) ---
-            if (negPickup.length > 0) {
-                alertCount++;
-                negPickup.sort((a, b) => (a.otbChange || 0) - (b.otbChange || 0));
-                const totalLoss = Math.abs(negPickup.reduce((sum, d) => sum + (d.otbChange || 0), 0));
-                const chips = negPickup.slice(0, 6).map(d => 
-                    makeDateChip(d, `${d.otbChange} RN`, '#ef4444')
-                );
-                addExpertInsightCard({
-                    type: 'pickup-neg',
-                    icon: '📉',
-                    title: 'Caída Reservas / Cancelaciones',
-                    badge: `${negPickup.length} fecha${negPickup.length !== 1 ? 's' : ''}`,
-                    desc: `Pérdida neta de reservas (-${totalLoss} habs en total). Verificar si tus tarifas o condiciones de cancelación están frenando la demanda.`,
-                    chips: chips,
-                    filterType: 'pickup_neg',
-                    filterCount: negPickup.length
-                });
-            }
-
-            // --- INSIGHT 7: COMPETIDORES SIN TARIFA VISIBLE EN OTA (EXPEDIA) ---
-            if (soldOutDays.length > 0) {
-                alertCount++;
-                soldOutDays.sort((a, b) => (b.soldComps || 0) - (a.soldComps || 0));
-                const chips = soldOutDays.slice(0, 6).map(d => 
-                    makeDateChip(d, `${d.soldComps} comp.`, '#8b5cf6')
-                );
-                addExpertInsightCard({
-                    type: 'soldout',
-                    icon: '🔍',
-                    title: 'Sin Disponibilidad en OTA (Expedia)',
-                    badge: `${soldOutDays.length} fecha${soldOutDays.length !== 1 ? 's' : ''}`,
-                    desc: `Competidores sin tarifa visible en Expedia (${soldOutDays.length} fechas). Hipótesis comercial: canal cerrado, restricciones de estancia mínima o inventario pendiente de cargar (Expedia no reporta ocupación real ni certifica lleno hotelero). No sobrestimar la demanda ni subir tarifas exclusivamente por esta causa.`,
-                    chips: chips,
-                    filterType: 'sold_out',
-                    filterCount: soldOutDays.length
-                });
-            }
-
-            // --- INSIGHT 8: DEMANDA PICO DE MERCADO (COMPRESIÓN) ---
-            if (compressionUnshieldedDays.length > 0) {
-                alertCount++;
-                compressionUnshieldedDays.sort((a, b) => (b.compAvg || 0) - (a.compAvg || 0));
-                const chips = compressionUnshieldedDays.slice(0, 6).map(d => {
-                    const myP = Math.round(d.hotels[activeHotel]?.price || 0);
-                    const compP = Math.round(d.compAvg || 0);
-                    return makeDateChip(d, `${myP}€ < ${compP}€`, '#f97316');
-                });
-                addExpertInsightCard({
-                    type: 'compression',
-                    icon: '🔥',
-                    title: 'Demanda Pico de Mercado',
-                    badge: `${compressionUnshieldedDays.length} pendiente${compressionUnshieldedDays.length !== 1 ? 's' : ''}`,
-                    desc: `Tarifas de mercado >35% sobre la media (${Math.round(globalAvg * 1.35)}€). Tu tarifa actual está por debajo del pico (${compressionShieldedDays.length} protegidas); momento ideal para blindar precio y exigir estancias mínimas.`,
-                    chips: chips,
-                    filterType: 'compression',
-                    filterCount: compressionUnshieldedDays.length
-                });
-            } else if (compressionShieldedDays.length > 0) {
-                compressionShieldedDays.sort((a, b) => (b.compAvg || 0) - (a.compAvg || 0));
-                const chips = compressionShieldedDays.slice(0, 6).map(d => {
-                    const myP = Math.round(d.hotels[activeHotel]?.price || 0);
-                    return makeDateChip(d, `${myP}€ ✓`, '#10b981');
-                });
-                addExpertInsightCard({
-                    type: 'pickup-pos',
-                    icon: '🛡️',
-                    title: 'Demanda Pico Blindada',
-                    badge: `${compressionShieldedDays.length} protegidas`,
-                    desc: `Todas las fechas con alta compresión de mercado tienen tus tarifas correctamente blindadas y alineadas con el pico de demanda.`,
-                    chips: chips,
-                    filterType: 'compression_all',
-                    filterCount: compressionShieldedDays.length
-                });
-            }
+            const alertCount = actionable;
 
             // --- ESTADO EQUILIBRADO (Si no hay alertas) ---
-            if (alertCount === 0) {
+            if (all.length === 0) {
                 addExpertInsightCard({
                     type: 'neutral',
                     icon: '✅',
@@ -5164,7 +5121,7 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
             // Actualizar Badge en el encabezado
             if (badgeCountEl) {
                 badgeCountEl.style.display = 'inline-block';
-                badgeCountEl.innerText = `${alertCount} alerta${alertCount !== 1 ? 's' : ''}`;
+                badgeCountEl.innerText = `${alertCount} para actuar`;
             }
 
             // --- KPI CARDS SUPERIORES ---
@@ -5482,8 +5439,13 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
                         const match = my.raw.match(/(\d+)/);
                         if (match) displayText = `M${match[1]}`;
                     }
-                    const titleText = (my && my.raw) ? my.raw : "Estancia mínima";
-                    html += `<td><span class="price-minstay${pendingPriceClass(my)}" title="${titleText}">${displayText}</span>${urgentOpenWarning}${occupancyLabel}</td>`;
+                    const titleText = `${(my && my.raw) ? my.raw : 'Estancia mínima'}: Expedia no muestra precio de 1 noche. Click para introducir tu tarifa y obtener recomendación`;
+                    const minStayWrap = `
+                        <div class="manual-price-wrap">
+                            <span class="price-minstay${pendingPriceClass(my)}" style="cursor:pointer;" onclick="openManualPriceInput(${d.dayIndex}, '${activeHotel}', this, event)" title="${titleText}">${displayText}</span>
+                            <button class="step-btn up" onclick="openManualPriceInput(${d.dayIndex}, '${activeHotel}', this.previousElementSibling, event)" title="Introducir tu tarifa">€</button>
+                        </div>`;
+                    html += `<td>${minStayWrap}${urgentOpenWarning}${occupancyLabel}</td>`;
                 } else if (!myP || myP === 0 || myStatus === 'noData') {
                     if (d.otbADR && d.otbADR > 0) {
                         const noDataWrap = `
@@ -5525,6 +5487,9 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
                         const color = dir === 'up' ? 'var(--success)' : 'var(--danger)';
                         const arrow = dir === 'up' ? '▲' : '▼';
                         changeTag = `<span class="chg-tag ${dir}" title="Precio anterior: ${my.change.prev}€">${arrow}${my.change.prev}</span>`;
+                    }
+                    if (my.minStayFlag) {
+                        changeTag += `<span style="display:inline-block; font-size:0.6rem; color:#2563eb; background:rgba(37,99,235,0.1); border:1px solid rgba(37,99,235,0.3); padding:0 3px; border-radius:3px; margin-left:2px; font-weight:700;" title="Estancia mínima en Expedia: tarifa introducida a mano">M${my.minStayFlag === true ? '' : my.minStayFlag}</span>`;
                     }
 
                     const isBelowMin = (activeMinP > 0 && myP > 0 && myP < activeMinP);
