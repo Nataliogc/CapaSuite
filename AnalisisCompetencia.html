@@ -15,20 +15,20 @@
     <script src="js/xlsx.full.min.js"></script>
     <script src="js/chart.js"></script>
     <script src="js/state.js"></script>
-    <script src="js/storage.js?v=20261202-2101"></script>
+    <script src="js/storage.js?v=20261202-2121"></script>
     <script src="js/revenue-history.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-    <script src="js/nav.js?v=20261202-2101"></script>
+    <script src="js/nav.js?v=20261202-2121"></script>
     <script src="js/theme-manager.js"></script>
-    <script src="js/firebase-auth.js?v=20261202-2101"></script>
-    <script src="js/version.js?v=20261202-2101"></script>
-    <script src="js/pricing-intelligence.js?v=20261202-2101"></script>
-    <script src="js/competencia-intelligence-ui.js?v=20261202-2101"></script>
+    <script src="js/firebase-auth.js?v=20261202-2121"></script>
+    <script src="js/version.js?v=20261202-2121"></script>
+    <script src="js/pricing-intelligence.js?v=20261202-2121"></script>
+    <script src="js/competencia-intelligence-ui.js?v=20261202-2121"></script>
 
     <link rel="stylesheet" href="css/tokens.css">
-    <link rel="stylesheet" href="css/nav.css?v=20261202-2101">
+    <link rel="stylesheet" href="css/nav.css?v=20261202-2121">
     <style>
         :root {
             /* Page-specific variables not in tokens.css */
@@ -1847,7 +1847,7 @@
         }
 
     </style>
-    <link rel="stylesheet" href="css/daily-table.css?v=20261202-2101">
+    <link rel="stylesheet" href="css/daily-table.css?v=20261202-2121">
 </head>
 
 <body style="padding: 0;">
@@ -2405,6 +2405,8 @@
                         }
                     });
                 });
+
+                try { recordManualCarry(processedData); } catch (e) {}
 
                 // Preserve the source timestamp and comparison history when saving edits.
                 const serialized = JSON.stringify({
@@ -3028,6 +3030,12 @@
             updateRecordCountDisplay(baseData.length);
         }
 
+        // Expedia muestra el día CERRADO (aunque haya una tarifa manual puesta): la venta real está cerrada,
+        // así que no procede avisar de "overbooking con ventas abiertas / cerrar ya".
+        function isClosedInChannel(h) {
+            return !!(h && (h.originalSold === true || h.originalStatus === 'sold'));
+        }
+
         function filterTable(type) {
             activeTableFilter = type;
             let baseData = getActiveFilteredData();
@@ -3042,7 +3050,7 @@
             if (typeof type === 'string' && type.startsWith('expert_')) {
                 const set = (window.__expertDateSets || {})[type] || new Set();
                 filterLabel = (window.__expertDateLabels || {})[type] || 'Análisis Experto';
-                filtered = baseData.filter(d => set.has(d.dateISO));
+                filtered = processedData.filter(d => set.has(d.dateISO));
             } else if (type === 'overbooking_open') {
                 filterLabel = "🚨 Overbooking con Ventas Abiertas (¡CERRAR YA!)";
                 filtered = baseData.filter(d => {
@@ -3051,7 +3059,7 @@
                     const currentOcc = (dynamic.occ > 0) ? dynamic.occ : (dynamic.otb || 0);
                     const my = d.hotels[activeHotel];
                     const isOpen = (my && !my.sold && my.price > 0 && my.status !== 'sold');
-                    return isOpen && currentOcc >= cap;
+                    return isOpen && !isClosedInChannel(my) && currentOcc >= cap;
                 });
             } else if (type === 'closed_available') {
                 filterLabel = "🔔 Cierre con Plazas Libres (¡Hay sitio!)";
@@ -4591,11 +4599,66 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
         }
 
         // --- RENDER ---
+        // --- Tarifas manuales en días que Expedia muestra CERRADO o con estancia mínima ---
+        // Se conservan entre cargas del Excel de competencia hasta que Expedia vuelva a mostrar precio.
+        // Solo en este navegador (localStorage): sin lecturas/escrituras extra en la nube.
+        const MANUAL_CARRY_KEY = 'capasuite_manual_price_carry_v1';
+        let _manualCarry = null;
+        function getManualCarry() {
+            if (!_manualCarry) {
+                try { _manualCarry = JSON.parse(localStorage.getItem(MANUAL_CARRY_KEY) || '{}') || {}; } catch (e) { _manualCarry = {}; }
+            }
+            return _manualCarry;
+        }
+        function persistManualCarry() { try { localStorage.setItem(MANUAL_CARRY_KEY, JSON.stringify(getManualCarry())); } catch (e) {} }
+        const scrapedIsOpen = v => (v.originalPrice !== undefined)
+            ? (v.originalPrice > 0 && !v.originalSold && v.originalStatus !== 'minStay')
+            : (v.price > 0 && !v.sold && v.status !== 'minStay');
+        function recordManualCarry(data) {
+            const st = getManualCarry();
+            const now = new Date();
+            const at = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}`;
+            let changed = false;
+            (data || []).forEach(d => ['Guadiana', 'Cumbria'].forEach(h => {
+                const v = d?.hotels?.[h];
+                if (!v || !d.dateISO) return;
+                if (scrapedIsOpen(v) && !v.manualCarryAt) return; // Expedia sí muestra precio: no hace falta conservarlo
+                if (v.price > 0 && !v.sold) {
+                    st[h] = st[h] || {};
+                    const p = Math.round(v.price);
+                    if (!st[h][d.dateISO] || st[h][d.dateISO].p !== p) { st[h][d.dateISO] = { p, at }; changed = true; }
+                }
+            }));
+            if (changed) persistManualCarry();
+        }
+        function applyCarriedManualPrices(data) {
+            const st = getManualCarry();
+            const todayISO = new Date().toISOString().slice(0, 10);
+            let changed = false;
+            (data || []).forEach(d => ['Guadiana', 'Cumbria'].forEach(h => {
+                const v = d?.hotels?.[h];
+                const e = st[h]?.[d?.dateISO];
+                if (!v || !e) return;
+                if (scrapedIsOpen(v) && !v.manualCarryAt) { delete st[h][d.dateISO]; changed = true; return; } // vuelve el precio real
+                if (v.status === 'minStay' && !(v.price > 0)) {
+                    v.originalPrice = 0; v.originalSold = false; v.originalStatus = 'minStay';
+                    v.minStayFlag = v.minStayDays || true;
+                    v.price = e.p; v.sold = false; v.status = 'available';
+                    v.savedPrice = e.p; v.savedSold = false; v.savedStatus = 'available';
+                    v.isModified = false; v.manualCarryAt = e.at;
+                    if (d._yieldInfo) delete d._yieldInfo;
+                }
+            }));
+            Object.keys(st).forEach(h => Object.keys(st[h] || {}).forEach(iso => { if (iso < todayISO) { delete st[h][iso]; changed = true; } }));
+            if (changed) persistManualCarry();
+        }
+
         function renderAll() {
             activeTableFilter = null;
             activeHotel = document.getElementById('hotelSelector')?.value || window.CapaState?.activeHotel || localStorage.getItem('active_hotel_suite') || activeHotel || "Guadiana";
             const selectedMonth = document.getElementById('monthSelector')?.value || 'next_90';
 
+            try { applyCarriedManualPrices(processedData); } catch (e) { console.warn('Tarifas manuales conservadas:', e); }
             let data = getActiveFilteredData();
 
             // Load Previous Snapshot for Pick-up comparison (with memory cache)
@@ -4645,8 +4708,8 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
                 // Cargar base de datos de cupos manuales
                 const manualCuposDB = (typeof getManualCuposDB === 'function') ? getManualCuposDB() : {};
 
-                // 3. Process All Days
-                data.forEach(d => {
+                // 3. Process All Days (todo el año: el Análisis Experto revisa todas las fechas futuras)
+                processedData.forEach(d => {
                     if (!d.dateISO) return;
                     const iso = d.dateISO;
                     const yrStr = iso.split('-')[0];
@@ -4687,6 +4750,7 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
                     }
 
                     d.hotels[activeHotel].baseOtbRooms = baseOtb;
+                    d.hotels[activeHotel].otbAdr = (() => { const o = otb; if (!o || typeof o !== 'object') return 0; const r = o.rooms || 0; const rev = (o.breakdown && o.breakdown.habitacion) || 0; return (r > 0 && rev > 0) ? rev / r : 0; })();
                     d.hotels[activeHotel].cupos = cuposVal;
                     d.hotels[activeHotel].isSoldOut = isSoldOut;
                     d.hotels[activeHotel].cuposNote = cuposNote;
@@ -4765,6 +4829,7 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
                                     const sCap = (hN === 'Cumbria' ? 59 : 108);
                                     if (isSoldOut && effVal < sCap) effVal = sCap;
                                     d.hotels[hN].baseOtbRooms = baseVal;
+                                    d.hotels[hN].otbAdr = (() => { const o = otb; if (!o || typeof o !== 'object') return 0; const r = o.rooms || 0; const rev = (o.breakdown && o.breakdown.habitacion) || 0; return (r > 0 && rev > 0) ? rev / r : 0; })();
                                     d.hotels[hN].cupos = cuposVal;
                                     d.hotels[hN].isSoldOut = isSoldOut;
                                     d.hotels[hN].otbRooms = effVal;
@@ -4780,8 +4845,8 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
             }
 
             try {
-                // RE-CALC KPIs
-                recalcMarketAverages(data);
+                // RE-CALC KPIs (mercado sobre todo el año para que el Análisis Experto vea todas las fechas)
+                recalcMarketAverages(processedData);
                 renderKPIs(data);
                 renderChart(data);
                 renderTable(data);
@@ -4862,8 +4927,6 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
 
             let mySum = 0, compSum = 0, count = 0;
             const hotelCap = HOTEL_CAPACITY[activeHotel] || (activeHotel === 'Cumbria' ? 59 : 108);
-            const globalAvg = data.reduce((a, b) => a + (b.compAvg || 0), 0) / (data.length || 1);
-
             let overbookingOpenDays = [];
             let closedWithAvailableDays = [];
             let subirEscaladoDays = [];
@@ -4879,8 +4942,16 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
 
             const todayDt = new Date();
             todayDt.setHours(0, 0, 0, 0);
+            const todayIsoKpi = `${todayDt.getFullYear()}-${String(todayDt.getMonth() + 1).padStart(2, '0')}-${String(todayDt.getDate()).padStart(2, '0')}`;
+            // El Análisis Experto revisa TODAS las fechas futuras del archivo, aunque la vista sea de 90 días o un mes.
+            const viewIsos = new Set(data.map(x => x.dateISO));
+            const allDays = (typeof processedData !== 'undefined' && Array.isArray(processedData) && processedData.length) ? processedData : data;
+            const expertScope = allDays.filter(x => x && x.dateISO && x.dateISO >= todayIsoKpi);
+            const outsideView = expertScope.filter(x => !viewIsos.has(x.dateISO)).length;
+            const globalAvg = expertScope.reduce((a, b) => a + (b.compAvg || 0), 0) / (expertScope.length || 1);
 
-            data.forEach(d => {
+            expertScope.forEach(d => {
+                const inView = viewIsos.has(d.dateISO);
                 ensureHotelStructure(d, activeHotel);
                 const my = d.hotels[activeHotel];
                 const currentOcc = (my?.occupancy > 0) ? my.occupancy : (my?.otbRooms || 0);
@@ -4896,7 +4967,7 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
                 }
 
                 // ALERTA CRÍTICA: Overbooking con Ventas Abiertas (¡CERRAR YA!)
-                if (isOpen && currentOcc >= hotelCap) {
+                if (isOpen && !isClosedInChannel(my) && currentOcc >= hotelCap) {
                     const obExcess = currentOcc - hotelCap;
                     overbookingOpenDays.push({ ...d, currentOcc, obExcess, occPct, daysOutVal });
                 }
@@ -4913,9 +4984,11 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
 
                 if (!isOpen) return;
 
-                count++;
-                mySum += my.price;
-                compSum += (d.compAvg || 0);
+                if (inView) {
+                    count++;
+                    mySum += my.price;
+                    compSum += (d.compAvg || 0);
+                }
 
                 // Evaluación con el motor estratégico de Revenue Management
                 const yieldInfo = calculateSmartYield(d, activeHotel);
@@ -5083,7 +5156,7 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
                 addExpertInsightCard({
                     type: 'neutral', icon: '🧭', title: 'Resumen del día',
                     badge: `${actionable} para actuar`,
-                    desc: `${parts.join(' · ')}. Cada fecha aparece una sola vez, con su acción principal y los motivos.${strongNoAction ? ` ${strongNoAction} fecha${strongNoAction !== 1 ? 's' : ''} con buen ritmo ya tiene${strongNoAction !== 1 ? 'n' : ''} el precio alineado.` : ''}`,
+                    desc: `${parts.join(' · ')}. Revisadas las ${expertScope.length} fechas futuras${outsideView ? ` (${outsideView} fuera de la vista actual)` : ''}; cada fecha aparece una sola vez, con su acción principal y los motivos.${strongNoAction ? ` ${strongNoAction} fecha${strongNoAction !== 1 ? 's' : ''} con buen ritmo ya tiene${strongNoAction !== 1 ? 'n' : ''} el precio alineado.` : ''}`,
                     chips: []
                 });
             }
@@ -5184,7 +5257,58 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
             document.querySelectorAll(`.date-chip[data-date="${selectedTableDate}"]`).forEach(chip => chip.classList.add('active-chip'));
         }
 
+        // --- Precio de referencia cuando Expedia no muestra tarifa (cerrado / estancia mínima) ---
+        // Se guarda solo en este navegador (localStorage): no genera lecturas/escrituras en la nube.
+        const LAST_PRICE_KEY = 'capasuite_last_known_price_v1';
+        let _lastPriceStore = null;
+        function getLastPriceStore() {
+            if (!_lastPriceStore) {
+                try { _lastPriceStore = JSON.parse(localStorage.getItem(LAST_PRICE_KEY) || '{}') || {}; } catch (e) { _lastPriceStore = {}; }
+            }
+            return _lastPriceStore;
+        }
+        function rememberSellingPrices(data) {
+            if (!Array.isArray(data) || !data.length) return;
+            const st = getLastPriceStore();
+            let obs = new Date();
+            try { const rd = JSON.parse(CapaStorage.getItem('revenue_data_v2') || '{}'); if (rd && rd.lastUpdate) obs = new Date(rd.lastUpdate); } catch (e) {}
+            const obsLabel = `${String(obs.getDate()).padStart(2, '0')}/${String(obs.getMonth() + 1).padStart(2, '0')}`;
+            const todayISO = new Date().toISOString().slice(0, 10);
+            let changed = false;
+            data.forEach(d => {
+                if (!d || !d.dateISO || !d.hotels) return;
+                ['Guadiana', 'Cumbria'].forEach(h => {
+                    const v = d.hotels[h];
+                    if (!v) return;
+                    const scraped = (v.originalPrice !== undefined) ? v.originalPrice : v.price;
+                    const scrapedOpen = (v.originalPrice !== undefined) ? (!v.originalSold && v.originalStatus !== 'minStay') : (!v.sold && v.status !== 'minStay');
+                    if (!(scraped > 0) || !scrapedOpen) return;
+                    st[h] = st[h] || {};
+                    const prev = st[h][d.dateISO];
+                    const p = Math.round(scraped);
+                    if (!prev || prev.p !== p || prev.at !== obsLabel) { st[h][d.dateISO] = { p, at: obsLabel }; changed = true; }
+                });
+            });
+            Object.keys(st).forEach(h => Object.keys(st[h] || {}).forEach(iso => { if (iso < todayISO) { delete st[h][iso]; changed = true; } }));
+            if (changed) { try { localStorage.setItem(LAST_PRICE_KEY, JSON.stringify(st)); } catch (e) {} }
+        }
+        function sellingRefHtml(d, hotel, my) {
+            const parts = [];
+            const mc = getManualCarry()[hotel]?.[d.dateISO];
+            if (mc && mc.p > 0 && !(my && my.price > 0 && !my.sold)) parts.push(`<b style="color:#2563eb;">Tu tarifa ${mc.p}€</b> (manual ${mc.at})`);
+            const lk = getLastPriceStore()[hotel]?.[d.dateISO];
+            if (lk && lk.p > 0) parts.push(`<b style="color:var(--text-main);">Último ${lk.p}€</b> (${lk.at})`);
+            try {
+                const bar = window.PricingIntelligence?.getBaseBarForDate?.(d.dateISO, hotel)?.bar;
+                if (bar > 0) parts.push(`BAR ${Math.round(bar)}€`);
+            } catch (e) {}
+            if (my && my.otbAdr > 0) parts.push(`ADR ${Math.round(my.otbAdr)}€`);
+            if (!parts.length) return '';
+            return `<div class="sell-ref" style="font-size:0.62rem; color:var(--text-muted); margin-top:2px; white-space:nowrap;" title="Último: último precio visto en Expedia para este día (antes de cerrar o de la estancia mínima). BAR: tarifa base de tu matriz. ADR: precio medio de las reservas ya hechas (previsión).">${parts.join(' · ')}</div>`;
+        }
+
         function renderTable(data) {
+            try { rememberSellingPrices(processedData); } catch (e) {}
             const thead = document.getElementById('tableHeader');
             thead.innerHTML = '';
 
@@ -5354,13 +5478,13 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
                         `;
                     }
                 } else if (occPct2 >= 95) {
-                    if (occPct2 >= 100 && isOpen) {
+                    if (occPct2 >= 100 && isOpen && !isClosedInChannel(my)) {
                         alertHtml = `
                             <div class="alert-pulse-critical" style="margin-top:2px; background:#ef4444; border:1px solid #b91c1c; color:#fff; font-size:0.62rem; font-weight:800; padding:2px 4px; border-radius:4px; text-align:center; line-height:1.2; cursor:pointer;" onclick="openCuposModal('${activeHotel}', '${d.dateISO}', event)" title="Hotel al 100% de ocupación pero sigue con tarifas abiertas. ¡Cerrar canales ya!">
                                 ⚠️ 100% LLENO<br><span style="font-size:0.56rem; background:#7f1d1d; padding:1px 4px; border-radius:2px; display:inline-block; margin-top:1px;">🛑 ¡CERRAR YA!</span>
                             </div>
                         `;
-                    } else if (isOpen) {
+                    } else if (isOpen && !isClosedInChannel(my)) {
                         alertHtml = `<div style="margin-top:2px; background:#fef3c7; border:1px solid #f59e0b; color:#92400e; font-size:0.65rem; font-weight:800; padding:1px 3px; border-radius:4px; text-align:center; white-space:nowrap; cursor:pointer;" onclick="openCuposModal('${activeHotel}', '${d.dateISO}', event)" title="Ocupación muy alta (${occPct2.toFixed(0)}%). Revisar promociones y canales de bajo rendimiento para proteger inventario, sin cerrar venta de habitaciones disponibles.">🔒 REVISAR PROMOS (${occPct2.toFixed(0)}%)</div>`;
                     } else {
                         alertHtml = `<div style="margin-top:2px; color:#ea580c; font-size:0.65rem; font-weight:800; text-align:center; white-space:nowrap; cursor:pointer;" onclick="openCuposModal('${activeHotel}', '${d.dateISO}', event)">🔥 ${occPct2.toFixed(0)}%</div>`;
@@ -5412,7 +5536,7 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
 
                 // Banner urgente en celda de precio si el hotel está abierto en sobreventa / 100% lleno
                 let urgentOpenWarning = '';
-                if (isOpen && currentOcc >= capacityVal) {
+                if (isOpen && !isClosedInChannel(my) && currentOcc >= capacityVal) {
                     const obExcess = currentOcc - capacityVal;
                     urgentOpenWarning = `
                         <div class="alert-pulse-critical" style="margin-top:4px; font-size:0.6rem; background:#ef4444; color:#fff; border:1px solid #b91c1c; padding:2px 4px; border-radius:4px; font-weight:800; text-align:center; box-shadow:0 0 6px rgba(239,68,68,0.5); cursor:pointer;" title="¡URGENTE! Ventas abiertas en overbooking. Click para revisar ocupación o cupos" onclick="openCuposModal('${activeHotel}', '${d.dateISO}', event)">
@@ -5430,7 +5554,7 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
                         </div>
                         ${falseClosedAlert}
                     `;
-                    html += `<td>${closedWrap}${occupancyLabel}</td>`;
+                    html += `<td>${closedWrap}${sellingRefHtml(d, activeHotel, my)}${occupancyLabel}</td>`;
                 } else if (myStatus === 'minStay') {
                     let displayText = "M";
                     if (my && my.minStayDays) {
@@ -5445,7 +5569,7 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
                             <span class="price-minstay${pendingPriceClass(my)}" style="cursor:pointer;" onclick="openManualPriceInput(${d.dayIndex}, '${activeHotel}', this, event)" title="${titleText}">${displayText}</span>
                             <button class="step-btn up" onclick="openManualPriceInput(${d.dayIndex}, '${activeHotel}', this.previousElementSibling, event)" title="Introducir tu tarifa">€</button>
                         </div>`;
-                    html += `<td>${minStayWrap}${urgentOpenWarning}${occupancyLabel}</td>`;
+                    html += `<td>${minStayWrap}${sellingRefHtml(d, activeHotel, my)}${urgentOpenWarning}${occupancyLabel}</td>`;
                 } else if (!myP || myP === 0 || myStatus === 'noData') {
                     if (d.otbADR && d.otbADR > 0) {
                         const noDataWrap = `
@@ -5465,7 +5589,7 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
                                 <span class="price-editable${pendingPriceClass(my)}" onclick="openManualPriceInput(${d.dayIndex}, '${activeHotel}', this, event)" title="Sin datos. Click para asignar tarifa" style="color:#cbd5e1;">-</span>
                             </div>
                         `;
-                        html += `<td>${emptyWrap}${urgentOpenWarning}${occupancyLabel}</td>`;
+                        html += `<td>${emptyWrap}${sellingRefHtml(d, activeHotel, my)}${urgentOpenWarning}${occupancyLabel}</td>`;
                     }
                 } else {
                     const isUnsaved = !!(my?.isModified || pendingManualPrices.has(my) || (my?.savedPrice !== undefined && (my?.price !== my?.savedPrice || my?.sold !== my?.savedSold)));
