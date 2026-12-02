@@ -8,11 +8,11 @@
 
     let activeIntelTab = 'daily';
     let tableColumnConfig = {
-        occPct: false,
-        pickup24h: false,
-        pickup3d: false,
-        pickup7d: false,
-        pickup14d: false,
+        occPct: true,
+        pickup24h: true,
+        pickup3d: true,
+        pickup7d: true,
+        pickup14d: true,
         daysOut: false,
         recPrice: false,
         diffPrice: false,
@@ -53,7 +53,8 @@
     function loadColumnConfig() {
         try {
             localStorage.removeItem('capasuite_table_col_config_v1');
-            const saved = localStorage.getItem('capasuite_table_col_config_v2');
+            // Se guarda en _v3 (applyColumnConfig); antes se leía _v2 y la selección nunca se recuperaba.
+            const saved = localStorage.getItem('capasuite_table_col_config_v3');
             if (saved) {
                 tableColumnConfig = Object.assign(tableColumnConfig, JSON.parse(saved));
             }
