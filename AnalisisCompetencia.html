@@ -24,6 +24,7 @@
     <script src="js/theme-manager.js"></script>
     <script src="js/firebase-auth.js?v=20261202-2227"></script>
     <script src="js/version.js?v=20261202-2227"></script>
+    <script src="js/price-outliers.js?v=20261209-1800"></script>
     <script src="js/pricing-intelligence.js?v=20261202-2227"></script>
     <script src="js/competencia-intelligence-ui.js?v=20261202-2227"></script>
 
@@ -4363,7 +4364,8 @@
                 }
 
                 if (compPrices.length) {
-                    dayObj.compAvg = compPrices.reduce((a, b) => a + b, 0) / compPrices.length;
+                    // Ignora precios atípicos (excesivamente altos o bajos respecto a la mediana)
+                    dayObj.compAvg = avgWithoutOutliers(compPrices);
                 }
 
                 // OTB PICK-UP DETECTION (Instant Pick-up vs last Forecast File)
@@ -5943,6 +5945,10 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
                             priceContent += `<div class="comp-rooms">Hab: ${hData.occupancy}</div>`;
                         }
 
+                        if (hData.isOutlier) {
+                            const outTitle = `Precio atípico: ignorado en la media (mediana del día ${Math.round(hData.outlierMedian || 0)}€)`;
+                            return `<td class="${compCls}" style="${opacityStyle} opacity:0.45; text-decoration:line-through;" title="${outTitle}">${priceContent}</td>`;
+                        }
                         return `<td class="${compCls}" style="${opacityStyle}">${priceContent}</td>`;
                     }).join('');
 
@@ -6327,17 +6333,28 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
                             if (ignoreCompetitorsBelowMin && compMin > 0 && hData.price < compMin) {
                                 // Omitir tarifa por estar por debajo del suelo mínimo configurado
                             } else {
-                                compPrices.push(hData.price);
+                                compPrices.push({ name: compName, price: hData.price });
                             }
                         }
                     }
                 });
 
-                d.activeCompPrices = compPrices;
+                // Ignorar hoteles con precio atípico (excesivamente alto o bajo respecto a la mediana del día)
+                const outlierRes = filterPriceOutliers(compPrices);
+                if (d.hotels) {
+                    Object.values(d.hotels).forEach(h => { if (h && typeof h === 'object') h.isOutlier = false; });
+                    outlierRes.outliers.forEach(o => {
+                        const h = d.hotels[o.name];
+                        if (h) { h.isOutlier = true; h.outlierMedian = outlierRes.median; }
+                    });
+                }
+                const keptPrices = outlierRes.kept.map(p => p.price);
+
+                d.activeCompPrices = keptPrices;
                 d.activeSoldComps = soldComps;
 
-                if (compPrices.length > 0) {
-                    d.compAvg = compPrices.reduce((a, b) => a + b, 0) / compPrices.length;
+                if (keptPrices.length > 0) {
+                    d.compAvg = keptPrices.reduce((a, b) => a + b, 0) / keptPrices.length;
                 } else {
                     d.compAvg = 0;
                 }

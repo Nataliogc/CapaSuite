@@ -3,7 +3,7 @@
  * Gestiona el caché offline y las actualizaciones de la PWA.
  */
 
-const CACHE_NAME = 'capasuite-v2.7.125';
+const CACHE_NAME = 'capasuite-v2.7.126';
 
 // Recursos que se cachean en la instalación (shell de la app)
 const STATIC_ASSETS = [
@@ -42,6 +42,7 @@ const STATIC_ASSETS = [
   './js/segment-review.js',
   './js/market-average-alerts.js?v=2.7.71',
   './js/production-groups.js',
+  './js/price-outliers.js?v=20261209-1800',
 ];
 
 // ── Instalación: pre-cachear el shell ──────────────────────────────────────
