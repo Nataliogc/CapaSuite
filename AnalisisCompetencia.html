@@ -15,21 +15,21 @@
     <script src="js/xlsx.full.min.js"></script>
     <script src="js/chart.js"></script>
     <script src="js/state.js"></script>
-    <script src="js/storage.js?v=20261210-1832"></script>
+    <script src="js/storage.js?v=20261210-1855"></script>
     <script src="js/revenue-history.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-    <script src="js/nav.js?v=20261210-1832"></script>
+    <script src="js/nav.js?v=20261210-1855"></script>
     <script src="js/theme-manager.js"></script>
-    <script src="js/firebase-auth.js?v=20261210-1832"></script>
-    <script src="js/version.js?v=20261210-1832"></script>
+    <script src="js/firebase-auth.js?v=20261210-1855"></script>
+    <script src="js/version.js?v=20261210-1855"></script>
     <script src="js/price-outliers.js?v=20261209-1800"></script>
-    <script src="js/pricing-intelligence.js?v=20261210-1832"></script>
-    <script src="js/competencia-intelligence-ui.js?v=20261210-1832"></script>
+    <script src="js/pricing-intelligence.js?v=20261210-1855"></script>
+    <script src="js/competencia-intelligence-ui.js?v=20261210-1855"></script>
 
     <link rel="stylesheet" href="css/tokens.css">
-    <link rel="stylesheet" href="css/nav.css?v=20261210-1832">
+    <link rel="stylesheet" href="css/nav.css?v=20261210-1855">
     <style>
         :root {
             /* Page-specific variables not in tokens.css */
@@ -1848,7 +1848,7 @@
         }
 
     </style>
-    <link rel="stylesheet" href="css/daily-table.css?v=20261210-1832">
+    <link rel="stylesheet" href="css/daily-table.css?v=20261210-1855">
 </head>
 
 <body style="padding: 0;">
@@ -2384,7 +2384,8 @@
             let cuposBadge = '';
             if (hData && (hData.cupos > 0 || hData.isSoldOut)) {
                 if (hData.isSoldOut) {
-                    cuposBadge = ` <span style="font-size:0.55rem; background:rgba(239,68,68,0.2); color:#ef4444; border:1px solid rgba(239,68,68,0.4); padding:1px 3px; border-radius:3px; font-weight:800;" title="Disponibilidad 0 en PMS">🔒 Lleno</span>`;
+                    const cupoTxt = hData.cupos > 0 ? ` · ${hData.cupos} cupo` : '';
+                    cuposBadge = ` <span style="font-size:0.55rem; background:rgba(239,68,68,0.2); color:#ef4444; border:1px solid rgba(239,68,68,0.4); padding:1px 3px; border-radius:3px; font-weight:800;" title="Disponibilidad 0 en PMS${hData.cupos > 0 ? ` · ${hData.cupos} habs en cupos garantizados` : ''}">🔒 Lleno${cupoTxt}</span>`;
                 } else {
                     cuposBadge = ` <span style="font-size:0.55rem; background:rgba(99,102,241,0.2); color:#818cf8; border:1px solid rgba(99,102,241,0.4); padding:1px 3px; border-radius:3px; font-weight:800;" title="Incluye +${hData.cupos} habs de cupos garantizados">+${hData.cupos}🔒</span>`;
                 }
@@ -2785,6 +2786,38 @@
             return count;
         }
 
+        // --- Tarifas ya enviadas a Central ---
+        // Guarda {hotel: {fecha: precio}} de lo último enviado. Si la tarifa no ha cambiado desde
+        // el envío, no vuelve a contar como pendiente aunque se cargue un Excel nuevo de Expedia.
+        // Solo en este navegador (localStorage): sin lecturas/escrituras extra en la nube.
+        const REVENUE_SENT_KEY = 'capasuite_revenue_sent_v1';
+        function getRevenueSent() {
+            let st = {};
+            try { st = JSON.parse(localStorage.getItem(REVENUE_SENT_KEY) || '{}') || {}; } catch (e) {}
+            return st;
+        }
+        function isRateAlreadySent(hotel, dateISO, h) {
+            if (!h || !dateISO) return false;
+            const sent = getRevenueSent()[hotel]?.[dateISO];
+            return sent !== undefined && !h.sold && Math.round(h.price) === sent;
+        }
+        let _revenuePendingSent = null;
+        function stageRevenueSent(report) {
+            if (report && report.items && report.items.length) _revenuePendingSent = { hotel: report.hotel, items: report.items.map(i => ({ iso: i.dateISO, p: Math.round(i.newPrice) })) };
+        }
+        function commitRevenueSent() {
+            if (!_revenuePendingSent) return;
+            const st = getRevenueSent();
+            const todayISO = new Date().toISOString().slice(0, 10);
+            const h = _revenuePendingSent.hotel;
+            st[h] = st[h] || {};
+            _revenuePendingSent.items.forEach(i => { if (i.iso) st[h][i.iso] = i.p; });
+            Object.keys(st).forEach(k => Object.keys(st[k] || {}).forEach(iso => { if (iso < todayISO) delete st[k][iso]; }));
+            try { localStorage.setItem(REVENUE_SENT_KEY, JSON.stringify(st)); } catch (e) {}
+            _revenuePendingSent = null;
+            if (typeof refreshActiveView === 'function') refreshActiveView();
+        }
+
         function countSavedManualPrices(filterHotel) {
             let count = 0;
             if (!Array.isArray(processedData)) return 0;
@@ -2793,7 +2826,7 @@
                 const hotelsToCheck = filterHotel ? [filterHotel] : ['Cumbria', 'Guadiana'];
                 hotelsToCheck.forEach(hName => {
                     const h = d.hotels[hName];
-                    if (h && h.originalPrice !== undefined && h.savedPrice !== undefined && (h.savedPrice !== h.originalPrice || (h.savedSold !== undefined && h.originalSold !== undefined && h.savedSold !== h.originalSold))) {
+                    if (h && h.originalPrice !== undefined && h.savedPrice !== undefined && (h.savedPrice !== h.originalPrice || (h.savedSold !== undefined && h.originalSold !== undefined && h.savedSold !== h.originalSold)) && !isRateAlreadySent(hName, d.dateISO, h)) {
                         count++;
                     }
                 });
@@ -4565,7 +4598,19 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
             if (hData && hData.isSoldOut) {
                 cuposIndicator = `<span style="font-size:0.55rem; color:#ef4444; margin-left:1px;" title="Hotel completo / Disponibilidad 0 en PMS">🔒</span>`;
             } else if (hData && hData.cupos > 0) {
-                cuposIndicator = `<span style="font-size:0.55rem; color:#818cf8; margin-left:1px;" title="Incluye +${hData.cupos} habs de cupos garantizados">+${hData.cupos}🔒</span>`;
+                cuposIndicator = `<span style="font-size:0.55rem; color:#818cf8; margin-left:1px;" title="Incluye +${hData.cupos} habs de cupos garantizados">🔒</span>`;
+            }
+            // Desglose visible de cupos: "🔒 102 cupo · 6 res. · Nota"
+            let cuposLine = '';
+            if (hData && hData.cupos > 0) {
+                const indiv = (otb !== null) ? Math.max(0, Number(otb) - Number(hData.cupos)) : null;
+                const rawNote = String(hData.cuposNote || '').trim();
+                const safeNote = rawNote.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+                const shortNote = safeNote.length > 18 ? safeNote.slice(0, 17) + '…' : safeNote;
+                cuposLine = `
+                    <div onclick="openCuposModal('${hotel}', '${d.dateISO}', event)" style="margin-top:2px; font-size:0.58rem; font-weight:700; color:#6366f1; white-space:nowrap; cursor:pointer; line-height:1.15;" title="Cupos garantizados: ${hData.cupos} habs${indiv !== null ? ` · Reservas individuales: ${indiv}` : ''}${safeNote ? ` · ${safeNote}` : ''}. Click para editar.">
+                        <span style="background:rgba(99,102,241,0.12); border:1px solid rgba(99,102,241,0.35); padding:0 4px; border-radius:3px;">🔒 ${hData.cupos} cupo</span>${indiv !== null ? ` <span style="color:var(--text-muted); font-weight:600;">· ${indiv} res.</span>` : ''}${shortNote ? `<div style="font-weight:600; color:var(--text-muted); font-style:italic;">${shortNote}</div>` : ''}
+                    </div>`;
             }
 
             if (otb !== null && (otb > 0 || otbChange || hasCupos)) {
@@ -4584,6 +4629,7 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
                         </div>
                         ${changePill}
                     </div>
+                    ${cuposLine}
                 `;
             } else if (d.dateISO && d.dateISO !== 'INV-DATE') {
                 metricsHtml = `
@@ -7320,6 +7366,7 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
                     🔒 Documento preparado por <strong style="color:var(--primary);">CapaSuite</strong> · <span id="revenueModalFooterOrg">Sercotel Hotel Group</span>
                 </div>
                 <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+                    <button type="button" class="btn" onclick="markRevenueAsSent()" title="Marca estas tarifas como ya enviadas a Central sin volver a enviarlas. No volverán a aparecer como pendientes mientras no cambien." style="background:transparent; border:1px solid #10b981; color:#059669; font-weight:700; font-size:0.82rem; padding:8px 16px;">✓ Ya enviado</button>
                     <button type="button" class="btn" onclick="closeEmailRevenueModal()" style="background:transparent; border:1px solid var(--border); color:var(--text-muted); font-weight:600; font-size:0.82rem; padding:8px 16px;">
                         Cerrar
                     </button>
@@ -7508,7 +7555,7 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
                 const priceChangedFromOriginal = hasOriginalPrice && (Math.round(h.price) !== Math.round(h.originalPrice));
                 const savedPriceChanged = (h.savedPrice !== undefined) && hasOriginalPrice && (Math.round(h.savedPrice) !== Math.round(h.originalPrice));
 
-                if (isModified || priceChangedFromOriginal || savedPriceChanged) {
+                if ((isModified || priceChangedFromOriginal || savedPriceChanged) && !isRateAlreadySent(targetHotel, d.dateISO, h)) {
                     const oldPrice = hasOriginalPrice ? h.originalPrice : (h.savedPrice !== undefined ? h.savedPrice : h.price);
                     const newPrice = h.price;
                     const delta = newPrice - oldPrice;
@@ -7952,12 +7999,22 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
             modal.classList.add('open');
         }
 
+        function markRevenueAsSent() {
+            const report = getModifiedRatesReport();
+            if (!report.items.length) { closeEmailRevenueModal(); return; }
+            stageRevenueSent(report);
+            closeEmailRevenueModal();
+            if (typeof showRevenueEmailToast === 'function') showRevenueEmailToast(`✓ ${report.count} tarifa${report.count !== 1 ? 's' : ''} marcada${report.count !== 1 ? 's' : ''} como ya enviada${report.count !== 1 ? 's' : ''}`);
+        }
+        window.markRevenueAsSent = markRevenueAsSent;
+
         function closeEmailRevenueModal() {
             const modal = document.getElementById('emailRevenueModal');
             if (modal) {
                 modal.style.display = 'none';
                 modal.classList.remove('open');
             }
+            commitRevenueSent(); // al cerrar tras enviar/copiar, esas tarifas quedan como ya enviadas
         }
 
         function generateRevenueEmailHtml(report, userNotes) {
@@ -8321,6 +8378,7 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
                 return;
             }
 
+            stageRevenueSent(report);
             const waText = generateRevenueWhatsAppText(report, notes);
             if (navigator.clipboard && navigator.clipboard.writeText) {
                 navigator.clipboard.writeText(waText).then(() => {
@@ -8391,6 +8449,7 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
                 mailtoUrl += `&cc=${encodeURIComponent(cc.trim())}`;
             }
 
+            stageRevenueSent(report);
             window.location.href = mailtoUrl;
             showRevenueEmailToast('📋 Tabla copiada · Pega con Ctrl+V en el correo que se abrirá');
         }
@@ -8403,6 +8462,7 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
                 return;
             }
 
+            if (!silent) stageRevenueSent(report);
             const htmlContent = generateRevenueEmailHtml(report, notes);
             const plainText = generateRevenueEmailPlainText(report, notes);
             const clipboardHtml = `<!DOCTYPE html>
