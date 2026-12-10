@@ -102,6 +102,12 @@
                 cancel.textContent = 'Cancelar'; 
                 cancel.style.cssText = 'padding:12px 20px;background:transparent;border:1px solid #94a3b8;color:inherit;border-radius:8px;cursor:pointer;font-size:0.9rem';
                 
+                const forceBtn = document.createElement('button');
+                forceBtn.type = 'submit';
+                forceBtn.textContent = 'Importar igualmente';
+                forceBtn.title = 'Importa usando la suma de los segmentos aunque no cuadre con el total general';
+                forceBtn.style.cssText = 'display:none;padding:12px 20px;background:#f59e0b;color:white;border:0;border-radius:8px;font-weight:700;font-size:0.9rem;cursor:pointer';
+
                 const close = result => { active = false; dialog.close(); dialog.remove(); resolve(result); };
                 cancel.onclick = () => close(null);
                 dialog.addEventListener('cancel', event => { event.preventDefault(); close(null); });
@@ -121,19 +127,34 @@
                         });
                         SegmentAnalysis.saveHotelMappings(detectedHotel, newHotelMappings);
 
+                        const forceImport = event.submitter === forceBtn;
                         const parsedReport = isForecast 
                             ? SegmentAnalysis.parseForecast(rows, fileName, correctionsMap, period, detectedHotel)
-                            : SegmentAnalysis.parse(rows, fileName, period, correctionsMap, detectedHotel);
+                            : SegmentAnalysis.parse(rows, fileName, period, correctionsMap, detectedHotel, { allowMismatch: forceImport });
                         
                         if (typeof showToast === 'function') {
                             showToast(`Segmentos importados correctamente para ${detectedHotel}`, 'success');
                         }
                         close(parsedReport); 
                     }
-                    catch (error) { status.textContent = error.message; }
+                    catch (error) {
+                        if (error.code === 'TOTALS_MISMATCH' && Array.isArray(error.mismatches)) {
+                            // No bloquear: explicar la diferencia y dejar importar con la suma de segmentos.
+                            const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+                            const NOMBRES = { rooms: 'Habitaciones', revenue: 'Producción', accommodation: 'Alojamiento' };
+                            const fmtN = (v, f) => f === 'rooms' ? new Intl.NumberFormat('es-ES').format(v) : new Intl.NumberFormat('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v) + ' €';
+                            const filas = error.mismatches.map(x => `<li><b>${MESES[x.month]} ${x.year}</b> · ${NOMBRES[x.field] || x.field}: segmentos <b>${fmtN(x.segments, x.field)}</b> vs total general <b>${fmtN(x.total, x.field)}</b> (diferencia ${x.diff > 0 ? '+' : ''}${fmtN(x.diff, x.field)})</li>`).join('');
+                            status.style.color = '#b45309';
+                            status.innerHTML = `⚠️ La suma de los segmentos no coincide con el «Total general» del archivo:<ul style="margin:6px 0 6px 18px;font-weight:500;">${filas}</ul><span style="font-weight:500;">Puedes cambiar las asignaciones de arriba y volver a confirmar, o <b>importar igualmente</b>: se guardará lo que suman los segmentos y se ignorará el total general.</span>`;
+                            forceBtn.style.display = '';
+                        } else {
+                            status.style.color = '#ef4444';
+                            status.textContent = error.message;
+                        }
+                    }
                 };
                 
-                btnContainer.append(save, cancel);
+                btnContainer.append(save, forceBtn, cancel);
                 form.append(status, btnContainer); 
                 dialog.append(topBar, title, description, note, form); 
                 document.body.append(dialog); 

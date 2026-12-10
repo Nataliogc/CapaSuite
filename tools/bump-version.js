@@ -93,7 +93,7 @@ function run() {
     console.log(`📅 Fecha de Compilación: ${buildDate} (${buildTimestamp})`);
 
     // Actualizar query strings en ficheros HTML principales para forzar recarga de caché
-    const scriptsToBust = ['version.js', 'pricing-intelligence.js', 'competencia-intelligence-ui.js', 'nav.js', 'firebase-auth.js', 'storage.js', 'segment-analysis.js'];
+    const scriptsToBust = ['version.js', 'pricing-intelligence.js', 'competencia-intelligence-ui.js', 'nav.js', 'firebase-auth.js', 'storage.js', 'segment-analysis.js', 'segment-review.js'];
     const htmlFiles = fs.readdirSync(ROOT_DIR).filter(f => f.endsWith('.html'));
     let updatedCount = 0;
 

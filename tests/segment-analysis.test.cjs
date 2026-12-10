@@ -148,6 +148,9 @@ test('invalid dates, duplicate dates, nonnumeric amounts and failed reconciliati
     const bad = source(); bad[3][2] = 'error'; assert.throws(() => S.parse(bad), /Importe no válido/);
     const mismatch = source(); mismatch[8][2] = 100;
     assert.throws(() => S.parse(mismatch), /no cuadra/);
+    assert.throws(() => S.parse(mismatch), e => e.code === 'TOTALS_MISMATCH' && e.mismatches.length > 0);
+    const forced = S.parse(mismatch, '', undefined, {}, '', { allowMismatch: true });
+    assert.ok(forced.mismatches.length > 0, 'importar igualmente devuelve el informe con el aviso');
     assert.throws(() => S.parse([['No report']]), /No se reconoce/);
     assert.equal(S.number('(1.234,50 €)'), -1234.5);
 });

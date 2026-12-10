@@ -655,7 +655,8 @@
         }
         return null; // Period totals and percentage columns are deliberately excluded.
     }
-    function parse(rows, fileName = '', hintYear, corrections = {}, hotel = '') {
+    function parse(rows, fileName = '', hintYear, corrections = {}, hotel = '', options = {}) {
+        const mismatches = [];
         const detectedHotel = hotel || (fileName.toLowerCase().includes('cumbria') ? 'Cumbria' : 'Guadiana');
         const dateYears = [...fileName.matchAll(/\d{1,2}[-/]\d{1,2}[-/](\d{4}|\d{2})(?!\d)/g)].map(m => m[1].length === 2 ? (Number(m[1]) > 50 ? '19' : '20') + m[1] : m[1]);
         if (!dateYears.length) {
@@ -793,12 +794,20 @@
                 if (y.controls.present) for (const field of ['rooms', 'revenue', 'accommodation']) {
                     const actual = Object.values(y.segment).reduce((s, seg) => s + seg[field][m], 0);
                     const maxDiff = field === 'rooms' ? 0 : Math.max(10, actual * 0.0005);
-                    if (Math.abs(actual - y.controls.values[field][m]) > maxDiff) throw new Error(`El total de ${field} no cuadra con los segmentos. Revisa el bloque de totales del archivo.`);
+                    const expected = y.controls.values[field][m];
+                    if (Math.abs(actual - expected) > maxDiff) mismatches.push({ year: y_key(years, y), month: Number(m), field, segments: actual, total: expected, diff: actual - expected });
                 }
             }
         }
-        return { years, source: fileName, corrections: blocks.filter(b => b.original !== b.name).map(b => ({ cell: b.cell, original: b.original, segment: b.name })) };
+        if (mismatches.length && !options.allowMismatch) {
+            const err = new Error(`El total de ${mismatches[0].field} no cuadra con los segmentos. Revisa el bloque de totales del archivo.`);
+            err.code = 'TOTALS_MISMATCH';
+            err.mismatches = mismatches;
+            throw err;
+        }
+        return { years, source: fileName, mismatches, corrections: blocks.filter(b => b.original !== b.name).map(b => ({ cell: b.cell, original: b.original, segment: b.name })) };
     }
+    function y_key(years, y) { return Object.keys(years).find(k => years[k] === y); }
     function merge(db, hotel, report) {
         db[hotel] ||= {};
         for (const [year, incoming] of Object.entries(report.years)) {
