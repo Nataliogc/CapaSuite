@@ -13,16 +13,16 @@
     <script src="js/chart.js"></script>
     <script src="js/theme-manager.js"></script>
     <script src="js/state.js"></script>
-    <script src="js/storage.js?v=20261210-1714"></script>
-    <script src="js/version.js?v=20261210-1714"></script>
-    <script src="js/nav.js?v=20261210-1714"></script>
+    <script src="js/storage.js?v=20261210-1805"></script>
+    <script src="js/version.js?v=20261210-1805"></script>
+    <script src="js/nav.js?v=20261210-1805"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-    <script src="js/firebase-auth.js?v=20261210-1714"></script>
+    <script src="js/firebase-auth.js?v=20261210-1805"></script>
 
     <link rel="stylesheet" href="css/tokens.css">
-    <link rel="stylesheet" href="css/nav.css?v=20261210-1714">
+    <link rel="stylesheet" href="css/nav.css?v=20261210-1805">
     <style>
         #subMixModal {
             display: none;
@@ -673,6 +673,7 @@
                 <a href="HistoricoAlojamiento.html" class="btn btn-historico" title="Ver comparativa de todos los años disponibles (exclusivo habitaciones)">
                     <span>📈</span> Ver Histórico Anual (Alojamiento)
                 </a>
+                <button type="button" class="btn" id="rangeToggleBtn" onclick="toggleRangeQuery()" title="Consultar la ocupación de unas fechas concretas (puentes, eventos…)" style="font-size:0.8rem; padding:8px 14px;">🗓️ Rango de fechas</button>
                 <select id="yearSelector" onchange="updateView()"></select>
                 <select id="monthSelector" onchange="updateView()"></select>
             </div>
@@ -734,7 +735,7 @@
             </div>
 
             <!-- SECCIÓN: CONSULTA POR RANGO DE FECHAS (ej. puentes) -->
-            <div class="card" id="range-query-section">
+            <div class="card" id="range-query-section" style="display:none;">
                 <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
                     <div>
                         <div class="kpi-label" style="margin-bottom:4px; font-size:1.05rem; font-weight:800; display:flex; align-items:center; gap:8px;">
@@ -2743,7 +2744,16 @@
             return `${y + delta}-${String(m).padStart(2, '0')}-${String(Math.min(d, maxD)).padStart(2, '0')}`;
         }
         let _lastRangeOcc = null;
+        function toggleRangeQuery() {
+            const sec = document.getElementById('range-query-section');
+            if (!sec) return;
+            const show = sec.style.display === 'none';
+            sec.style.display = show ? '' : 'none';
+            if (show) { renderRangeQuery(); sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+        }
         function renderRangeQuery() {
+            const sec = document.getElementById('range-query-section');
+            if (sec && sec.style.display === 'none') return; // solo calcula si está abierto
             const fromEl = document.getElementById('rangeFrom'), toEl = document.getElementById('rangeTo');
             const out = document.getElementById('range-query-result');
             if (!fromEl || !toEl || !out) return;

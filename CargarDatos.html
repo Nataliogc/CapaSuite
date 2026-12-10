@@ -9,18 +9,18 @@
     <script src="js/chart.js"></script>
     <script src="js/xlsx.full.min.js"></script>
     <script src="js/state.js"></script>
-    <script src="js/storage.js?v=20261210-1714"></script>
+    <script src="js/storage.js?v=20261210-1805"></script>
     <script src="js/revenue-history.js?v=20261016-2"></script>
     <script src="js/daily-pickup.js"></script>
-    <script src="js/segment-analysis.js?v=20261210-1714"></script>
+    <script src="js/segment-analysis.js?v=20261210-1805"></script>
     <script src="js/segment-review.js?v=20261016-2"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-    <script src="js/version.js?v=20261210-1714"></script>
-    <script src="js/nav.js?v=20261210-1714"></script>
+    <script src="js/version.js?v=20261210-1805"></script>
+    <script src="js/nav.js?v=20261210-1805"></script>
     <script src="js/pricing-intelligence.js"></script>
-    <script src="js/firebase-auth.js?v=20261210-1714"></script>
+    <script src="js/firebase-auth.js?v=20261210-1805"></script>
     <script src="js/theme-manager.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
     <style>
@@ -662,7 +662,7 @@
             }
         }
     </style>
-    <link rel="stylesheet" href="css/nav.css?v=20261210-1714">
+    <link rel="stylesheet" href="css/nav.css?v=20261210-1805">
 </head>
 
 <body style="padding: 0;">
@@ -1049,6 +1049,20 @@
                         </div>
                     </div>
                 </div>
+                <div class="card" style="padding:15px; background:#fffbeb; border:1.5px dashed #fcd34d;">
+                    <h3 style="font-size:0.9rem; margin-bottom:10px;">✏️ Correcciones manuales de habitaciones</h3>
+                    <p style="font-size:0.75rem; color:var(--text-muted); margin-bottom:10px;">Ajusta las habitaciones de un día (ej. dobles ocupaciones). Se vuelve a aplicar sola cada vez que cargues producción.</p>
+                    <div style="display:grid; grid-template-columns: 1fr 1fr 70px; gap:6px; margin-bottom:6px;">
+                        <select id="adjHotel" style="padding:5px; border-radius:5px; border:1px solid #cbd5e1;"><option value="Guadiana">Guadiana</option><option value="Cumbria">Cumbria</option></select>
+                        <input type="date" id="adjDate" style="padding:5px; border-radius:5px; border:1px solid #cbd5e1;">
+                        <input type="number" id="adjRooms" placeholder="-15" title="Habitaciones a sumar (+) o restar (-)" style="padding:5px; border-radius:5px; border:1px solid #cbd5e1;">
+                    </div>
+                    <div style="display:flex; gap:6px;">
+                        <input type="text" id="adjNote" placeholder="Motivo (opcional)" style="flex:1; padding:5px; border-radius:5px; border:1px solid #cbd5e1;">
+                        <button type="button" class="btn" style="width:auto; font-size:0.75rem; padding:5px 12px;" onclick="addDailyAdjustment()">Añadir</button>
+                    </div>
+                    <div id="adjList" style="margin-top:10px; font-size:0.75rem;"></div>
+                </div>
             </div>
 
             <div class="table-container">
@@ -1229,7 +1243,83 @@
             updateHistory();
             setupDropZones();
             loadOptions();
+            seedDailyAdjustments();
+            if (['Guadiana', 'Cumbria'].map(applyDailyAdjustments).some(Boolean)) saveData(); else if (config.__seeded) saveData();
+            delete config.__seeded;
+            renderDailyAdjustments();
         };
+
+        // ===== CORRECCIONES MANUALES DE HABITACIONES POR DÍA =====
+        // Se guardan en config (ya sincronizado) y se reaplican tras cada carga. Idempotente:
+        // cada día guarda en `adjApplied` lo ya aplicado, así nunca se resta dos veces.
+        function seedDailyAdjustments() {
+            config.migrations = config.migrations || [];
+            const id = 'adj-cumbria-2026-12-05-doble-ocupacion';
+            if (config.migrations.includes(id)) return;
+            config.dailyAdjustments = config.dailyAdjustments || {};
+            config.dailyAdjustments.Cumbria = config.dailyAdjustments.Cumbria || {};
+            config.dailyAdjustments.Cumbria['2026-12-05'] = { rooms: -15, note: 'Doble ocupación: 15 registros (14 hab.), grupo Best Halal Trip' };
+            config.migrations.push(id);
+            config.__seeded = true;
+        }
+        function applyDailyAdjustments(hotel) {
+            const adjs = (config.dailyAdjustments && config.dailyAdjustments[hotel]) || {};
+            let changed = false;
+            for (const [y, yd] of Object.entries(db[hotel] || {})) {
+                const daily = yd && yd.daily;
+                if (!daily) continue;
+                const isos = new Set([
+                    ...Object.keys(daily).filter(k => daily[k] && daily[k].adjApplied),
+                    ...Object.keys(adjs).filter(k => k.startsWith(y + '-'))
+                ]);
+                for (const iso of isos) {
+                    const rec = daily[iso];
+                    if (!rec || typeof rec !== 'object') continue;
+                    const target = Number((adjs[iso] && adjs[iso].rooms) || 0);
+                    const delta = target - Number(rec.adjApplied || 0);
+                    if (!delta) continue;
+                    rec.rooms = Number(rec.rooms || 0) + delta;
+                    if (target) { rec.adjApplied = target; rec.adjNote = adjs[iso].note || ''; }
+                    else { delete rec.adjApplied; delete rec.adjNote; }
+                    const tm = yd.service && yd.service.TOTAL_MASTER;
+                    const m = parseInt(iso.slice(5, 7), 10) - 1;
+                    if (tm && tm.rooms && m >= 0 && m <= 11) tm.rooms[m] = Number(tm.rooms[m] || 0) + delta;
+                    changed = true;
+                }
+            }
+            return changed;
+        }
+        function renderDailyAdjustments() {
+            const el = document.getElementById('adjList');
+            if (!el) return;
+            const rows = [];
+            Object.entries(config.dailyAdjustments || {}).forEach(([h, days]) => Object.entries(days || {}).forEach(([iso, a]) => rows.push({ h, iso, a })));
+            rows.sort((x, y) => y.iso.localeCompare(x.iso));
+            el.innerHTML = rows.length ? rows.map(r => `<div style="display:flex; justify-content:space-between; gap:8px; padding:4px 0; border-top:1px solid #fde68a;"><span><b>${r.h}</b> · ${r.iso.split('-').reverse().join('/')} · <b>${r.a.rooms > 0 ? '+' : ''}${r.a.rooms} hab.</b>${r.a.note ? ' · ' + String(r.a.note).replace(/</g, '&lt;') : ''}</span><a href="#" onclick="removeDailyAdjustment('${r.h}','${r.iso}');return false;" title="Quitar corrección" style="color:#b91c1c; text-decoration:none;">✕</a></div>`).join('') : '<span style="color:var(--text-muted);">Sin correcciones.</span>';
+        }
+        function addDailyAdjustment() {
+            const h = document.getElementById('adjHotel').value;
+            const iso = document.getElementById('adjDate').value;
+            const rooms = parseInt(document.getElementById('adjRooms').value, 10);
+            const note = document.getElementById('adjNote').value.trim();
+            if (!iso || !rooms) { showToast('Indica la fecha y las habitaciones a ajustar (ej. -15).', 'warning'); return; }
+            config.dailyAdjustments = config.dailyAdjustments || {};
+            config.dailyAdjustments[h] = config.dailyAdjustments[h] || {};
+            config.dailyAdjustments[h][iso] = { rooms, note };
+            const applied = applyDailyAdjustments(h);
+            saveData();
+            renderDailyAdjustments();
+            document.getElementById('adjRooms').value = ''; document.getElementById('adjNote').value = '';
+            showToast(applied ? `Corrección aplicada: ${h} ${iso.split('-').reverse().join('/')} (${rooms > 0 ? '+' : ''}${rooms} hab.)` : 'Corrección guardada. Se aplicará cuando cargues la producción de ese día.', 'success');
+        }
+        function removeDailyAdjustment(h, iso) {
+            if (!confirm(`¿Quitar la corrección de ${h} del ${iso.split('-').reverse().join('/')}? Se restaurará la cifra original del Excel.`)) return;
+            if (config.dailyAdjustments && config.dailyAdjustments[h]) delete config.dailyAdjustments[h][iso];
+            applyDailyAdjustments(h);
+            saveData();
+            renderDailyAdjustments();
+            showToast('Corrección eliminada.', 'info');
+        }
 
         // Escuchar cambios desde la nube para recargar variables locales
         window.addEventListener('capasuite-data-synced', () => {
@@ -1238,6 +1328,7 @@
             sanitizeDbYears();
             config = JSON.parse(CapaStorage.getItem(CONFIG_KEY)) || {};
             updateHistory();
+            renderDailyAdjustments();
         });
 
         const SHORT_MONTHS_MAP = {
@@ -2021,6 +2112,7 @@
                     CapaStorage.setItem('revenue_data_v2', JSON.stringify(calendar));
                 }
             }
+            applyDailyAdjustments(hotel);
             saveData();
             const otbCheck = (type === 'Otb' || type === 'Prevision') ? verifyOtbPersisted(hotel) : null;
             const { pickupBefore, ...historyMetadata } = metadata;
@@ -2036,7 +2128,46 @@
             } else {
                 showToast(`✅ Archivo de ${type === 'Hist' ? 'Histórico' : (type === 'Prod' ? 'Producción' : (type === 'Seg' ? 'Segmentos' : 'Previsión'))} cargado correctamente`, 'success');
             }
+            warnOverCapacity(hotel, pickupBefore);
             updateHistory();
+        }
+
+        // Avisa si algún día cargado tiene más habitaciones vendidas que las disponibles (>100 %).
+        // Solo revisa los días que ha cambiado esta carga y usa datos en memoria (0 lecturas extra).
+        function warnOverCapacity(hotel, before) {
+            try {
+                const opts = (typeof config !== 'undefined' && config.options) || {};
+                const cap = hotel === 'Cumbria' ? (opts.roomsCumbria || 59) : (opts.roomsGuadiana || 108);
+                let cupos = {};
+                try { cupos = JSON.parse(CapaStorage.getItem('manual_cupos_v1') || '{}')[hotel] || {}; } catch (e) {}
+                const roomsOf = (v) => (v && typeof v === 'object') ? Number(v.rooms ?? v.rn ?? 0) : Number(v || 0);
+                const issues = [];
+                for (const [y, yd] of Object.entries(db[hotel] || {})) {
+                    for (const field of ['daily', 'daily_otb']) {
+                        const now = yd?.[field] || {};
+                        const prev = before?.[y]?.[field] || {};
+                        for (const [iso, val] of Object.entries(now)) {
+                            const rn = roomsOf(val);
+                            if (prev[iso] !== undefined && roomsOf(prev[iso]) === rn) continue; // no ha cambiado en esta carga
+                            const c = cupos[iso] || {};
+                            const ooo = Number((val && typeof val === 'object' && (val.out_of_order || val.ooo)) || c.out_of_order || c.bloqueadas || c.bloqueo || 0);
+                            const avail = Math.max(0, cap - ooo);
+                            if (avail > 0 && rn > avail) issues.push({ iso, rn, avail, otb: field === 'daily_otb' });
+                        }
+                    }
+                }
+                if (!issues.length) return;
+                issues.sort((a, b) => a.iso.localeCompare(b.iso));
+                const dn = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+                const lines = issues.slice(0, 15).map(i => {
+                    const [yy, mm, dd] = i.iso.split('-');
+                    const wd = dn[new Date(i.iso + 'T00:00:00Z').getUTCDay()];
+                    return `• ${wd} ${dd}/${mm}/${yy}: ${i.rn} hab. vendidas de ${i.avail} disponibles (${Math.round(i.rn / i.avail * 100)} %)${i.otb ? ' [previsión]' : ''}`;
+                }).join('\n');
+                const more = issues.length > 15 ? `\n… y ${issues.length - 15} día(s) más.` : '';
+                showToast(`⚠️ ${issues.length} día(s) con ocupación por encima del 100 % en ${hotel}. Revisa el Excel.`, 'warning');
+                alert(`⚠️ OCUPACIÓN POR ENCIMA DEL 100 % · ${hotel}\n\nEl archivo se ha cargado, pero estos días tienen más habitaciones vendidas que las disponibles (${cap}):\n\n${lines}${more}\n\nRevisa en el PMS qué conceptos suman en la fila de habitaciones esos días (supletorias, day-use, salas, no-shows…). Si corriges el Excel, vuelve a cargarlo.`);
+            } catch (e) { console.warn('warnOverCapacity:', e); }
         }
 
         // Relee lo grabado y lo compara con la fila de habitaciones del Excel de previsiones.
