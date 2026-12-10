@@ -3,7 +3,7 @@
  * Gestiona el caché offline y las actualizaciones de la PWA.
  */
 
-const CACHE_NAME = 'capasuite-v2.7.129';
+const CACHE_NAME = 'capasuite-v2.7.130';
 
 // Recursos que se cachean en la instalación (shell de la app)
 const STATIC_ASSETS = [
@@ -20,9 +20,9 @@ const STATIC_ASSETS = [
   './Imagen/icon-192.png',
   './Imagen/icon-512.png',
   './css/tokens.css',
-  './css/nav.css?v=20261210-1805',
+  './css/nav.css?v=20261210-1816',
   './partials/nav.html',
-  './js/nav.js?v=20261210-1805',
+  './js/nav.js?v=20261210-1816',
   './js/xlsx.full.min.js',
   './Analisis360.html',
   './AnalisisCalendario.html',
@@ -31,13 +31,13 @@ const STATIC_ASSETS = [
   './js/revenue-review.js',
   './js/revenue-dashboard.js',
   './css/revenue-dashboard.css',
-  './js/storage.js?v=20261210-1805',
+  './js/storage.js?v=20261210-1816',
   './js/theme-manager.js',
   './js/state.js',
   './js/chart.js',
   './js/daily-pickup.js',
-  './js/firebase-auth.js?v=20261210-1805',
-  './js/segment-analysis.js?v=20261210-1805',
+  './js/firebase-auth.js?v=20261210-1816',
+  './js/segment-analysis.js?v=20261210-1816',
   './js/segment-dashboard.js',
   './js/segment-review.js',
   './js/market-average-alerts.js?v=2.7.71',
@@ -94,8 +94,14 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   // Para recursos locales: Network-first con fallback a caché
+  // 'no-cache': revalida siempre con el servidor (ETag) para no quedarse con una
+  // versión antigua por la caché HTTP de GitHub Pages (max-age=600).
+  // Si el fichero no ha cambiado, el servidor responde 304 sin volver a descargarlo.
+  const fresh = request.mode === 'navigate'
+    ? fetch(request.url, { cache: 'no-cache', credentials: 'same-origin' })
+    : fetch(new Request(request, { cache: 'no-cache' }));
   event.respondWith(
-    fetch(request)
+    fresh
       .then((response) => {
         if (response.ok) {
           const clone = response.clone();
