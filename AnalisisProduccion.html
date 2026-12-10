@@ -13,16 +13,16 @@
     <script src="js/chart.js"></script>
     <script src="js/theme-manager.js"></script>
     <script src="js/state.js"></script>
-    <script src="js/storage.js?v=20261202-2227"></script>
-    <script src="js/version.js?v=20261202-2227"></script>
-    <script src="js/nav.js?v=20261202-2227"></script>
+    <script src="js/storage.js?v=20261210-1714"></script>
+    <script src="js/version.js?v=20261210-1714"></script>
+    <script src="js/nav.js?v=20261210-1714"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-    <script src="js/firebase-auth.js?v=20261202-2227"></script>
+    <script src="js/firebase-auth.js?v=20261210-1714"></script>
 
     <link rel="stylesheet" href="css/tokens.css">
-    <link rel="stylesheet" href="css/nav.css?v=20261202-2227">
+    <link rel="stylesheet" href="css/nav.css?v=20261210-1714">
     <style>
         #subMixModal {
             display: none;
@@ -731,6 +731,28 @@
                     <div class="kpi-value" id="kpi-revpar" style="color: #f59e0b;">0 €</div>
                     <div class="kpi-trend" id="trend-revpar">--</div><div class="kpi-progress-container" id="prog-cont-revpar"><div class="kpi-progress-bar" id="prog-bar-revpar" style="background:#f59e0b;"></div></div><div class="kpi-target-label" id="target-label-revpar">Obj: --</div>
                 </div>
+            </div>
+
+            <!-- SECCIÓN: CONSULTA POR RANGO DE FECHAS (ej. puentes) -->
+            <div class="card" id="range-query-section">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
+                    <div>
+                        <div class="kpi-label" style="margin-bottom:4px; font-size:1.05rem; font-weight:800; display:flex; align-items:center; gap:8px;">
+                            <span>🗓️</span> Consulta por Rango de Fechas
+                        </div>
+                        <div style="font-size:0.75rem; color:var(--text-muted);">
+                            Ocupación de noches concretas (puentes, eventos…). Ambas fechas incluidas. Sin coste de base de datos: usa los datos ya cargados.
+                        </div>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <label style="font-size:0.75rem; font-weight:600; color:var(--text-muted);">Desde</label>
+                        <input type="date" id="rangeFrom" onchange="renderRangeQuery()" style="font-size:0.8rem; padding:6px 10px; border-radius:8px; border:1px solid var(--border); background:var(--bg-surface); color:var(--text-main);">
+                        <label style="font-size:0.75rem; font-weight:600; color:var(--text-muted);">Hasta</label>
+                        <input type="date" id="rangeTo" onchange="renderRangeQuery()" style="font-size:0.8rem; padding:6px 10px; border-radius:8px; border:1px solid var(--border); background:var(--bg-surface); color:var(--text-main);">
+                        <button type="button" class="btn" onclick="copyRangeOccupancy()" style="font-size:0.75rem; padding:6px 12px;">📋 Copiar %</button>
+                    </div>
+                </div>
+                <div id="range-query-result"></div>
             </div>
 
             <!-- SECCIÓN: ANÁLISIS DE OCUPACIÓN Y RENDIMIENTO POR DÍA DE LA SEMANA -->
@@ -1779,6 +1801,7 @@
             // Charts
             renderCharts(data, groupedTY, groupedLY, totalTY, totalLY, midx);
             renderHeatmap();
+            renderRangeQuery();
         }
 
         function renderTable(grouped, midx, total, fmt) {
@@ -2654,6 +2677,134 @@
             // Finally, render heatmap
             renderHeatmap();
         });
+
+        // ===== CONSULTA POR RANGO DE FECHAS =====
+        // Lee solo de `db` en memoria (0 lecturas extra de base de datos).
+        const _rangeDailyCache = {};
+        function _rangeToIso(k) {
+            const parts = String(k).split(/[\/-]/);
+            if (parts.length === 3) {
+                let y, m, d;
+                if (parts[0].length === 4) { y = +parts[0]; m = +parts[1]; d = +parts[2]; }
+                else { y = +(parts[2].length === 2 ? '20' + parts[2] : parts[2]); m = +parts[1]; d = +parts[0]; }
+                if (!isNaN(y) && !isNaN(m) && !isNaN(d)) return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+            }
+            const p = new Date(k);
+            return isNaN(p.getTime()) ? null : p.toISOString().split('T')[0];
+        }
+        function _rangeDayMaps(hotel, year) {
+            const yd = (typeof db !== 'undefined' && db[hotel]) ? db[hotel][String(year)] : null;
+            const cacheKey = `${hotel}|${year}`;
+            const cached = _rangeDailyCache[cacheKey];
+            if (cached && cached.src === yd && cached.n === Object.keys(yd?.daily || {}).length + Object.keys(yd?.daily_otb || {}).length) return cached;
+            const real = new Map(), otb = new Map();
+            if (yd?.daily) Object.entries(yd.daily).forEach(([k, v]) => { const iso = _rangeToIso(k); if (iso) real.set(iso, v); });
+            if (yd?.daily_otb) Object.entries(yd.daily_otb).forEach(([k, v]) => { const iso = _rangeToIso(k); if (iso) otb.set(iso, v); });
+            const out = { src: yd, n: Object.keys(yd?.daily || {}).length + Object.keys(yd?.daily_otb || {}).length, real, otb };
+            _rangeDailyCache[cacheKey] = out;
+            return out;
+        }
+        function _rangeAggregate(hotel, fromIso, toIso, allowOtb) {
+            const baseCap = (typeof HOTELS !== 'undefined' && HOTELS[hotel]?.rooms) || (hotel === 'Cumbria' ? 59 : 108);
+            let cupos = {};
+            try { cupos = JSON.parse(((typeof CapaStorage !== 'undefined') ? CapaStorage.getItem('manual_cupos_v1') : localStorage.getItem('manual_cupos_v1')) || '{}')[hotel] || {}; } catch (e) {}
+            const days = [];
+            const tot = { rooms: 0, avail: 0, roomRev: 0, nights: 0, missing: 0, otbDays: 0 };
+            const start = new Date(fromIso + 'T00:00:00Z'), end = new Date(toIso + 'T00:00:00Z');
+            for (let dt = new Date(start); dt <= end; dt.setUTCDate(dt.getUTCDate() + 1)) {
+                const iso = dt.toISOString().split('T')[0];
+                const maps = _rangeDayMaps(hotel, iso.slice(0, 4));
+                let rec = maps.real.get(iso), source = 'real';
+                if ((rec === undefined || rec === null) && allowOtb) { rec = maps.otb.get(iso); source = 'otb'; }
+                tot.nights++;
+                if (rec === undefined || rec === null) { tot.missing++; days.push({ iso, source: 'none' }); continue; }
+                const rn = (typeof rec === 'object') ? Number(rec.rooms ?? rec.rn ?? 0) : Number(rec || 0);
+                let rev = 0;
+                if (typeof rec === 'object') {
+                    if (rec.roomRevenue) rev = Number(rec.roomRevenue);
+                    else if (rec.breakdown?.habitacion !== undefined) rev = Number(rec.breakdown.habitacion || 0);
+                    else rev = Number(rec.revenue || 0);
+                }
+                let ooo = (typeof rec === 'object') ? Number(rec.out_of_order || rec.ooo || rec.fuera_servicio || rec.bloqueadas || 0) : 0;
+                if (!ooo && cupos[iso]) ooo = Number(cupos[iso].out_of_order || cupos[iso].bloqueadas || cupos[iso].bloqueo || 0);
+                const avail = Math.max(0, baseCap - ooo);
+                tot.rooms += rn; tot.avail += avail; tot.roomRev += rev;
+                if (source === 'otb') tot.otbDays++;
+                days.push({ iso, source, rn, avail, rev, occ: avail > 0 ? rn / avail * 100 : null });
+            }
+            tot.occ = tot.avail > 0 ? tot.rooms / tot.avail * 100 : null;
+            tot.adr = tot.rooms > 0 ? tot.roomRev / tot.rooms : 0;
+            tot.revpar = tot.avail > 0 ? tot.roomRev / tot.avail : 0;
+            return { days, tot };
+        }
+        function _rangeShiftYear(iso, delta) {
+            const [y, m, d] = iso.split('-').map(Number);
+            const maxD = new Date(Date.UTC(y + delta, m, 0)).getUTCDate();
+            return `${y + delta}-${String(m).padStart(2, '0')}-${String(Math.min(d, maxD)).padStart(2, '0')}`;
+        }
+        let _lastRangeOcc = null;
+        function renderRangeQuery() {
+            const fromEl = document.getElementById('rangeFrom'), toEl = document.getElementById('rangeTo');
+            const out = document.getElementById('range-query-result');
+            if (!fromEl || !toEl || !out) return;
+            if (!fromEl.value || !toEl.value) {
+                const y = parseInt(currentYear, 10) || new Date().getFullYear();
+                const msel = document.getElementById('monthSelector');
+                const m = (msel && msel.value !== 'All') ? parseInt(msel.value, 10) : new Date().getMonth();
+                fromEl.value = `${y}-${String(m + 1).padStart(2, '0')}-01`;
+                toEl.value = `${y}-${String(m + 1).padStart(2, '0')}-07`;
+            }
+            let fromIso = fromEl.value, toIso = toEl.value;
+            if (fromIso > toIso) { [fromIso, toIso] = [toIso, fromIso]; }
+            const nNights = Math.round((new Date(toIso) - new Date(fromIso)) / 86400000) + 1;
+            if (nNights > 366) { out.innerHTML = '<p style="color:var(--text-muted);">Rango demasiado largo (máx. 1 año).</p>'; return; }
+
+            const cur = _rangeAggregate(currentHotel, fromIso, toIso, true);
+            const ly = _rangeAggregate(currentHotel, _rangeShiftYear(fromIso, -1), _rangeShiftYear(toIso, -1), false);
+            _lastRangeOcc = cur.tot.occ;
+
+            const pct = (v) => v === null || v === undefined ? '—' : v.toFixed(1).replace('.', ',') + ' %';
+            const eur = (v) => new Intl.NumberFormat('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v) + ' €';
+            const num = (v) => new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 }).format(v);
+            const diffPp = (cur.tot.occ !== null && ly.tot.occ !== null) ? cur.tot.occ - ly.tot.occ : null;
+            const dayNames = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+            const fmtD = (iso) => { const [y, m, d] = iso.split('-'); const wd = dayNames[new Date(iso + 'T00:00:00Z').getUTCDay()]; return `${wd} ${d}/${m}`; };
+
+            let warn = '';
+            if (cur.tot.missing > 0) warn += `<div style="color:#b45309; font-size:0.75rem; margin-top:6px;">⚠️ ${cur.tot.missing} noche(s) sin datos: el % se calcula solo con las noches que sí tienen datos.</div>`;
+            if (cur.tot.otbDays > 0) warn += `<div style="color:#7c3aed; font-size:0.75rem; margin-top:6px;">🔮 ${cur.tot.otbDays} noche(s) usan previsión (OTB) porque aún no hay producción real cargada.</div>`;
+
+            const card = (label, value, sub, color) => `<div class="weekday-tranche-card"><div style="font-size:0.7rem; font-weight:700; text-transform:uppercase; color:${color || 'var(--text-muted)'};">${label}</div><div style="font-size:1.6rem; font-weight:800; color:${color || 'var(--text-main)'};">${value}</div><div style="font-size:0.72rem; color:var(--text-muted);">${sub}</div></div>`;
+
+            const rows = cur.days.map((d, i) => {
+                const l = ly.days[i];
+                const src = d.source === 'otb' ? ' <span title="Previsión" style="color:#7c3aed;">🔮</span>' : '';
+                if (d.source === 'none') return `<tr><td>${fmtD(d.iso)}</td><td colspan="4" style="color:var(--text-muted);">Sin datos</td><td>${l && l.source !== 'none' ? pct(l.occ) : '—'}</td></tr>`;
+                return `<tr><td>${fmtD(d.iso)}${src}</td><td>${num(d.rn)}</td><td>${num(d.avail)}</td><td><b>${pct(d.occ)}</b></td><td>${d.rn > 0 ? eur(d.rev / d.rn) : '—'}</td><td>${l && l.source !== 'none' ? pct(l.occ) : '—'}</td></tr>`;
+            }).join('');
+
+            out.innerHTML = `
+                <div class="weekday-tranches-grid">
+                    ${card('Ocupación', pct(cur.tot.occ), `${num(cur.tot.rooms)} RN / ${num(cur.tot.avail)} disp. · ${nNights} noche(s)`, '#6366f1')}
+                    ${card('Año anterior', pct(ly.tot.occ), diffPp === null ? 'Sin datos comparables' : `${diffPp >= 0 ? '▲' : '▼'} ${Math.abs(diffPp).toFixed(1).replace('.', ',')} pp vs mismas fechas`)}
+                    ${card('ADR (Hab.)', cur.tot.rooms > 0 ? eur(cur.tot.adr) : '—', `Prod. hab.: ${eur(cur.tot.roomRev)}`, '#10b981')}
+                    ${card('RevPAR', cur.tot.avail > 0 ? eur(cur.tot.revpar) : '—', ly.tot.avail > 0 ? `Año ant.: ${eur(ly.tot.revpar)}` : '', '#f59e0b')}
+                </div>
+                ${warn}
+                <div style="overflow-x:auto; margin-top:10px; border-radius:12px; border:1px solid var(--border);">
+                    <table class="weekday-occ-table">
+                        <thead><tr><th>Noche</th><th>RN</th><th>Disp.</th><th>Ocupación</th><th>ADR</th><th>Ocup. año ant.</th></tr></thead>
+                        <tbody>${rows}</tbody>
+                        <tfoot><tr><td>Total</td><td>${num(cur.tot.rooms)}</td><td>${num(cur.tot.avail)}</td><td>${pct(cur.tot.occ)}</td><td>${cur.tot.rooms > 0 ? eur(cur.tot.adr) : '—'}</td><td>${pct(ly.tot.occ)}</td></tr></tfoot>
+                    </table>
+                </div>`;
+        }
+        function copyRangeOccupancy() {
+            if (_lastRangeOcc === null) return;
+            const txt = _lastRangeOcc.toFixed(1).replace('.', ',') + ' %';
+            const done = () => { const b = event?.target; if (b) { const o = b.innerText; b.innerText = '✅ Copiado: ' + txt; setTimeout(() => b.innerText = o, 2000); } };
+            if (navigator.clipboard) navigator.clipboard.writeText(txt).then(done).catch(() => {}); 
+        }
 
         function renderHeatmap() {
             const container = document.getElementById('weekday-heatmap');
