@@ -15,21 +15,21 @@
     <script src="js/xlsx.full.min.js"></script>
     <script src="js/chart.js"></script>
     <script src="js/state.js"></script>
-    <script src="js/storage.js?v=20261210-1855"></script>
+    <script src="js/storage.js?v=20261211-1657"></script>
     <script src="js/revenue-history.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-    <script src="js/nav.js?v=20261210-1855"></script>
+    <script src="js/nav.js?v=20261211-1657"></script>
     <script src="js/theme-manager.js"></script>
-    <script src="js/firebase-auth.js?v=20261210-1855"></script>
-    <script src="js/version.js?v=20261210-1855"></script>
+    <script src="js/firebase-auth.js?v=20261211-1657"></script>
+    <script src="js/version.js?v=20261211-1657"></script>
     <script src="js/price-outliers.js?v=20261209-1800"></script>
-    <script src="js/pricing-intelligence.js?v=20261210-1855"></script>
-    <script src="js/competencia-intelligence-ui.js?v=20261210-1855"></script>
+    <script src="js/pricing-intelligence.js?v=20261211-1657"></script>
+    <script src="js/competencia-intelligence-ui.js?v=20261211-1657"></script>
 
     <link rel="stylesheet" href="css/tokens.css">
-    <link rel="stylesheet" href="css/nav.css?v=20261210-1855">
+    <link rel="stylesheet" href="css/nav.css?v=20261211-1657">
     <style>
         :root {
             /* Page-specific variables not in tokens.css */
@@ -1848,7 +1848,7 @@
         }
 
     </style>
-    <link rel="stylesheet" href="css/daily-table.css?v=20261210-1855">
+    <link rel="stylesheet" href="css/daily-table.css?v=20261211-1657">
 </head>
 
 <body style="padding: 0;">
@@ -5222,7 +5222,10 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
             const MAX_ROWS = 6;
             const addGroupCard = ({ list, key, type, icon, title, desc, color, label, sortByDate }) => {
                 if (!list.length) return;
-                list.sort(sortByDate ? (a, b) => a.iso.localeCompare(b.iso) : (a, b) => b.impact - a.impact);
+                // Se eligen las fechas de más impacto, pero se muestran siempre en orden cronológico
+                const byDate = (a, b) => a.iso.localeCompare(b.iso);
+                const shown = (sortByDate ? [...list].sort(byDate) : [...list].sort((a, b) => b.impact - a.impact))
+                    .slice(0, MAX_ROWS).sort(byDate);
                 window.__expertDateSets[key] = new Set(list.map(e => e.iso));
                 window.__expertDateLabels[key] = label;
                 const extra = list.length > MAX_ROWS ? `<div style="flex-basis:100%; font-size:0.68rem; color:var(--text-muted); padding-top:2px;">+${list.length - MAX_ROWS} fechas más con menor impacto</div>` : '';
@@ -5230,7 +5233,7 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
                     type, icon, title,
                     badge: `${list.length} fecha${list.length !== 1 ? 's' : ''}`,
                     desc,
-                    chips: [...list.slice(0, MAX_ROWS).map(e => rowHtml(e, color)), extra],
+                    chips: [...shown.map(e => rowHtml(e, color)), extra],
                     filterType: key,
                     filterCount: list.length
                 });
@@ -5264,7 +5267,7 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
                 desc: 'Cerrado en canales con habitaciones libres. Si son cupos o bloqueos, regístralos en cupos; si no, reabre la venta.' });
             addGroupCard({ list: up, key: 'expert_up', type: 'subir-escalado', icon: '⬆️', title: 'Subir tarifa', color: '#059669',
                 label: '⬆️ Subir tarifa (Análisis Experto)',
-                desc: 'Ordenadas por impacto: euros de diferencia × habitaciones por vender, con más peso a las fechas cercanas.' });
+                desc: 'Ordenadas por fecha. Se muestran las de más impacto: euros de diferencia × habitaciones por vender, con más peso a las fechas cercanas.' });
             addGroupCard({ list: down, key: 'expert_down', type: 'revisar-bajada', icon: '⬇️', title: 'Revisar bajada', color: '#d97706',
                 label: '⬇️ Revisar bajada (Análisis Experto)',
                 desc: 'Tarifa por encima del rango sin entrada de reservas ni pico de mercado. Ya se han descartado las fechas con demanda.' });
