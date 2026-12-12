@@ -15,21 +15,22 @@
     <script src="js/xlsx.full.min.js"></script>
     <script src="js/chart.js"></script>
     <script src="js/state.js"></script>
-    <script src="js/storage.js?v=20261211-1657"></script>
+    <script src="js/storage.js?v=20261212-1309"></script>
     <script src="js/revenue-history.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-    <script src="js/nav.js?v=20261211-1657"></script>
+    <script src="js/nav.js?v=20261212-1309"></script>
     <script src="js/theme-manager.js"></script>
-    <script src="js/firebase-auth.js?v=20261211-1657"></script>
-    <script src="js/version.js?v=20261211-1657"></script>
+    <script src="js/firebase-auth.js?v=20261212-1309"></script>
+    <script src="js/version.js?v=20261212-1309"></script>
+    <script src="js/expedia-inbox.js?v=20261212-1430"></script>
     <script src="js/price-outliers.js?v=20261209-1800"></script>
-    <script src="js/pricing-intelligence.js?v=20261211-1657"></script>
-    <script src="js/competencia-intelligence-ui.js?v=20261211-1657"></script>
+    <script src="js/pricing-intelligence.js?v=20261212-1309"></script>
+    <script src="js/competencia-intelligence-ui.js?v=20261212-1309"></script>
 
     <link rel="stylesheet" href="css/tokens.css">
-    <link rel="stylesheet" href="css/nav.css?v=20261211-1657">
+    <link rel="stylesheet" href="css/nav.css?v=20261212-1309">
     <style>
         :root {
             /* Page-specific variables not in tokens.css */
@@ -1848,7 +1849,7 @@
         }
 
     </style>
-    <link rel="stylesheet" href="css/daily-table.css?v=20261211-1657">
+    <link rel="stylesheet" href="css/daily-table.css?v=20261212-1309">
 </head>
 
 <body style="padding: 0;">
@@ -1880,6 +1881,7 @@
                     <option value="next_90" selected>📅 Próximos 90 días (3 meses)</option>
                     <option value="all">📅 Todo el Año (364 días)</option>
                 </select>
+                <button class="btn" onclick="configurarBandejaExpedia()" style="background:var(--bg-surface); border:1px solid var(--border); color:var(--primary); font-weight:700; padding:7px 14px; border-radius:8px; cursor:pointer;" title="Importación automática de Expedia (10:30 y 17:00)">🤖 Expedia auto</button>
                 <button id="btnHeaderSaveManual" class="btn" onclick="saveManualPrices()" style="background:rgba(16, 185, 129, 0.15); color:#10b981; font-weight:700; border:1px solid rgba(16, 185, 129, 0.35); display:inline-flex; align-items:center; gap:6px; padding:7px 14px; border-radius:8px; cursor:pointer; transition:all 0.2s;" title="Guardar manualmente las tarifas (Ctrl+S)">
                     💾 Guardar Manual <span style="font-size:0.75rem; opacity:0.85;">(Ctrl+S)</span>
                 </button>
@@ -3646,7 +3648,7 @@
                     const firstCell = String(row[0] || '').toLowerCase().trim();
                     if (rowStr.includes('tarifas medias') || rowStr.includes('search demand')) continue;
 
-                    if (yourPropR === -1 && (firstCell.includes('your property') || firstCell.includes('tu propiedad') || firstCell.includes('tu hotel') || rowStr.startsWith('your property'))) {
+                    if (yourPropR === -1 && (firstCell.includes('your property') || firstCell.includes('tu propiedad') || firstCell.includes('tu alojamiento') || firstCell.includes('tu hotel') || rowStr.startsWith('your property'))) {
                         yourPropR = r;
                     }
                     if (explicitGuadR === -1 && (firstCell.includes('guadiana') || rowStr.includes('sercotel guadiana')) && !firstCell.includes('montes') && !rowStr.includes('montes') && r !== yourPropR) {
@@ -3846,7 +3848,7 @@
 
                 if (rowStr.includes("tarifas medias") || rowStr.includes("tarifas promedio") || rowStr.includes("search demand")) continue;
 
-                if (yourPropertyRow === -1 && (firstCell.includes("your property") || firstCell.includes("tu propiedad") || firstCell.includes("tu hotel") || rowStr.startsWith("your property"))) {
+                if (yourPropertyRow === -1 && (firstCell.includes("your property") || firstCell.includes("tu propiedad") || firstCell.includes("tu alojamiento") || firstCell.includes("tu hotel") || rowStr.startsWith("your property"))) {
                     yourPropertyRow = r;
                 }
                 if (explicitGuadianaRow === -1 && (firstCell.includes("guadiana") || rowStr.includes("sercotel guadiana")) && !firstCell.includes("montes") && !rowStr.includes("montes") && r !== yourPropertyRow) {
@@ -4014,7 +4016,7 @@
                 const name = String(row[0]).trim();
                 const nLow = name.toLowerCase();
 
-                if ((nLow.includes("guadiana") && !nLow.includes("montes")) || nLow.includes("cumbria") || nLow.includes("your property") || nLow.includes("tu propiedad")) {
+                if ((nLow.includes("guadiana") && !nLow.includes("montes")) || nLow.includes("cumbria") || nLow.includes("your property") || nLow.includes("tu propiedad") || nLow.includes("tu alojamiento")) {
                     continue;
                 }
 

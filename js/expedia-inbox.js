@@ -1,0 +1,124 @@
+/**
+ * CapaSuite - Bandeja automática de Expedia
+ *
+ * Una tarea programada lee cada día (10:30 y 17:00) la tabla de tarifas de
+ * Expedia Partner Central y la deja en Firebase RTDB: expedia_inbox/<clave>.
+ * Al abrir Análisis de Competencia, esta página comprueba la bandeja
+ * (1 lectura), importa los datos con el importador de siempre (analyze)
+ * y vacía la bandeja (1 escritura). Si la bandeja está vacía no hace nada más.
+ *
+ * La clave NO está en el código: se configura una vez con el botón
+ * "Expedia auto" y se guarda en CapaStorage.
+ */
+(function () {
+    'use strict';
+
+    const DB_URL = 'https://capasuite-default-rtdb.europe-west1.firebasedatabase.app';
+    const KEY_SETTING = 'expedia_inbox_key';
+    const LAST_SETTING = 'expedia_inbox_last';
+    const RECHECK_MS = 10 * 60 * 1000;
+
+    let lastCheck = 0;
+    let busy = false;
+
+    function readSetting(name) {
+        try {
+            const v = (window.CapaStorage && CapaStorage.getItem(name)) || localStorage.getItem(name);
+            return v ? String(v).replace(/^"|"$/g, '') : '';
+        } catch (e) { return ''; }
+    }
+
+    function writeSetting(name, value) {
+        try { if (window.CapaStorage) CapaStorage.setItem(name, value); } catch (e) { }
+        try { localStorage.setItem(name, value); } catch (e) { }
+    }
+
+    function toast(msg, ok) {
+        try {
+            const el = document.createElement('div');
+            el.textContent = msg;
+            el.style.cssText = 'position:fixed;right:20px;bottom:20px;z-index:99999;padding:12px 18px;border-radius:10px;' +
+                'font:600 14px system-ui,sans-serif;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.25);' +
+                'background:' + (ok ? '#10b981' : '#ef4444');
+            document.body.appendChild(el);
+            setTimeout(() => el.remove(), 7000);
+        } catch (e) { }
+    }
+
+    async function checkInbox(manual) {
+        const key = readSetting(KEY_SETTING);
+        if (!key || busy) return;
+        if (typeof manualPricesPending !== 'undefined' && manualPricesPending) return; // no pisar cambios sin guardar
+        if (sessionStorage.getItem('force_reset_pending') === 'true') return;
+        if (typeof analyze !== 'function') return;
+
+        busy = true;
+        lastCheck = Date.now();
+        try {
+            const url = `${DB_URL}/expedia_inbox/${encodeURIComponent(key)}.json`;
+            const res = await fetch(url, { cache: 'no-store' });
+            if (!res.ok) {
+                console.warn('[Expedia auto] Bandeja no accesible:', res.status);
+                if (manual) toast('Expedia auto: no se puede leer la bandeja (' + res.status + ')', false);
+                return;
+            }
+            const box = await res.json();
+            if (!box || !box.payload) {
+                if (manual) toast('Expedia auto: no hay datos nuevos', true);
+                return;
+            }
+
+            const last = readSetting(LAST_SETTING);
+            if (last && box.capturedAt && box.capturedAt <= last) {
+                await fetch(url, { method: 'DELETE' }).catch(() => { });
+                return;
+            }
+
+            let rows;
+            try { rows = JSON.parse(box.payload); } catch (e) { rows = null; }
+            if (!Array.isArray(rows) || rows.length < 3) {
+                console.warn('[Expedia auto] Datos de la bandeja no válidos');
+                return;
+            }
+
+            // Importar con el mismo flujo que un archivo subido, sin ventanas de alerta
+            const originalAlert = window.alert;
+            window.alert = (m) => console.log('[Expedia auto]', m);
+            try {
+                rawData = rows;
+                analyze();
+            } finally {
+                window.alert = originalAlert;
+            }
+
+            if (Array.isArray(processedData) && processedData.length > 0) {
+                writeSetting(LAST_SETTING, box.capturedAt || new Date().toISOString());
+                await fetch(url, { method: 'DELETE' }).catch(() => { });
+                const when = box.capturedAt ? new Date(box.capturedAt).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' }) : '';
+                toast(`✅ Tarifas de Expedia actualizadas automáticamente (${processedData.length} días${when ? ', ' + when : ''})`, true);
+            } else {
+                toast('Expedia auto: los datos recibidos no se pudieron importar', false);
+            }
+        } catch (e) {
+            console.warn('[Expedia auto] Error:', e);
+        } finally {
+            busy = false;
+        }
+    }
+
+    window.configurarBandejaExpedia = function () {
+        const current = readSetting(KEY_SETTING);
+        const k = prompt('Clave de la bandeja de Expedia (importación automática).\nDéjala vacía para desactivarla.', current);
+        if (k === null) return;
+        writeSetting(KEY_SETTING, k.trim());
+        if (k.trim()) checkInbox(true);
+        else toast('Expedia auto desactivado', true);
+    };
+
+    window.comprobarBandejaExpedia = () => checkInbox(true);
+
+    window.addEventListener('load', () => setTimeout(() => checkInbox(false), 2000));
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && Date.now() - lastCheck > RECHECK_MS) checkInbox(false);
+    });
+})();
