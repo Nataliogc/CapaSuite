@@ -523,6 +523,21 @@ function mergeSyncChanges(base, local, remote) {
     if (baseStr === JSON.stringify(remote)) return local;
 
     if (Array.isArray(local)) {
+        // Listas de días (p. ej. competencia): fusionar por fecha, no por posición.
+        // Si otro dispositivo (o la importación automática de Expedia) ha cargado un rango
+        // de fechas distinto, la versión remota manda y solo se conservan los cambios
+        // locales de las fechas que siguen existiendo.
+        const isDayList = arr => Array.isArray(arr) && arr.length > 0 && arr.every(x => isRecord(x) && typeof x.dateISO === 'string');
+        if (isDayList(local) && isDayList(remote) && Array.isArray(base)) {
+            const byDate = arr => new Map((arr || []).filter(isRecord).map(x => [x.dateISO, x]));
+            const baseMap = byDate(base), localMap = byDate(local);
+            return remote.map(r => {
+                const l = localMap.get(r.dateISO);
+                const b = baseMap.get(r.dateISO);
+                if (!l || !b) return r;
+                return mergeSyncChanges(b, l, r);
+            });
+        }
         if (!Array.isArray(base) || !Array.isArray(remote) || base.length !== local.length || remote.length !== local.length) {
             return local;
         }
