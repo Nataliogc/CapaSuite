@@ -17,6 +17,8 @@
     const KEY_SETTING = 'expedia_inbox_key';
     const LAST_SETTING = 'expedia_inbox_last';
     const RECHECK_MS = 10 * 60 * 1000;
+    // Días que se importan (Expedia da ~1 año). Menos días = app más rápida y menos datos en Firebase.
+    const MAX_DAYS = 120;
 
     let lastCheck = 0;
     let busy = false;
@@ -80,6 +82,9 @@
                 console.warn('[Expedia auto] Datos de la bandeja no válidos');
                 return;
             }
+
+            // Recortar al horizonte configurado (columna 0 = nombre del hotel)
+            rows = rows.map(r => Array.isArray(r) ? r.slice(0, MAX_DAYS + 1) : r);
 
             // Importar con el mismo flujo que un archivo subido, sin ventanas de alerta
             const originalAlert = window.alert;
