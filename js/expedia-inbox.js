@@ -91,9 +91,11 @@
             window.alert = (m) => console.log('[Expedia auto]', m);
             try {
                 rawData = rows;
+                window.__capaImportStamp = box.capturedAt || null; // fecha real de la captura para el historial de tarifas
                 analyze();
             } finally {
                 window.alert = originalAlert;
+                window.__capaImportStamp = null;
             }
 
             if (Array.isArray(processedData) && processedData.length > 0) {

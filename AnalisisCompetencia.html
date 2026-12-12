@@ -15,22 +15,23 @@
     <script src="js/xlsx.full.min.js"></script>
     <script src="js/chart.js"></script>
     <script src="js/state.js"></script>
-    <script src="js/storage.js?v=20261212-1354"></script>
+    <script src="js/storage.js?v=20261212-1618"></script>
     <script src="js/revenue-history.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-    <script src="js/nav.js?v=20261212-1354"></script>
+    <script src="js/nav.js?v=20261212-1618"></script>
     <script src="js/theme-manager.js"></script>
-    <script src="js/firebase-auth.js?v=20261212-1354"></script>
-    <script src="js/version.js?v=20261212-1354"></script>
+    <script src="js/firebase-auth.js?v=20261212-1618"></script>
+    <script src="js/version.js?v=20261212-1618"></script>
     <script src="js/expedia-inbox.js?v=20261212-1445"></script>
+    <script src="js/comp-price-history.js?v=20261212-1700"></script>
     <script src="js/price-outliers.js?v=20261209-1800"></script>
-    <script src="js/pricing-intelligence.js?v=20261212-1354"></script>
-    <script src="js/competencia-intelligence-ui.js?v=20261212-1354"></script>
+    <script src="js/pricing-intelligence.js?v=20261212-1618"></script>
+    <script src="js/competencia-intelligence-ui.js?v=20261212-1618"></script>
 
     <link rel="stylesheet" href="css/tokens.css">
-    <link rel="stylesheet" href="css/nav.css?v=20261212-1354">
+    <link rel="stylesheet" href="css/nav.css?v=20261212-1618">
     <style>
         :root {
             /* Page-specific variables not in tokens.css */
@@ -1849,7 +1850,7 @@
         }
 
     </style>
-    <link rel="stylesheet" href="css/daily-table.css?v=20261212-1354">
+    <link rel="stylesheet" href="css/daily-table.css?v=20261212-1618">
 </head>
 
 <body style="padding: 0;">
@@ -4433,6 +4434,9 @@
                 document.getElementById('view-dashboard').style.display = 'grid';
                 document.getElementById('dashboard-controls').style.display = 'flex';
 
+                // Historial local (IndexedDB) de las 7 últimas tarifas por día y hotel: sin coste de base de datos
+                try { window.CompPriceHistory && CompPriceHistory.record(processedData, competitorsList, window.__capaImportStamp); } catch (e) { }
+
                 saveData();
                 renderAll();
 
@@ -5954,14 +5958,15 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
                 const compCols = competitorsList.map(c => {
                     const hData = d.hotels[c.name];
                     const isIgnored = ignoredCompetitors.has(c.name);
+                    const phAttr = ` data-ph-date="${d.dateISO}" data-ph-hotel="${String(c.name).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"`;
                     const opacityStyle = isIgnored ? "opacity: 0.35; filter: grayscale(100%); background:var(--bg-surface);" : "";
 
                     if (!hData || hData.status === 'noData') return `<td style="${opacityStyle}">-</td>`;
                     if (hData.sold || hData.status === 'sold') {
                         if (hData.isMonthClosed) {
-                            return `<td style="${opacityStyle}"><span class="price-sold unopened" title="Mes cerrado: Este hotel no ha abierto ventas para este mes (no computa como lleno ni entra en recomendaciones)">S</span></td>`;
+                            return `<td${phAttr} style="${opacityStyle}"><span class="price-sold unopened" title="Mes cerrado: Este hotel no ha abierto ventas para este mes (no computa como lleno ni entra en recomendaciones)">S</span></td>`;
                         }
-                        return `<td style="${opacityStyle}"><span class="price-sold" title="Completo / Sold out">S</span></td>`;
+                        return `<td${phAttr} style="${opacityStyle}"><span class="price-sold" title="Completo / Sold out">S</span></td>`;
                     }
                     if (hData.status === 'minStay') {
                         let displayText = "M";
@@ -5972,7 +5977,7 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
                             if (match) displayText = `M${match[1]}`;
                         }
                         const titleText = hData.raw || "Estancia mínima";
-                        return `<td style="${opacityStyle}"><span class="price-minstay" title="${titleText}">${displayText}</span></td>`;
+                        return `<td${phAttr} style="${opacityStyle}"><span class="price-minstay" title="${titleText}">${displayText}</span></td>`;
                     }
 
                     const compMinP = getHotelMinPrice(c.name);
@@ -5998,9 +6003,9 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
 
                         if (hData.isOutlier) {
                             const outTitle = `Precio atípico: ignorado en la media (mediana del día ${Math.round(hData.outlierMedian || 0)}€)`;
-                            return `<td class="${compCls}" style="${opacityStyle} opacity:0.45; text-decoration:line-through;" title="${outTitle}">${priceContent}</td>`;
+                            return `<td${phAttr} class="${compCls}" style="${opacityStyle} opacity:0.45; text-decoration:line-through;" title="${outTitle}">${priceContent}</td>`;
                         }
-                        return `<td class="${compCls}" style="${opacityStyle}">${priceContent}</td>`;
+                        return `<td${phAttr} class="${compCls}" style="${opacityStyle}">${priceContent}</td>`;
                     }).join('');
 
                 html += compCols;
