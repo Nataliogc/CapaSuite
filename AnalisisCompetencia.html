@@ -15,23 +15,23 @@
     <script src="js/xlsx.full.min.js"></script>
     <script src="js/chart.js"></script>
     <script src="js/state.js"></script>
-    <script src="js/storage.js?v=20261214-1402"></script>
+    <script src="js/storage.js?v=20261214-1701"></script>
     <script src="js/revenue-history.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-    <script src="js/nav.js?v=20261214-1402"></script>
+    <script src="js/nav.js?v=20261214-1701"></script>
     <script src="js/theme-manager.js"></script>
-    <script src="js/firebase-auth.js?v=20261214-1402"></script>
-    <script src="js/version.js?v=20261214-1402"></script>
+    <script src="js/firebase-auth.js?v=20261214-1701"></script>
+    <script src="js/version.js?v=20261214-1701"></script>
     <script src="js/expedia-inbox.js?v=20261214-1510"></script>
     <script src="js/comp-price-history.js?v=20261212-1700"></script>
     <script src="js/price-outliers.js?v=20261209-1800"></script>
-    <script src="js/pricing-intelligence.js?v=20261214-1402"></script>
-    <script src="js/competencia-intelligence-ui.js?v=20261214-1402"></script>
+    <script src="js/pricing-intelligence.js?v=20261214-1701"></script>
+    <script src="js/competencia-intelligence-ui.js?v=20261214-1701"></script>
 
     <link rel="stylesheet" href="css/tokens.css">
-    <link rel="stylesheet" href="css/nav.css?v=20261214-1402">
+    <link rel="stylesheet" href="css/nav.css?v=20261214-1701">
     <style>
         :root {
             /* Page-specific variables not in tokens.css */
@@ -1850,7 +1850,7 @@
         }
 
     </style>
-    <link rel="stylesheet" href="css/daily-table.css?v=20261214-1402">
+    <link rel="stylesheet" href="css/daily-table.css?v=20261214-1701">
 </head>
 
 <body style="padding: 0;">
@@ -3389,12 +3389,22 @@
         }
 
         function saveData() {
+            // lastUpdate = hora REAL de captura de las tarifas (Expedia/archivo).
+            // Guardar configuración (competidores, mínimos...) no la cambia.
+            const freshCapture = window.__capaFreshImport || null;
+            let prevCapture = null;
+            try {
+                const prevRaw = CapaStorage.getItem('revenue_data_v2');
+                const prev = typeof prevRaw === 'string' ? JSON.parse(prevRaw) : prevRaw;
+                prevCapture = prev && prev.lastUpdate ? prev.lastUpdate : null;
+            } catch (e) { }
             const payload = {
                 data: processedData,
                 competitors: competitorsList,
                 months: distinctMonths,
                 activeHotel: activeHotel,
-                lastUpdate: new Date().toISOString()
+                lastUpdate: freshCapture || prevCapture || new Date().toISOString(),
+                savedAt: new Date().toISOString()
             };
             try {
                 // 1. Try Main Save
@@ -3405,7 +3415,7 @@
                 CapaStorage.setItem('revenue_history_lite', JSON.stringify(lite));
 
                 // 3. Registrar snapshot permanente en PricingIntelligence para ambos hoteles (Guadiana y Cumbria)
-                if (window.PricingIntelligence && typeof window.PricingIntelligence.captureBatchSnapshots === 'function') {
+                if (freshCapture && window.PricingIntelligence && typeof window.PricingIntelligence.captureBatchSnapshots === 'function') {
                     try {
                         ['Guadiana', 'Cumbria'].forEach(hName => {
                             const dailyMap = {};
@@ -3506,7 +3516,7 @@
                         if (subtitle) {
                             const d = lastDate.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' });
                             const t = lastDate.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-                            subtitle.innerHTML = `Análisis de competitividad y tendencias | <span style="font-weight:700; color:var(--primary);">Sincronización: ${d} ${t}</span>`;
+                            subtitle.innerHTML = `Análisis de competitividad y tendencias | <span style="font-weight:700; color:var(--primary);">Tarifas capturadas: ${d} ${t}</span>`;
                         }
 
                         const today = new Date();
@@ -4437,7 +4447,11 @@
                 // Historial local (IndexedDB) de las 7 últimas tarifas por día y hotel: sin coste de base de datos
                 try { window.CompPriceHistory && CompPriceHistory.record(processedData, competitorsList, window.__capaImportStamp); } catch (e) { }
 
-                saveData();
+                window.__capaFreshImport = (function () {
+                    const st = window.__capaImportStamp ? new Date(window.__capaImportStamp) : null;
+                    return (st && !isNaN(st.getTime())) ? st.toISOString() : new Date().toISOString();
+                })();
+                try { saveData(); } finally { window.__capaFreshImport = null; }
                 renderAll();
 
                 // USER FEEDBACK

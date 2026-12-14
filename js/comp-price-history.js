@@ -162,6 +162,20 @@
         const hist = await load();
         const list = ((hist[dateISO] || {})[hotel] || []).slice().reverse(); // más reciente arriba
 
+        // Hora real de la última captura de tarifas y valor que muestra ahora la tabla
+        let lastCapture = null;
+        try {
+            const raw = window.CapaStorage ? CapaStorage.getItem('revenue_data_v2') : null;
+            const rd = typeof raw === 'string' ? JSON.parse(raw) : raw;
+            if (rd && rd.lastUpdate) { const t = new Date(rd.lastUpdate).getTime(); if (!isNaN(t)) lastCapture = t; }
+        } catch (e) { }
+        let tableVal;
+        try {
+            const pd = (typeof processedData !== 'undefined') ? processedData : null;
+            const day = Array.isArray(pd) ? pd.find(x => x && x.dateISO === dateISO) : null;
+            if (day && day.hotels) tableVal = cellValue(day.hotels[hotel]);
+        } catch (e) { }
+
         let rows = '';
         if (!list.length) {
             rows = `<div style="padding:8px 0;color:var(--text-muted,#64748b);">Aún no hay historial. Se irá guardando con cada carga de tarifas.</div>`;
@@ -182,6 +196,17 @@
             }).join('');
         }
 
+        let foot = '';
+        if (lastCapture) {
+            const newest = list.length ? list[0][0] : null;
+            const same = newest !== null && newest !== undefined && Math.abs(lastCapture - newest) < 60000;
+            foot += `<div style="margin-top:6px;padding-top:6px;border-top:1px dashed var(--border,#e2e8f0);font-size:11px;color:var(--text-muted,#64748b);">` +
+                `Última captura de tarifas: <b>${esc(fmtTs(lastCapture))}</b>${(list.length && !same && newest && lastCapture > newest) ? ' · sin cambios desde entonces' : ''}</div>`;
+        }
+        if (tableVal !== undefined && list.length && tableVal !== list[0][1]) {
+            foot += `<div style="margin-top:4px;font-size:11px;font-weight:700;color:var(--danger,#ef4444);">⚠ La tabla muestra ${esc(tableVal === null ? 'sin dato' : fmtVal(tableVal))}: el historial de este equipo no coincide.</div>`;
+        }
+
         pop = document.createElement('div');
         pop.className = 'comp-hist-pop';
         pop.style.cssText = 'position:absolute;z-index:10000;min-width:250px;max-width:320px;padding:10px 14px;border-radius:10px;' +
@@ -191,7 +216,7 @@
                 <div><div style="font-weight:800;">${esc(hotel)}</div>
                 <div style="font-size:11px;color:var(--text-muted,#64748b);">${esc(fmtDay(dateISO))} · últimos cambios de tarifa</div></div>
                 <button type="button" aria-label="Cerrar" style="border:none;background:none;font-size:18px;cursor:pointer;color:inherit;">×</button>
-            </div>${rows}`;
+            </div>${rows}${foot}`;
         pop.querySelector('button').onclick = closePop;
         pop.addEventListener('click', ev => ev.stopPropagation());
         document.body.appendChild(pop);
