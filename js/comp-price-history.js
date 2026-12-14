@@ -164,11 +164,7 @@
 
         // Hora real de la última captura de tarifas y valor que muestra ahora la tabla
         let lastCapture = null;
-        try {
-            const raw = window.CapaStorage ? CapaStorage.getItem('revenue_data_v2') : null;
-            const rd = typeof raw === 'string' ? JSON.parse(raw) : raw;
-            if (rd && rd.lastUpdate) { const t = new Date(rd.lastUpdate).getTime(); if (!isNaN(t)) lastCapture = t; }
-        } catch (e) { }
+        { const t = new Date(window.__capaTarifasAt || '').getTime(); if (!isNaN(t)) lastCapture = t; } // sin volver a leer todo el guardado
         let tableVal;
         try {
             const pd = (typeof processedData !== 'undefined') ? processedData : null;
