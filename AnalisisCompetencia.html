@@ -15,23 +15,23 @@
     <script src="js/xlsx.full.min.js"></script>
     <script src="js/chart.js"></script>
     <script src="js/state.js"></script>
-    <script src="js/storage.js?v=20261214-1719"></script>
+    <script src="js/storage.js?v=20261214-1903"></script>
     <script src="js/revenue-history.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-    <script src="js/nav.js?v=20261214-1719"></script>
+    <script src="js/nav.js?v=20261214-1903"></script>
     <script src="js/theme-manager.js"></script>
-    <script src="js/firebase-auth.js?v=20261214-1719"></script>
-    <script src="js/version.js?v=20261214-1719"></script>
+    <script src="js/firebase-auth.js?v=20261214-1903"></script>
+    <script src="js/version.js?v=20261214-1903"></script>
     <script src="js/expedia-inbox.js?v=20261214-1510"></script>
     <script src="js/comp-price-history.js?v=20261212-1700"></script>
     <script src="js/price-outliers.js?v=20261209-1800"></script>
-    <script src="js/pricing-intelligence.js?v=20261214-1719"></script>
-    <script src="js/competencia-intelligence-ui.js?v=20261214-1719"></script>
+    <script src="js/pricing-intelligence.js?v=20261214-1903"></script>
+    <script src="js/competencia-intelligence-ui.js?v=20261214-1903"></script>
 
     <link rel="stylesheet" href="css/tokens.css">
-    <link rel="stylesheet" href="css/nav.css?v=20261214-1719">
+    <link rel="stylesheet" href="css/nav.css?v=20261214-1903">
     <style>
         :root {
             /* Page-specific variables not in tokens.css */
@@ -1850,7 +1850,7 @@
         }
 
     </style>
-    <link rel="stylesheet" href="css/daily-table.css?v=20261214-1719">
+    <link rel="stylesheet" href="css/daily-table.css?v=20261214-1903">
 </head>
 
 <body style="padding: 0;">
@@ -6193,7 +6193,39 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
         }
         window.invalidateLocalYieldCache = invalidateLocalYieldCache;
 
-        window.addEventListener('capasuite-data-synced', () => {
+        // Cambios que llegan de OTRA ventana/pestaña de CapaSuite (evento 'storage' del navegador).
+        // Antes cada aviso re-dibujaba toda la página; si las dos ventanas guardaban algo al dibujar,
+        // se avisaban la una a la otra sin fin y la app se quedaba pillada (p. ej. al cambiar de hotel).
+        const _LOCAL_ONLY_KEYS = new Set([LAST_PRICE_KEY, MANUAL_CARRY_KEY, REVENUE_SENT_KEY,
+            'capasuite_table_col_config_v3', 'capa_expert_collapsed', 'capa_kpis_collapsed']);
+        let _storageRefreshTimer = null;
+        let _storageRefreshTimes = [];
+        let _storageRefreshPausedUntil = 0;
+        function runStorageRefresh() {
+            _storageRefreshTimer = null;
+            const now = Date.now();
+            if (now < _storageRefreshPausedUntil) return;
+            _storageRefreshTimes = _storageRefreshTimes.filter(t => now - t < 10000);
+            if (_storageRefreshTimes.length >= 3) {
+                _storageRefreshPausedUntil = now + 30000;
+                console.warn('CapaSuite: otra ventana abierta está forzando recargas seguidas; se pausan 30 s para no bloquear la app.');
+                return;
+            }
+            _storageRefreshTimes.push(now);
+            invalidateLocalYieldCache();
+            if (typeof window.updateAll === 'function') window.updateAll();
+        }
+        window.addEventListener('capasuite-data-synced', (e) => {
+            const detail = e?.detail || {};
+            if (detail.source === 'storage') {
+                const keys = detail.keys || [];
+                if (keys.includes(LAST_PRICE_KEY)) _lastPriceStore = null;
+                if (keys.includes(MANUAL_CARRY_KEY)) _manualCarry = null;
+                if (keys.length && keys.every(k => _LOCAL_ONLY_KEYS.has(k))) return; // solo memoria local: no hace falta redibujar
+                clearTimeout(_storageRefreshTimer);
+                _storageRefreshTimer = setTimeout(runStorageRefresh, 400); // agrupa varios avisos seguidos en un solo redibujado
+                return;
+            }
             invalidateLocalYieldCache();
             if (typeof window.updateAll === 'function') window.updateAll();
         });
