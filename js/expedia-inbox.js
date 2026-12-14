@@ -17,8 +17,8 @@
     const KEY_SETTING = 'expedia_inbox_key';
     const LAST_SETTING = 'expedia_inbox_last';
     const RECHECK_MS = 10 * 60 * 1000;
-    // Días que se importan (Expedia da ~1 año). Menos días = app más rápida y menos datos en Firebase.
-    const MAX_DAYS = 120;
+    // Días que se importan: todo el año que da Expedia, para que el Calendario y Nexus tengan tarifas de todo el año.
+    const MAX_DAYS = 365;
 
     let lastCheck = 0;
     let busy = false;
