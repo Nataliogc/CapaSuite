@@ -9,18 +9,18 @@
     <script src="js/chart.js"></script>
     <script src="js/xlsx.full.min.js"></script>
     <script src="js/state.js"></script>
-    <script src="js/storage.js?v=20261215-1418"></script>
+    <script src="js/storage.js?v=20261215-1225"></script>
     <script src="js/revenue-history.js?v=20261016-2"></script>
     <script src="js/daily-pickup.js"></script>
-    <script src="js/segment-analysis.js?v=20261215-1418"></script>
-    <script src="js/segment-review.js?v=20261215-1418"></script>
+    <script src="js/segment-analysis.js?v=20261215-1225"></script>
+    <script src="js/segment-review.js?v=20261215-1225"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-    <script src="js/version.js?v=20261215-1418"></script>
-    <script src="js/nav.js?v=20261215-1418"></script>
+    <script src="js/version.js?v=20261215-1225"></script>
+    <script src="js/nav.js?v=20261215-1225"></script>
     <script src="js/pricing-intelligence.js"></script>
-    <script src="js/firebase-auth.js?v=20261215-1418"></script>
+    <script src="js/firebase-auth.js?v=20261215-1225"></script>
     <script src="js/theme-manager.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
     <style>
@@ -662,7 +662,7 @@
             }
         }
     </style>
-    <link rel="stylesheet" href="css/nav.css?v=20261215-1418">
+    <link rel="stylesheet" href="css/nav.css?v=20261215-1225">
 </head>
 
 <body style="padding: 0;">
@@ -770,6 +770,21 @@
                 <label style="font-size: 0.85rem;">Contenido del Excel en base64
                     <textarea id="asistBase64" aria-label="Contenido del Excel en base64" rows="3" style="width: 100%; padding: 6px; font-family: monospace; font-size: 0.75rem;"></textarea>
                 </label>
+                <fieldset style="border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px;">
+                    <legend style="font-size: 0.8rem; font-weight: 600;">Envío por bloques verificados (opcional, en lugar del campo anterior)</legend>
+                    <label style="font-size: 0.85rem;">Huella SHA-256 del archivo completo
+                        <input type="text" id="asistHuella" aria-label="Huella SHA-256 del archivo" style="width: 100%; padding: 6px; font-family: monospace;">
+                    </label>
+                    <label style="font-size: 0.85rem;">Número de bloque
+                        <input type="number" id="asistBloqueN" aria-label="Número de bloque" min="1" style="width: 90px; padding: 6px;">
+                    </label>
+                    <label style="font-size: 0.85rem;">Contenido del bloque (base64)
+                        <textarea id="asistBloque" aria-label="Contenido del bloque" rows="2" style="width: 100%; padding: 6px; font-family: monospace; font-size: 0.75rem;"></textarea>
+                    </label>
+                    <div><button class="btn" id="asistBloqueBoton" type="button" onclick="asistAnadirBloque()">Guardar bloque</button>
+                        <button class="btn" id="asistBloquesBorrar" type="button" onclick="asistBorrarBloques()">Vaciar bloques</button></div>
+                    <pre id="asistBloquesEstado" role="status" style="font-size: 0.75rem; margin: 6px 0 0; white-space: pre-wrap;">Bloques recibidos: ninguno</pre>
+                </fieldset>
                 <div><button class="btn" id="asistBoton" type="button" onclick="importarAsistido()">Revisar e importar</button>
                     <span id="asistEstado" role="status" style="margin-left: 10px; font-size: 0.85rem;"></span></div>
             </div>
@@ -3858,7 +3873,16 @@
         async function importarAsistido() {
             const estado = document.getElementById('asistEstado');
             const nombre = (document.getElementById('asistNombre').value || '').trim();
-            const b64 = (document.getElementById('asistBase64').value || '').replace(/\s+/g, '').replace(/^data:[^,]*,/, '');
+            let b64 = (document.getElementById('asistBase64').value || '').replace(/\s+/g, '').replace(/^data:[^,]*,/, '');
+            if (asistBloques.size) {
+                const n = Math.max(...asistBloques.keys());
+                const faltan = []; for (let i = 1; i <= n; i++) if (!asistBloques.has(i)) faltan.push(i);
+                if (faltan.length) { estado.textContent = '❌ Faltan bloques: ' + faltan.join(', '); return; }
+                b64 = ''; for (let i = 1; i <= n; i++) b64 += asistBloques.get(i);
+                const esperada = (document.getElementById('asistHuella').value || '').trim().toLowerCase();
+                const real = await asistSha(b64);
+                if (!esperada || real !== esperada) { estado.textContent = '❌ HUELLA DISTINTA: el archivo unido no coincide (unido ' + real.slice(0, 16) + ', esperado ' + (esperada.slice(0, 16) || 'vacío') + '). Revisa los bloques.'; return; }
+            }
             if (!/\.xlsx?$/i.test(nombre)) { estado.textContent = '❌ Falta el nombre del archivo (.xlsx)'; return; }
             let bytes;
             try {
@@ -3881,6 +3905,34 @@
                 asistRestaurar();
             }
         }
+
+        const asistBloques = new Map();
+        async function asistSha(texto) {
+            const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto));
+            return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+        async function asistPintarBloques() {
+            const el = document.getElementById('asistBloquesEstado');
+            if (!asistBloques.size) { el.textContent = 'Bloques recibidos: ninguno'; return; }
+            const lineas = [];
+            for (const i of [...asistBloques.keys()].sort((a, b) => a - b)) {
+                const t = asistBloques.get(i);
+                lineas.push('Bloque ' + i + ': ' + t.length + ' caracteres, huella ' + (await asistSha(t)).slice(0, 12));
+            }
+            el.textContent = 'Bloques recibidos: ' + asistBloques.size + '\n' + lineas.join('\n');
+        }
+        async function asistAnadirBloque() {
+            const n = parseInt(document.getElementById('asistBloqueN').value, 10);
+            const t = (document.getElementById('asistBloque').value || '').replace(/\s+/g, '');
+            const estado = document.getElementById('asistEstado');
+            if (!(n >= 1)) { estado.textContent = '❌ Número de bloque no válido'; return; }
+            if (!t || /[^A-Za-z0-9+/=]/.test(t)) { estado.textContent = '❌ El bloque ' + n + ' no es base64 válido'; return; }
+            asistBloques.set(n, t);
+            document.getElementById('asistBloque').value = '';
+            estado.textContent = '✅ Bloque ' + n + ' guardado';
+            await asistPintarBloques();
+        }
+        function asistBorrarBloques() { asistBloques.clear(); asistPintarBloques(); }
 
         let asistOrig = null, asistTimer = null;
         function asistSilenciar(estado) {
