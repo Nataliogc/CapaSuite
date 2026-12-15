@@ -1,0 +1,631 @@
+From c020461cadbf6c8817d035524673908f72a453e5 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 15 Dec 2026 12:35:25 +0100
+Subject: [PATCH] =?UTF-8?q?Carga=20de=20datos:=20importaci=C3=B3n=20asisti?=
+ =?UTF-8?q?da=20(pegar=20Excel=20en=20base64)=20para=20la=20tarea=20progra?=
+ =?UTF-8?q?mada=20de=20Previsiones?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01KgfNwgU6Hvb96Cvtxh2zRo
+---
+ Analisis360.html                              | 12 +--
+ AnalisisCalendario.html                       | 10 +--
+ AnalisisCompetencia.html                      | 16 ++--
+ AnalisisIA.html                               | 14 +--
+ AnalisisPersonal.html                         | 10 +--
+ AnalisisProduccion.html                       | 10 +--
+ AnalisisSegmentos.html                        | 14 +--
+ CalculadoraPresupuesto.html                   | 12 +--
+ CargarDatos.html                              | 86 +++++++++++++++++--
+ HistoricoAlojamiento.html                     | 10 +--
+ Informe_Presupuesto_2027_Hotel_Cumbria.html   |  2 +-
+ ...me_Presupuesto_2027_Sercotel_Guadiana.html |  2 +-
+ SeguimientoRevenue.html                       | 10 +--
+ Usuarios.html                                 | 10 +--
+ index.html                                    | 10 +--
+ js/version.js                                 |  6 +-
+ service-worker.js                             | 12 +--
+ 17 files changed, 159 insertions(+), 87 deletions(-)
+
+diff --git a/Analisis360.html b/Analisis360.html
+index b066b4c..4b3fd47 100644
+--- a/Analisis360.html
++++ b/Analisis360.html
+@@ -15,19 +15,19 @@
+     <!-- Libraries -->
+     <script src="js/chart.js"></script>
+     <script src="js/state.js"></script>
+-    <script src="js/storage.js?v=20261214-1903"></script>
++    <script src="js/storage.js?v=20261215-1235"></script>
+     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+-    <script src="js/version.js?v=20261214-1903"></script>
+-    <script src="js/nav.js?v=20261214-1903"></script>
+-    <script src="js/firebase-auth.js?v=20261214-1903"></script>
+-    <script src="js/segment-analysis.js?v=20261214-1903"></script>
++    <script src="js/version.js?v=20261215-1235"></script>
++    <script src="js/nav.js?v=20261215-1235"></script>
++    <script src="js/firebase-auth.js?v=20261215-1235"></script>
++    <script src="js/segment-analysis.js?v=20261215-1235"></script>
+     <script src="js/theme-manager.js"></script>
+     <script src="js/production-groups.js?v=20261001-exclude-segments"></script>
+ 
+     <link rel="stylesheet" href="css/tokens.css">
+-    <link rel="stylesheet" href="css/nav.css?v=20261214-1903">
++    <link rel="stylesheet" href="css/nav.css?v=20261215-1235">
+     <style>
+ 
+         * {
+diff --git a/AnalisisCalendario.html b/AnalisisCalendario.html
+index c998208..48c0115 100644
+--- a/AnalisisCalendario.html
++++ b/AnalisisCalendario.html
+@@ -15,14 +15,14 @@
+     <!-- Libraries -->
+     <script src="js/xlsx.full.min.js"></script>
+     <script src="js/state.js"></script>
+-    <script src="js/storage.js?v=20261214-1903"></script>
++    <script src="js/storage.js?v=20261215-1235"></script>
+     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+     <script src="js/price-outliers.js?v=20261209-1800"></script>
+-    <script src="js/version.js?v=20261214-1903"></script>
+-    <script src="js/nav.js?v=20261214-1903"></script>
+-    <script src="js/firebase-auth.js?v=20261214-1903"></script>
++    <script src="js/version.js?v=20261215-1235"></script>
++    <script src="js/nav.js?v=20261215-1235"></script>
++    <script src="js/firebase-auth.js?v=20261215-1235"></script>
+     <script src="js/theme-manager.js"></script>
+ 
+     <style>
+@@ -1146,7 +1146,7 @@
+             letter-spacing: 0.5px;
+         }
+     </style>
+-    <link rel="stylesheet" href="css/nav.css?v=20261214-1903">
++    <link rel="stylesheet" href="css/nav.css?v=20261215-1235">
+ </head>
+ 
+ <body>
+diff --git a/AnalisisCompetencia.html b/AnalisisCompetencia.html
+index 6ac5d72..979dc63 100644
+--- a/AnalisisCompetencia.html
++++ b/AnalisisCompetencia.html
+@@ -15,23 +15,23 @@
+     <script src="js/xlsx.full.min.js"></script>
+     <script src="js/chart.js"></script>
+     <script src="js/state.js"></script>
+-    <script src="js/storage.js?v=20261214-1903"></script>
++    <script src="js/storage.js?v=20261215-1235"></script>
+     <script src="js/revenue-history.js"></script>
+     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+-    <script src="js/nav.js?v=20261214-1903"></script>
++    <script src="js/nav.js?v=20261215-1235"></script>
+     <script src="js/theme-manager.js"></script>
+-    <script src="js/firebase-auth.js?v=20261214-1903"></script>
+-    <script src="js/version.js?v=20261214-1903"></script>
++    <script src="js/firebase-auth.js?v=20261215-1235"></script>
++    <script src="js/version.js?v=20261215-1235"></script>
+     <script src="js/expedia-inbox.js?v=20261214-1510"></script>
+     <script src="js/comp-price-history.js?v=20261212-1700"></script>
+     <script src="js/price-outliers.js?v=20261209-1800"></script>
+-    <script src="js/pricing-intelligence.js?v=20261214-1903"></script>
+-    <script src="js/competencia-intelligence-ui.js?v=20261214-1903"></script>
++    <script src="js/pricing-intelligence.js?v=20261215-1235"></script>
++    <script src="js/competencia-intelligence-ui.js?v=20261215-1235"></script>
+ 
+     <link rel="stylesheet" href="css/tokens.css">
+-    <link rel="stylesheet" href="css/nav.css?v=20261214-1903">
++    <link rel="stylesheet" href="css/nav.css?v=20261215-1235">
+     <style>
+         :root {
+             /* Page-specific variables not in tokens.css */
+@@ -1850,7 +1850,7 @@
+         }
+ 
+     </style>
+-    <link rel="stylesheet" href="css/daily-table.css?v=20261214-1903">
++    <link rel="stylesheet" href="css/daily-table.css?v=20261215-1235">
+ </head>
+ 
+ <body style="padding: 0;">
+diff --git a/AnalisisIA.html b/AnalisisIA.html
+index 3384ec5..1864c22 100644
+--- a/AnalisisIA.html
++++ b/AnalisisIA.html
+@@ -11,18 +11,18 @@
+     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+     <script src="js/theme-manager.js?v=20261001-ia-theme"></script>
+     <script src="js/state.js"></script>
+-    <script src="js/storage.js?v=20261214-1903"></script>
++    <script src="js/storage.js?v=20261215-1235"></script>
+     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+-    <script src="js/version.js?v=20261214-1903"></script>
+-    <script src="js/nav.js?v=20261214-1903"></script>
+-    <script src="js/firebase-auth.js?v=20261214-1903"></script>
+-    <script src="js/pricing-intelligence.js?v=20261214-1903"></script>
+-    <script src="js/segment-analysis.js?v=20261214-1903"></script>
++    <script src="js/version.js?v=20261215-1235"></script>
++    <script src="js/nav.js?v=20261215-1235"></script>
++    <script src="js/firebase-auth.js?v=20261215-1235"></script>
++    <script src="js/pricing-intelligence.js?v=20261215-1235"></script>
++    <script src="js/segment-analysis.js?v=20261215-1235"></script>
+ 
+     <link rel="stylesheet" href="css/tokens.css">
+-    <link rel="stylesheet" href="css/nav.css?v=20261214-1903">
++    <link rel="stylesheet" href="css/nav.css?v=20261215-1235">
+     <style>
+         :root {
+             /* Page-specific variables not in tokens.css */
+diff --git a/AnalisisPersonal.html b/AnalisisPersonal.html
+index 8053e45..e03591d 100644
+--- a/AnalisisPersonal.html
++++ b/AnalisisPersonal.html
+@@ -14,15 +14,15 @@
+     
+     <script src="js/chart.js"></script>
+     <script src="js/state.js"></script>
+-    <script src="js/storage.js?v=20261214-1903"></script>
++    <script src="js/storage.js?v=20261215-1235"></script>
+ 
+     <!-- Firebase SDKs -->
+     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+-    <script src="js/version.js?v=20261214-1903"></script>
+-    <script src="js/nav.js?v=20261214-1903"></script>
+-    <script src="js/firebase-auth.js?v=20261214-1903"></script>
++    <script src="js/version.js?v=20261215-1235"></script>
++    <script src="js/nav.js?v=20261215-1235"></script>
++    <script src="js/firebase-auth.js?v=20261215-1235"></script>
+     <script src="js/theme-manager.js"></script>
+     <script src="js/production-groups.js?v=20261001-exclude-segments"></script>
+ 
+@@ -658,7 +658,7 @@
+             border-color: var(--primary);
+         }
+     </style>
+-    <link rel="stylesheet" href="css/nav.css?v=20261214-1903">
++    <link rel="stylesheet" href="css/nav.css?v=20261215-1235">
+ </head>
+ 
+ <body>
+diff --git a/AnalisisProduccion.html b/AnalisisProduccion.html
+index f4a1d01..1efd08b 100644
+--- a/AnalisisProduccion.html
++++ b/AnalisisProduccion.html
+@@ -13,16 +13,16 @@
+     <script src="js/chart.js"></script>
+     <script src="js/theme-manager.js"></script>
+     <script src="js/state.js"></script>
+-    <script src="js/storage.js?v=20261214-1903"></script>
+-    <script src="js/version.js?v=20261214-1903"></script>
+-    <script src="js/nav.js?v=20261214-1903"></script>
++    <script src="js/storage.js?v=20261215-1235"></script>
++    <script src="js/version.js?v=20261215-1235"></script>
++    <script src="js/nav.js?v=20261215-1235"></script>
+     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+-    <script src="js/firebase-auth.js?v=20261214-1903"></script>
++    <script src="js/firebase-auth.js?v=20261215-1235"></script>
+ 
+     <link rel="stylesheet" href="css/tokens.css">
+-    <link rel="stylesheet" href="css/nav.css?v=20261214-1903">
++    <link rel="stylesheet" href="css/nav.css?v=20261215-1235">
+     <style>
+         #subMixModal {
+             display: none;
+diff --git a/AnalisisSegmentos.html b/AnalisisSegmentos.html
+index a941d16..ab477f7 100644
+--- a/AnalisisSegmentos.html
++++ b/AnalisisSegmentos.html
+@@ -15,15 +15,15 @@
+     <script src="js/xlsx.full.min.js"></script>
+     <script src="js/chart.js"></script>
+     <script src="js/state.js"></script>
+-    <script src="js/storage.js?v=20261214-1903"></script>
++    <script src="js/storage.js?v=20261215-1235"></script>
+     <script src="js/revenue-history.js"></script>
+     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+-    <script src="js/version.js?v=20261214-1903"></script>
+-    <script src="js/nav.js?v=20261214-1903"></script>
++    <script src="js/version.js?v=20261215-1235"></script>
++    <script src="js/nav.js?v=20261215-1235"></script>
+     <script src="js/pricing-intelligence.js"></script>
+-    <script src="js/firebase-auth.js?v=20261214-1903"></script>
++    <script src="js/firebase-auth.js?v=20261215-1235"></script>
+     <script src="js/theme-manager.js"></script>
+ 
+     <style>
+@@ -588,7 +588,7 @@
+         }
+ 
+     </style>
+-    <link rel="stylesheet" href="css/nav.css?v=20261214-1903">
++    <link rel="stylesheet" href="css/nav.css?v=20261215-1235">
+ </head>
+ 
+ <body style="padding: 0;">
+@@ -836,8 +836,8 @@
+     </div>
+ 
+ 
+-    <script src="js/segment-analysis.js?v=20261214-1903"></script>
+-    <script src="js/segment-review.js?v=20261214-1903"></script>
++    <script src="js/segment-analysis.js?v=20261215-1235"></script>
++    <script src="js/segment-review.js?v=20261215-1235"></script>
+     <script src="js/production-groups.js?v=20261001-exclude-segments"></script>
+     <script src="js/segment-dashboard.js?v=20261105-1830"></script>
+ 
+diff --git a/CalculadoraPresupuesto.html b/CalculadoraPresupuesto.html
+index 75d1535..7d0df05 100644
+--- a/CalculadoraPresupuesto.html
++++ b/CalculadoraPresupuesto.html
+@@ -15,15 +15,15 @@
+     <!-- Chart.js -->
+     <script src="js/chart.js"></script>
+     <script src="js/state.js"></script>
+-    <script src="js/storage.js?v=20261214-1903"></script>
++    <script src="js/storage.js?v=20261215-1235"></script>
+     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+-    <script src="js/version.js?v=20261214-1903"></script>
+-    <script src="js/nav.js?v=20261214-1903"></script>
+-    <script src="js/firebase-auth.js?v=20261214-1903"></script>
+-    <script src="js/segment-analysis.js?v=20261214-1903"></script>
++    <script src="js/version.js?v=20261215-1235"></script>
++    <script src="js/nav.js?v=20261215-1235"></script>
++    <script src="js/firebase-auth.js?v=20261215-1235"></script>
++    <script src="js/segment-analysis.js?v=20261215-1235"></script>
+     <script src="js/theme-manager.js"></script>
+ 
+     <style>
+@@ -646,7 +646,7 @@
+             to { opacity: 1; transform: scale(1) translateY(0); }
+         }
+     </style>
+-    <link rel="stylesheet" href="css/nav.css?v=20261214-1903">
++    <link rel="stylesheet" href="css/nav.css?v=20261215-1235">
+ </head>
+ 
+ <body style="padding: 0;">
+diff --git a/CargarDatos.html b/CargarDatos.html
+index df951c7..265d7d8 100644
+--- a/CargarDatos.html
++++ b/CargarDatos.html
+@@ -9,18 +9,18 @@
+     <script src="js/chart.js"></script>
+     <script src="js/xlsx.full.min.js"></script>
+     <script src="js/state.js"></script>
+-    <script src="js/storage.js?v=20261214-1903"></script>
++    <script src="js/storage.js?v=20261215-1235"></script>
+     <script src="js/revenue-history.js?v=20261016-2"></script>
+     <script src="js/daily-pickup.js"></script>
+-    <script src="js/segment-analysis.js?v=20261214-1903"></script>
+-    <script src="js/segment-review.js?v=20261214-1903"></script>
++    <script src="js/segment-analysis.js?v=20261215-1235"></script>
++    <script src="js/segment-review.js?v=20261215-1235"></script>
+     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+-    <script src="js/version.js?v=20261214-1903"></script>
+-    <script src="js/nav.js?v=20261214-1903"></script>
++    <script src="js/version.js?v=20261215-1235"></script>
++    <script src="js/nav.js?v=20261215-1235"></script>
+     <script src="js/pricing-intelligence.js"></script>
+-    <script src="js/firebase-auth.js?v=20261214-1903"></script>
++    <script src="js/firebase-auth.js?v=20261215-1235"></script>
+     <script src="js/theme-manager.js"></script>
+     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+     <style>
+@@ -662,7 +662,7 @@
+             }
+         }
+     </style>
+-    <link rel="stylesheet" href="css/nav.css?v=20261214-1903">
++    <link rel="stylesheet" href="css/nav.css?v=20261215-1235">
+ </head>
+ 
+ <body style="padding: 0;">
+@@ -760,6 +760,21 @@
+ 
+ 
+ 
++        <!-- IMPORTACIÓN ASISTIDA (para la tarea programada de Claude, que no puede usar la ventana de Windows de "Seleccionar Excel") -->
++        <details id="importacionAsistida" class="card" style="margin-bottom: 20px; padding: 10px 20px;">
++            <summary style="cursor: pointer; font-weight: 600; color: var(--text-main);">Importación asistida (pegar contenido del Excel)</summary>
++            <div style="display: grid; gap: 10px; margin-top: 12px;">
++                <label style="font-size: 0.85rem;">Nombre del archivo
++                    <input type="text" id="asistNombre" aria-label="Nombre del archivo" style="width: 100%; padding: 6px;" placeholder="Guadiana Previsiones Valoradas del 15-12-2026 al 14-12-2027.xlsx">
++                </label>
++                <label style="font-size: 0.85rem;">Contenido del Excel en base64
++                    <textarea id="asistBase64" aria-label="Contenido del Excel en base64" rows="3" style="width: 100%; padding: 6px; font-family: monospace; font-size: 0.75rem;"></textarea>
++                </label>
++                <div><button class="btn" id="asistBoton" type="button" onclick="importarAsistido()">Revisar e importar</button>
++                    <span id="asistEstado" role="status" style="margin-left: 10px; font-size: 0.85rem;"></span></div>
++            </div>
++        </details>
++
+         <p id="importVersionStatus" role="status" style="color:var(--primary);font-weight:600;margin-bottom:20px;"></p>
+         <div id="db-summary-container" style="margin-bottom: 20px; display: none;">
+             <h3 style="margin-bottom: 10px; color: var(--text-main);">Estado de la Base de Datos</h3>
+@@ -3833,6 +3848,63 @@
+             </button>
+         </div>
+     </div>
++
++    <script>
++        // Importación asistida: convierte el base64 pegado en un archivo y usa el mismo flujo que «Seleccionar Excel».
++        async function importarAsistido() {
++            const estado = document.getElementById('asistEstado');
++            const nombre = (document.getElementById('asistNombre').value || '').trim();
++            const b64 = (document.getElementById('asistBase64').value || '').replace(/\s+/g, '').replace(/^data:[^,]*,/, '');
++            if (!/\.xlsx?$/i.test(nombre)) { estado.textContent = '❌ Falta el nombre del archivo (.xlsx)'; return; }
++            let bytes;
++            try {
++                const bin = atob(b64);
++                bytes = new Uint8Array(bin.length);
++                for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
++            } catch (e) { estado.textContent = '❌ El contenido no es base64 válido'; return; }
++            if (bytes.length < 100 || bytes[0] !== 0x50 || bytes[1] !== 0x4B) { estado.textContent = '❌ El contenido no parece un Excel .xlsx'; return; }
++            const file = new File([bytes], nombre, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
++            // Sin ventanas emergentes del navegador: un duplicado NO se fuerza y los avisos van a la línea de estado.
++            // Se mantiene hasta que termina la importación (o 10 minutos), porque la confirmación llega después, desde la ventana de revisión.
++            asistSilenciar(estado);
++            try {
++                estado.textContent = '⏳ Revisando ' + nombre + ' (' + Math.round(bytes.length / 1024) + ' KB)…';
++                await handleFile(file, null);
++                if (estado.textContent.startsWith('⏳')) estado.textContent = '✅ Archivo revisado: confirma la importación en la ventana de revisión.';
++                if (!pendingFile) asistRestaurar();
++            } catch (e) {
++                estado.textContent = '❌ ' + (e && e.message ? e.message : e);
++                asistRestaurar();
++            }
++        }
++
++        let asistOrig = null, asistTimer = null;
++        function asistSilenciar(estado) {
++            if (!asistOrig) asistOrig = { confirm: window.confirm, alert: window.alert };
++            window.confirm = (m) => { estado.textContent = '⚠️ ' + String(m).split('\n')[0] + ' (no se ha forzado)'; return false; };
++            window.alert = (m) => { estado.textContent = String(m).replace(/\s+/g, ' ').slice(0, 400); };
++            clearTimeout(asistTimer);
++            asistTimer = setTimeout(asistRestaurar, 10 * 60 * 1000);
++        }
++        function asistRestaurar() {
++            clearTimeout(asistTimer);
++            if (asistOrig) { window.confirm = asistOrig.confirm; window.alert = asistOrig.alert; asistOrig = null; }
++        }
++        // Al terminar la importación, vuelven las ventanas normales del navegador.
++        if (typeof processFileFinal === 'function') {
++            const _processFileFinal = processFileFinal;
++            processFileFinal = async function (...args) {
++                try { return await _processFileFinal.apply(this, args); }
++                finally {
++                    if (asistOrig) {
++                        const estado = document.getElementById('asistEstado');
++                        if (estado && !/^⚠️|^❌/.test(estado.textContent)) estado.textContent = '✅ Importación terminada';
++                        asistRestaurar();
++                    }
++                }
++            };
++        }
++    </script>
+ </body>
+ 
+ </html>
+diff --git a/HistoricoAlojamiento.html b/HistoricoAlojamiento.html
+index dc3e5b3..76d9a2e 100644
+--- a/HistoricoAlojamiento.html
++++ b/HistoricoAlojamiento.html
+@@ -10,18 +10,18 @@
+     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+     <link rel="stylesheet" href="css/tokens.css">
+-    <link rel="stylesheet" href="css/nav.css?v=20261214-1903">
++    <link rel="stylesheet" href="css/nav.css?v=20261215-1235">
+     <script src="js/chart.js"></script>
+     <script src="js/theme-manager.js"></script>
+     <script src="js/state.js"></script>
+-    <script src="js/storage.js?v=20261214-1903"></script>
++    <script src="js/storage.js?v=20261215-1235"></script>
+     <script src="js/production-groups.js?v=20261001-exclude-segments"></script>
+     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+-    <script src="js/firebase-auth.js?v=20261214-1903"></script>
+-    <script src="js/version.js?v=20261214-1903"></script>
+-    <script src="js/nav.js?v=20261214-1903"></script>
++    <script src="js/firebase-auth.js?v=20261215-1235"></script>
++    <script src="js/version.js?v=20261215-1235"></script>
++    <script src="js/nav.js?v=20261215-1235"></script>
+ 
+     <style>
+         :root {
+diff --git a/Informe_Presupuesto_2027_Hotel_Cumbria.html b/Informe_Presupuesto_2027_Hotel_Cumbria.html
+index 8fea7ba..58301b4 100644
+--- a/Informe_Presupuesto_2027_Hotel_Cumbria.html
++++ b/Informe_Presupuesto_2027_Hotel_Cumbria.html
+@@ -28,7 +28,7 @@ li { margin-bottom: 4px; }
+   tr { page-break-inside: avoid; page-break-after: auto; }
+ }
+ </style>
+-    <script src="js/version.js?v=20261214-1903"></script>
++    <script src="js/version.js?v=20261215-1235"></script>
+ </head>
+ <body>
+ <div class="actions-bar">
+diff --git a/Informe_Presupuesto_2027_Sercotel_Guadiana.html b/Informe_Presupuesto_2027_Sercotel_Guadiana.html
+index a7066f9..ec40396 100644
+--- a/Informe_Presupuesto_2027_Sercotel_Guadiana.html
++++ b/Informe_Presupuesto_2027_Sercotel_Guadiana.html
+@@ -28,7 +28,7 @@ li { margin-bottom: 4px; }
+   tr { page-break-inside: avoid; page-break-after: auto; }
+ }
+ </style>
+-    <script src="js/version.js?v=20261214-1903"></script>
++    <script src="js/version.js?v=20261215-1235"></script>
+ </head>
+ <body>
+ <div class="actions-bar">
+diff --git a/SeguimientoRevenue.html b/SeguimientoRevenue.html
+index dc111b3..40568f8 100644
+--- a/SeguimientoRevenue.html
++++ b/SeguimientoRevenue.html
+@@ -10,18 +10,18 @@
+     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+     <link rel="stylesheet" href="css/tokens.css">
+-    <link rel="stylesheet" href="css/nav.css?v=20261214-1903">
++    <link rel="stylesheet" href="css/nav.css?v=20261215-1235">
+     <link rel="stylesheet" href="css/revenue-dashboard.css">
+     <script src="js/state.js"></script>
+-    <script src="js/storage.js?v=20261214-1903"></script>
++    <script src="js/storage.js?v=20261215-1235"></script>
+     <script src="js/revenue-history.js?v=20261002-engine-compat"></script>
+     <script src="js/revenue-review.js"></script>
+     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+-    <script src="js/version.js?v=20261214-1903"></script>
+-    <script src="js/nav.js?v=20261214-1903"></script>
+-    <script src="js/firebase-auth.js?v=20261214-1903"></script>
++    <script src="js/version.js?v=20261215-1235"></script>
++    <script src="js/nav.js?v=20261215-1235"></script>
++    <script src="js/firebase-auth.js?v=20261215-1235"></script>
+     <script src="js/theme-manager.js"></script>
+     <script src="js/revenue-dashboard.js?v=20261002-engine-compat" defer></script>
+ </head>
+diff --git a/Usuarios.html b/Usuarios.html
+index a67c6cb..4e4c925 100644
+--- a/Usuarios.html
++++ b/Usuarios.html
+@@ -14,19 +14,19 @@
+ 
+     <!-- Tokens y Navegación -->
+     <link rel="stylesheet" href="css/tokens.css">
+-    <link rel="stylesheet" href="css/nav.css?v=20261214-1903">
++    <link rel="stylesheet" href="css/nav.css?v=20261215-1235">
+ 
+     <script src="js/state.js"></script>
+-    <script src="js/storage.js?v=20261214-1903"></script>
+-    <script src="js/version.js?v=20261214-1903"></script>
++    <script src="js/storage.js?v=20261215-1235"></script>
++    <script src="js/version.js?v=20261215-1235"></script>
+ 
+     <!-- Firebase SDKs -->
+     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+-    <script src="js/firebase-auth.js?v=20261214-1903"></script>
++    <script src="js/firebase-auth.js?v=20261215-1235"></script>
+     <script src="js/theme-manager.js"></script>
+-    <script src="js/nav.js?v=20261214-1903"></script>
++    <script src="js/nav.js?v=20261215-1235"></script>
+ 
+     <style>
+         :root {
+diff --git a/index.html b/index.html
+index 18bbbe6..a6f79ae 100644
+--- a/index.html
++++ b/index.html
+@@ -21,19 +21,19 @@
+     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+     <script src="js/state.js"></script>
+-    <script src="js/storage.js?v=20261214-1903"></script>
+-    <script src="js/version.js?v=20261214-1903"></script>
+-    <script src="js/nav.js?v=20261214-1903"></script>
++    <script src="js/storage.js?v=20261215-1235"></script>
++    <script src="js/version.js?v=20261215-1235"></script>
++    <script src="js/nav.js?v=20261215-1235"></script>
+ 
+     <!-- Firebase SDKs -->
+     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+-    <script src="js/firebase-auth.js?v=20261214-1903"></script>
++    <script src="js/firebase-auth.js?v=20261215-1235"></script>
+     <script src="js/theme-manager.js"></script>
+ 
+     <link rel="stylesheet" href="css/tokens.css">
+-    <link rel="stylesheet" href="css/nav.css?v=20261214-1903">
++    <link rel="stylesheet" href="css/nav.css?v=20261215-1235">
+     <style>
+         * {
+             margin: 0;
+diff --git a/js/version.js b/js/version.js
+index c7e422b..a69fd1c 100644
+--- a/js/version.js
++++ b/js/version.js
+@@ -8,9 +8,9 @@
+ (function () {
+     'use strict';
+ 
+-    const APP_VERSION = '2.7.142';
+-    const BUILD_DATE = '14/12/2026';
+-    const BUILD_TIMESTAMP = '2026-12-14 19:03';
++    const APP_VERSION = '2.7.143';
++    const BUILD_DATE = '15/12/2026';
++    const BUILD_TIMESTAMP = '2026-12-15 12:35';
+ 
+     window.CAPASUITE_VERSION = {
+         version: APP_VERSION,
+diff --git a/service-worker.js b/service-worker.js
+index 196c622..bd6b79a 100644
+--- a/service-worker.js
++++ b/service-worker.js
+@@ -3,7 +3,7 @@
+  * Gestiona el caché offline y las actualizaciones de la PWA.
+  */
+ 
+-const CACHE_NAME = 'capasuite-v2.7.142';
++const CACHE_NAME = 'capasuite-v2.7.143';
+ 
+ // Recursos que se cachean en la instalación (shell de la app)
+ const STATIC_ASSETS = [
+@@ -20,9 +20,9 @@ const STATIC_ASSETS = [
+   './Imagen/icon-192.png',
+   './Imagen/icon-512.png',
+   './css/tokens.css',
+-  './css/nav.css?v=20261214-1903',
++  './css/nav.css?v=20261215-1235',
+   './partials/nav.html',
+-  './js/nav.js?v=20261214-1903',
++  './js/nav.js?v=20261215-1235',
+   './js/xlsx.full.min.js',
+   './Analisis360.html',
+   './AnalisisCalendario.html',
+@@ -31,13 +31,13 @@ const STATIC_ASSETS = [
+   './js/revenue-review.js',
+   './js/revenue-dashboard.js',
+   './css/revenue-dashboard.css',
+-  './js/storage.js?v=20261214-1903',
++  './js/storage.js?v=20261215-1235',
+   './js/theme-manager.js',
+   './js/state.js',
+   './js/chart.js',
+   './js/daily-pickup.js',
+-  './js/firebase-auth.js?v=20261214-1903',
+-  './js/segment-analysis.js?v=20261214-1903',
++  './js/firebase-auth.js?v=20261215-1235',
++  './js/segment-analysis.js?v=20261215-1235',
+   './js/segment-dashboard.js',
+   './js/segment-review.js',
+   './js/market-average-alerts.js?v=2.7.71',
+-- 
+2.43.0
+

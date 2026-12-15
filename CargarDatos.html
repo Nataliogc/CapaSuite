@@ -9,18 +9,18 @@
     <script src="js/chart.js"></script>
     <script src="js/xlsx.full.min.js"></script>
     <script src="js/state.js"></script>
-    <script src="js/storage.js?v=20261214-1903"></script>
+    <script src="js/storage.js?v=20261215-1235"></script>
     <script src="js/revenue-history.js?v=20261016-2"></script>
     <script src="js/daily-pickup.js"></script>
-    <script src="js/segment-analysis.js?v=20261214-1903"></script>
-    <script src="js/segment-review.js?v=20261214-1903"></script>
+    <script src="js/segment-analysis.js?v=20261215-1235"></script>
+    <script src="js/segment-review.js?v=20261215-1235"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-    <script src="js/version.js?v=20261214-1903"></script>
-    <script src="js/nav.js?v=20261214-1903"></script>
+    <script src="js/version.js?v=20261215-1235"></script>
+    <script src="js/nav.js?v=20261215-1235"></script>
     <script src="js/pricing-intelligence.js"></script>
-    <script src="js/firebase-auth.js?v=20261214-1903"></script>
+    <script src="js/firebase-auth.js?v=20261215-1235"></script>
     <script src="js/theme-manager.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
     <style>
@@ -662,7 +662,7 @@
             }
         }
     </style>
-    <link rel="stylesheet" href="css/nav.css?v=20261214-1903">
+    <link rel="stylesheet" href="css/nav.css?v=20261215-1235">
 </head>
 
 <body style="padding: 0;">
@@ -759,6 +759,21 @@
         </div>
 
 
+
+        <!-- IMPORTACIÓN ASISTIDA (para la tarea programada de Claude, que no puede usar la ventana de Windows de "Seleccionar Excel") -->
+        <details id="importacionAsistida" class="card" style="margin-bottom: 20px; padding: 10px 20px;">
+            <summary style="cursor: pointer; font-weight: 600; color: var(--text-main);">Importación asistida (pegar contenido del Excel)</summary>
+            <div style="display: grid; gap: 10px; margin-top: 12px;">
+                <label style="font-size: 0.85rem;">Nombre del archivo
+                    <input type="text" id="asistNombre" aria-label="Nombre del archivo" style="width: 100%; padding: 6px;" placeholder="Guadiana Previsiones Valoradas del 15-12-2026 al 14-12-2027.xlsx">
+                </label>
+                <label style="font-size: 0.85rem;">Contenido del Excel en base64
+                    <textarea id="asistBase64" aria-label="Contenido del Excel en base64" rows="3" style="width: 100%; padding: 6px; font-family: monospace; font-size: 0.75rem;"></textarea>
+                </label>
+                <div><button class="btn" id="asistBoton" type="button" onclick="importarAsistido()">Revisar e importar</button>
+                    <span id="asistEstado" role="status" style="margin-left: 10px; font-size: 0.85rem;"></span></div>
+            </div>
+        </details>
 
         <p id="importVersionStatus" role="status" style="color:var(--primary);font-weight:600;margin-bottom:20px;"></p>
         <div id="db-summary-container" style="margin-bottom: 20px; display: none;">
@@ -3833,6 +3848,63 @@
             </button>
         </div>
     </div>
+
+    <script>
+        // Importación asistida: convierte el base64 pegado en un archivo y usa el mismo flujo que «Seleccionar Excel».
+        async function importarAsistido() {
+            const estado = document.getElementById('asistEstado');
+            const nombre = (document.getElementById('asistNombre').value || '').trim();
+            const b64 = (document.getElementById('asistBase64').value || '').replace(/\s+/g, '').replace(/^data:[^,]*,/, '');
+            if (!/\.xlsx?$/i.test(nombre)) { estado.textContent = '❌ Falta el nombre del archivo (.xlsx)'; return; }
+            let bytes;
+            try {
+                const bin = atob(b64);
+                bytes = new Uint8Array(bin.length);
+                for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            } catch (e) { estado.textContent = '❌ El contenido no es base64 válido'; return; }
+            if (bytes.length < 100 || bytes[0] !== 0x50 || bytes[1] !== 0x4B) { estado.textContent = '❌ El contenido no parece un Excel .xlsx'; return; }
+            const file = new File([bytes], nombre, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+            // Sin ventanas emergentes del navegador: un duplicado NO se fuerza y los avisos van a la línea de estado.
+            // Se mantiene hasta que termina la importación (o 10 minutos), porque la confirmación llega después, desde la ventana de revisión.
+            asistSilenciar(estado);
+            try {
+                estado.textContent = '⏳ Revisando ' + nombre + ' (' + Math.round(bytes.length / 1024) + ' KB)…';
+                await handleFile(file, null);
+                if (estado.textContent.startsWith('⏳')) estado.textContent = '✅ Archivo revisado: confirma la importación en la ventana de revisión.';
+                if (!pendingFile) asistRestaurar();
+            } catch (e) {
+                estado.textContent = '❌ ' + (e && e.message ? e.message : e);
+                asistRestaurar();
+            }
+        }
+
+        let asistOrig = null, asistTimer = null;
+        function asistSilenciar(estado) {
+            if (!asistOrig) asistOrig = { confirm: window.confirm, alert: window.alert };
+            window.confirm = (m) => { estado.textContent = '⚠️ ' + String(m).split('\n')[0] + ' (no se ha forzado)'; return false; };
+            window.alert = (m) => { estado.textContent = String(m).replace(/\s+/g, ' ').slice(0, 400); };
+            clearTimeout(asistTimer);
+            asistTimer = setTimeout(asistRestaurar, 10 * 60 * 1000);
+        }
+        function asistRestaurar() {
+            clearTimeout(asistTimer);
+            if (asistOrig) { window.confirm = asistOrig.confirm; window.alert = asistOrig.alert; asistOrig = null; }
+        }
+        // Al terminar la importación, vuelven las ventanas normales del navegador.
+        if (typeof processFileFinal === 'function') {
+            const _processFileFinal = processFileFinal;
+            processFileFinal = async function (...args) {
+                try { return await _processFileFinal.apply(this, args); }
+                finally {
+                    if (asistOrig) {
+                        const estado = document.getElementById('asistEstado');
+                        if (estado && !/^⚠️|^❌/.test(estado.textContent)) estado.textContent = '✅ Importación terminada';
+                        asistRestaurar();
+                    }
+                }
+            };
+        }
+    </script>
 </body>
 
 </html>
