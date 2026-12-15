@@ -9,18 +9,18 @@
     <script src="js/chart.js"></script>
     <script src="js/xlsx.full.min.js"></script>
     <script src="js/state.js"></script>
-    <script src="js/storage.js?v=20261215-1252"></script>
+    <script src="js/storage.js?v=20261215-1225"></script>
     <script src="js/revenue-history.js?v=20261016-2"></script>
     <script src="js/daily-pickup.js"></script>
-    <script src="js/segment-analysis.js?v=20261215-1252"></script>
-    <script src="js/segment-review.js?v=20261215-1252"></script>
+    <script src="js/segment-analysis.js?v=20261215-1225"></script>
+    <script src="js/segment-review.js?v=20261215-1225"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-    <script src="js/version.js?v=20261215-1252"></script>
-    <script src="js/nav.js?v=20261215-1252"></script>
+    <script src="js/version.js?v=20261215-1225"></script>
+    <script src="js/nav.js?v=20261215-1225"></script>
     <script src="js/pricing-intelligence.js"></script>
-    <script src="js/firebase-auth.js?v=20261215-1252"></script>
+    <script src="js/firebase-auth.js?v=20261215-1225"></script>
     <script src="js/theme-manager.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
     <style>
@@ -662,7 +662,7 @@
             }
         }
     </style>
-    <link rel="stylesheet" href="css/nav.css?v=20261215-1252">
+    <link rel="stylesheet" href="css/nav.css?v=20261215-1225">
 </head>
 
 <body style="padding: 0;">
@@ -2071,6 +2071,7 @@
                     if (isForecastSeg) {
                         db[hotel][yStr].updates.otb = lastDateLabel;
                         db[hotel][yStr].lastOtbDate = lastDateLabel;
+                        db[hotel][yStr].lastOtbAt = Date.now();
                     }
                     db[hotel][yStr].updates.seg = lastDateLabel;
                     db[hotel][yStr].lastSegDate = lastDateLabel;
@@ -2078,6 +2079,7 @@
                 } else if (type === 'Otb') {
                     db[hotel][yStr].updates.otb = lastDateLabel;
                     db[hotel][yStr].lastOtbDate = lastDateLabel;
+                    db[hotel][yStr].lastOtbAt = Date.now();
                     // NUNCA sobreescribir lastUpdate con Otb si ya existe fecha de producción
                     if (!db[hotel][yStr].lastUpdate) {
                         db[hotel][yStr].lastUpdate = lastDateLabel + " " + timeStr;
@@ -2295,6 +2297,7 @@
                         targetY.lastSegDate = manualPeriod || fileName;
                         targetY.updates.otb = manualPeriod || fileName;
                         targetY.lastOtbDate = manualPeriod || fileName;
+                        targetY.lastOtbAt = Date.now();
                     });
 
                     Object.values(report.segmentData).forEach(seg => {
@@ -3256,6 +3259,7 @@
                             if (!targetY.updates) targetY.updates = { prod: "N/A", seg: "N/A", otb: "N/A" };
                             targetY.updates.otb = finalPeriod || (new Date().toLocaleDateString('es-ES') + " " + new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }));
                             targetY.lastOtbDate = finalPeriod;
+                            targetY.lastOtbAt = Date.now();
                             if (!targetY.lastUpdate) {
                                 targetY.lastUpdate = (finalPeriod || new Date().toLocaleDateString('es-ES')) + " " + new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
                             }

@@ -15,23 +15,23 @@
     <script src="js/xlsx.full.min.js"></script>
     <script src="js/chart.js"></script>
     <script src="js/state.js"></script>
-    <script src="js/storage.js?v=20261215-1252"></script>
+    <script src="js/storage.js?v=20261215-1225"></script>
     <script src="js/revenue-history.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-    <script src="js/nav.js?v=20261215-1252"></script>
+    <script src="js/nav.js?v=20261215-1225"></script>
     <script src="js/theme-manager.js"></script>
-    <script src="js/firebase-auth.js?v=20261215-1252"></script>
-    <script src="js/version.js?v=20261215-1252"></script>
+    <script src="js/firebase-auth.js?v=20261215-1225"></script>
+    <script src="js/version.js?v=20261215-1225"></script>
     <script src="js/expedia-inbox.js?v=20261214-1510"></script>
     <script src="js/comp-price-history.js?v=20261212-1700"></script>
     <script src="js/price-outliers.js?v=20261209-1800"></script>
-    <script src="js/pricing-intelligence.js?v=20261215-1252"></script>
-    <script src="js/competencia-intelligence-ui.js?v=20261215-1252"></script>
+    <script src="js/pricing-intelligence.js?v=20261215-1225"></script>
+    <script src="js/competencia-intelligence-ui.js?v=20261215-1225"></script>
 
     <link rel="stylesheet" href="css/tokens.css">
-    <link rel="stylesheet" href="css/nav.css?v=20261215-1252">
+    <link rel="stylesheet" href="css/nav.css?v=20261215-1225">
     <style>
         :root {
             /* Page-specific variables not in tokens.css */
@@ -1850,7 +1850,7 @@
         }
 
     </style>
-    <link rel="stylesheet" href="css/daily-table.css?v=20261215-1252">
+    <link rel="stylesheet" href="css/daily-table.css?v=20261215-1225">
 </head>
 
 <body style="padding: 0;">
@@ -3486,16 +3486,20 @@
                 const db = JSON.parse(raw) || {};
                 const hKey = Object.keys(db).find(k => k === hotel) || Object.keys(db).find(k => k.toLowerCase().includes(hotel.toLowerCase()));
                 const toTime = l => { const m = String(l || '').match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{2,4})/); if (!m) return 0; const y = m[3].length === 2 ? 2000 + +m[3] : +m[3]; return new Date(y, m[2] - 1, +m[1]).getTime(); };
+                let loadedAt = 0;
                 Object.values(hKey ? db[hKey] : {}).forEach(y => {
                     const l = y?.lastOtbDate || y?.updates?.otb;
-                    if (toTime(l) > toTime(label)) label = l;
+                    if (toTime(l) > toTime(label)) { label = l; loadedAt = 0; }
+                    if (toTime(l) === toTime(label) && y?.lastOtbAt > loadedAt) loadedAt = y.lastOtbAt;
                 });
+                // Hora de carga (solo existe en previsiones cargadas desde v2.7.144)
+                const hora = loadedAt ? ' · ' + new Date(loadedAt).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) + ' h' : '';
                 const t = toTime(label);
                 const today = new Date(); today.setHours(0, 0, 0, 0);
                 const days = t ? Math.round((today.getTime() - t) / 86400000) : null;
                 if (days === null) { badge.textContent = `⚠️ Previsión ${hotel}: sin cargar`; badge.style.background = '#ef4444'; }
-                else if (days <= 0) { badge.textContent = `🔮 Previsión ${hotel}: ${label} (hoy)`; badge.style.background = '#10b981'; }
-                else { badge.textContent = `⚠️ Previsión ${hotel}: ${label} (hace ${days} día${days === 1 ? '' : 's'})`; badge.style.background = days === 1 ? '#f59e0b' : '#ef4444'; }
+                else if (days <= 0) { badge.textContent = `🔮 Previsión ${hotel}: ${label}${hora} (hoy)`; badge.style.background = '#10b981'; }
+                else { badge.textContent = `⚠️ Previsión ${hotel}: ${label}${hora} (hace ${days} día${days === 1 ? '' : 's'})`; badge.style.background = days === 1 ? '#f59e0b' : '#ef4444'; }
             } catch (e) { badge.textContent = ''; }
         }
 
