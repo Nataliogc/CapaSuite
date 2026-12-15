@@ -23,6 +23,33 @@
     let lastCheck = 0;
     let busy = false;
 
+    // Configuración por enlace (para la tarea programada): AnalisisCompetencia.html?expediaKey=k_xxx
+    try {
+        const qs = new URLSearchParams(location.search);
+        const k = qs.get('expediaKey');
+        if (k && /^k_[0-9a-f]{32}$/.test(k)) {
+            try { if (window.CapaStorage) CapaStorage.setItem(KEY_SETTING, k); } catch (e) { }
+            try { localStorage.setItem(KEY_SETTING, k); } catch (e) { }
+            qs.delete('expediaKey');
+            const rest = qs.toString();
+            history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
+        }
+    } catch (e) { }
+
+    function setStatus(text) {
+        try {
+            let el = document.getElementById('expediaInboxStatus');
+            if (!el) {
+                el = document.createElement('div');
+                el.id = 'expediaInboxStatus';
+                el.setAttribute('role', 'status');
+                el.style.cssText = 'position:fixed;left:-9999px;top:0;';
+                document.body.appendChild(el);
+            }
+            el.textContent = 'Bandeja Expedia: ' + text;
+        } catch (e) { }
+    }
+
     function readSetting(name) {
         try {
             const v = (window.CapaStorage && CapaStorage.getItem(name)) || localStorage.getItem(name);
@@ -49,10 +76,11 @@
 
     async function checkInbox(manual) {
         const key = readSetting(KEY_SETTING);
-        if (!key || busy) return;
-        if (typeof manualPricesPending !== 'undefined' && manualPricesPending) return; // no pisar cambios sin guardar
-        if (sessionStorage.getItem('force_reset_pending') === 'true') return;
-        if (typeof analyze !== 'function') return;
+        if (!key) { setStatus('sin clave configurada'); return; }
+        if (busy) return;
+        if (typeof manualPricesPending !== 'undefined' && manualPricesPending) { setStatus('en espera: hay cambios de precios sin guardar'); return; } // no pisar cambios sin guardar
+        if (sessionStorage.getItem('force_reset_pending') === 'true') { setStatus('en espera: reinicio pendiente'); return; }
+        if (typeof analyze !== 'function') { setStatus('ERROR: importador no disponible'); return; }
 
         busy = true;
         lastCheck = Date.now();
@@ -61,11 +89,13 @@
             const res = await fetch(url, { cache: 'no-store' });
             if (!res.ok) {
                 console.warn('[Expedia auto] Bandeja no accesible:', res.status);
+                setStatus('ERROR: bandeja no accesible (' + res.status + ')');
                 if (manual) toast('Expedia auto: no se puede leer la bandeja (' + res.status + ')', false);
                 return;
             }
             const box = await res.json();
             if (!box || !box.payload) {
+                setStatus('vacía (no hay datos nuevos)');
                 if (manual) toast('Expedia auto: no hay datos nuevos', true);
                 return;
             }
@@ -73,6 +103,7 @@
             const last = readSetting(LAST_SETTING);
             if (last && box.capturedAt && box.capturedAt <= last) {
                 await fetch(url, { method: 'DELETE' }).catch(() => { });
+                setStatus('vacía (la captura ' + box.capturedAt + ' ya estaba importada)');
                 return;
             }
 
@@ -80,6 +111,7 @@
             try { rows = JSON.parse(box.payload); } catch (e) { rows = null; }
             if (!Array.isArray(rows) || rows.length < 3) {
                 console.warn('[Expedia auto] Datos de la bandeja no válidos');
+                setStatus('ERROR: datos de la bandeja no válidos');
                 return;
             }
 
@@ -100,14 +132,17 @@
 
             if (Array.isArray(processedData) && processedData.length > 0) {
                 writeSetting(LAST_SETTING, box.capturedAt || new Date().toISOString());
+                setStatus('IMPORTADA captura ' + (box.capturedAt || '') + ' (' + processedData.length + ' días)');
                 await fetch(url, { method: 'DELETE' }).catch(() => { });
                 const when = box.capturedAt ? new Date(box.capturedAt).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' }) : '';
                 toast(`✅ Tarifas de Expedia actualizadas automáticamente (${processedData.length} días${when ? ', ' + when : ''})`, true);
             } else {
+                setStatus('ERROR: los datos recibidos no se pudieron importar');
                 toast('Expedia auto: los datos recibidos no se pudieron importar', false);
             }
         } catch (e) {
             console.warn('[Expedia auto] Error:', e);
+            setStatus('ERROR: ' + (e && e.message ? e.message : e));
         } finally {
             busy = false;
         }
