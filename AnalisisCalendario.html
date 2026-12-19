@@ -20,7 +20,7 @@
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
     <script src="js/price-outliers.js?v=20261209-1800"></script>
-    <script src="js/version.js?v=20261219-1500"></script>
+    <script src="js/version.js?v=20261219-1530"></script>
     <script src="js/nav.js?v=20261215-1418"></script>
     <script src="js/firebase-auth.js?v=20261215-1418"></script>
     <script src="js/theme-manager.js"></script>
@@ -622,6 +622,23 @@
             background: #f8fafc; 
             border-color: var(--primary);
             box-shadow: 0 0 0 2px var(--primary), 0 6px 18px rgba(99, 102, 241, 0.18); 
+        }
+
+        .day-cell.is-channel-closed, [data-theme="light"] .day-cell.is-channel-closed {
+            border: 2px solid #dc2626;
+            box-shadow: inset 0 0 0 1px rgba(220, 38, 38, .18);
+        }
+        .closed-badge {
+            display: block;
+            margin: 3px auto 0;
+            padding: 2px 3px;
+            border-radius: 4px;
+            background: #b91c1c;
+            color: #fff;
+            font-size: .58rem;
+            font-weight: 900;
+            line-height: 1.15;
+            text-align: center;
         }
 
         .day-num-container {
@@ -1334,6 +1351,11 @@
 
         function getDayPriceMetrics(iso, dData, currentHotel) {
             let hotelPrice = 0;
+            const ownData = dData?.hotels?.[currentHotel];
+            // A missing or zero price alone does not establish a closure.
+            const hotelClosed = !!(ownData && typeof ownData === 'object' &&
+                (ownData.sold === true || ownData.soldOut === true || ownData.status === 'sold' ||
+                 ownData.originalSold === true || ownData.originalStatus === 'sold'));
             if (dData && dData.hotels && dData.hotels[currentHotel]) {
                 const v = dData.hotels[currentHotel];
                 hotelPrice = (typeof v === 'object') ? (v.price || 0) : (Number(v) || 0);
@@ -1374,6 +1396,7 @@
 
             return {
                 hotelPrice,
+                hotelClosed,
                 marketAvg,
                 compAvg,
                 diffVsMarket,
@@ -2107,6 +2130,7 @@
 
                     const cell = document.createElement('div');
                     cell.className = 'day-cell';
+                    if (pMetrics.hotelClosed) cell.classList.add('is-channel-closed');
                     if (dateObj < today) cell.classList.add('is-past');
                     if (dateObj.getDay() === 0 || dateObj.getDay() === 6) cell.classList.add('is-weekend');
                     if (occPct >= 98) cell.classList.add('is-full');
@@ -2196,6 +2220,7 @@
                             <span class="day-name-short">${dayName.substring(0,3)}</span>
                         </div>
                         <div class="day-price">${primaryText}</div>
+                        ${pMetrics.hotelClosed ? `<span class="closed-badge" title="${hotel}: sin disponibilidad en la última captura de tarifas">SIN DISPONIBILIDAD</span>` : ''}
                         ${subBadgeHtml}
                         ${badgeHtml}
                         ${eventPillHtml}
@@ -2291,6 +2316,7 @@
                 <div class="tt-main-hotel" style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px;">
                     <div>
                         <div class="tt-hotel-info">🏢 ${currentHotel}</div>
+                        ${pMetrics.hotelClosed ? '<div class="closed-badge" style="display:inline-block;">SIN DISPONIBILIDAD EN LA CAPTURA</div>' : ''}
                         <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">
                             Tarifa Venta: <b style="color:var(--text-main); font-size:0.95rem;">${hotelPrice > 0 ? hotelPrice + '€' : '--€'}</b> ${diffBadge}
                         </div>

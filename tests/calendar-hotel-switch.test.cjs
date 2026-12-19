@@ -37,3 +37,18 @@ test('la tarifa corresponde al hotel seleccionado y no se sustituye por ADR', ()
   data.hotels.Cumbria.price = 0;
   assert.equal(ctx.metrics('2027-01-01', data, 'Cumbria').hotelPrice, 0);
 });
+
+test('la alerta de disponibilidad usa el estado explícito del hotel elegido', () => {
+  const ctx = { filterPriceOutliers: values => ({ kept: values }) };
+  vm.createContext(ctx);
+  vm.runInContext(extract('        function getDayPriceMetrics(', '        function loadAllData()') + '\nthis.metrics = getDayPriceMetrics;', ctx);
+  const data = { hotels: { Guadiana: { price: 0, sold: true }, Cumbria: { price: 60, sold: false } } };
+  assert.equal(ctx.metrics('2027-01-01', data, 'Guadiana').hotelClosed, true);
+  assert.equal(ctx.metrics('2027-01-01', data, 'Cumbria').hotelClosed, false);
+  data.hotels.Guadiana = { price: 0 };
+  assert.equal(ctx.metrics('2027-01-01', data, 'Guadiana').hotelClosed, false);
+  data.hotels.Guadiana = { price: 0, status: 'minStay' };
+  assert.equal(ctx.metrics('2027-01-01', data, 'Guadiana').hotelClosed, false);
+  assert.match(html, /SIN DISPONIBILIDAD EN LA CAPTURA/);
+  assert.match(html, /is-channel-closed/);
+});
