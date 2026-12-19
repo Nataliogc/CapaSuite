@@ -20,7 +20,7 @@
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
     <script src="js/price-outliers.js?v=20261209-1800"></script>
-    <script src="js/version.js?v=20261219-1530"></script>
+    <script src="js/version.js?v=20261219-1600"></script>
     <script src="js/nav.js?v=20261215-1418"></script>
     <script src="js/firebase-auth.js?v=20261215-1418"></script>
     <script src="js/theme-manager.js"></script>
@@ -635,10 +635,11 @@
             border-radius: 4px;
             background: #b91c1c;
             color: #fff;
-            font-size: .58rem;
-            font-weight: 900;
+            font-size: .55rem;
+            font-weight: 800;
             line-height: 1.15;
             text-align: center;
+            white-space: nowrap;
         }
 
         .day-num-container {
@@ -2220,7 +2221,7 @@
                             <span class="day-name-short">${dayName.substring(0,3)}</span>
                         </div>
                         <div class="day-price">${primaryText}</div>
-                        ${pMetrics.hotelClosed ? `<span class="closed-badge" title="${hotel}: sin disponibilidad en la última captura de tarifas">SIN DISPONIBILIDAD</span>` : ''}
+                        ${pMetrics.hotelClosed ? `<span class="closed-badge" title="${hotel}: sin disponibilidad en la última captura de tarifas" aria-label="Sin disponibilidad en la última captura de tarifas">SIN DISP.</span>` : ''}
                         ${subBadgeHtml}
                         ${badgeHtml}
                         ${eventPillHtml}
