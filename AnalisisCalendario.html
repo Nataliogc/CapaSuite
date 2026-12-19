@@ -20,7 +20,7 @@
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
     <script src="js/price-outliers.js?v=20261209-1800"></script>
-    <script src="js/version.js?v=20261219-1610"></script>
+    <script src="js/version.js?v=20261219-1620"></script>
     <script src="js/nav.js?v=20261215-1418"></script>
     <script src="js/firebase-auth.js?v=20261215-1418"></script>
     <script src="js/theme-manager.js"></script>
@@ -2486,6 +2486,17 @@
 
         function hideTooltip() { document.getElementById('tooltip').style.display = 'none'; }
 
+        function getUpcomingEvents(events, year, month, todayISO) {
+            const periodStart = month === null ? `${year}-01-01` : `${year}-${String(month + 1).padStart(2, '0')}-01`;
+            const periodEnd = month === null ? `${year}-12-31` :
+                `${year}-${String(month + 1).padStart(2, '0')}-${String(new Date(Number(year), month + 1, 0).getDate()).padStart(2, '0')}`;
+            return events.filter(event => {
+                if (!event || !/^\d{4}-\d{2}-\d{2}$/.test(event.start || '')) return false;
+                const end = event.end || event.start;
+                return end >= todayISO && event.start <= periodEnd && end >= periodStart;
+            }).slice().sort((a, b) => a.start.localeCompare(b.start) || (a.end || a.start).localeCompare(b.end || b.start) || String(a.desc || '').localeCompare(String(b.desc || ''), 'es'));
+        }
+
         function renderEventList() {
             const list = document.getElementById('eventList');
             if (!rawEvents || rawEvents.length === 0) {
@@ -2497,24 +2508,18 @@
             const isMonthSelected = (selectedMonth !== null && selectedMonth >= 0 && selectedMonth < 12);
             const months = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 
-            let yearEvents = rawEvents.filter(e => (e.start && e.start.startsWith(currentYear)) || (e.end && e.end.startsWith(currentYear)));
-            if (isMonthSelected) {
-                const mPadded = String(selectedMonth + 1).padStart(2, '0');
-                const mPrefix = `${currentYear}-${mPadded}`;
-                yearEvents = yearEvents.filter(e => {
-                    const startInMonth = e.start && e.start.startsWith(mPrefix);
-                    const endInMonth = e.end && e.end.startsWith(mPrefix);
-                    const spansMonth = e.start && e.end && e.start <= `${mPrefix}-31` && e.end >= `${mPrefix}-01`;
-                    return startInMonth || endInMonth || spansMonth;
-                });
-            }
-            const eventsToShow = yearEvents;
+            const todayISO = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid' }).format(new Date());
+            const eventsToShow = getUpcomingEvents(rawEvents, currentYear, isMonthSelected ? selectedMonth : null, todayISO);
             const periodStr = isMonthSelected ? `${months[selectedMonth]} ${currentYear}` : currentYear;
             const titleSuffix = `(${periodStr}: ${eventsToShow.length} evento${eventsToShow.length === 1 ? '' : 's'})`;
             
             const titleEl = document.getElementById('eventListTitle');
             if (titleEl) titleEl.innerText = `Eventos del Periodo ${titleSuffix}`;
 
+            if (eventsToShow.length === 0) {
+                list.innerHTML = '<div style="color:var(--text-muted);font-size:0.9rem;padding:10px 0;">No hay eventos próximos en este periodo.</div>';
+                return;
+            }
             list.innerHTML = eventsToShow.map(e => {
                 const index = rawEvents.indexOf(e);
                 const dateText = e.start === e.end || !e.end ? formatDate(e.start) : `${formatDate(e.start)} al ${formatDate(e.end)}`;
