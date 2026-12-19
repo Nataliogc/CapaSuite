@@ -23,12 +23,12 @@
     <script src="js/nav.js?v=20261215-1418"></script>
     <script src="js/theme-manager.js"></script>
     <script src="js/firebase-auth.js?v=20261215-1418"></script>
-    <script src="js/version.js?v=20261219-1330"></script>
+    <script src="js/version.js?v=20261219-1400"></script>
     <script src="js/expedia-inbox.js?v=20261215-1445"></script>
     <script src="js/comp-price-history.js?v=20261212-1700"></script>
     <script src="js/price-outliers.js?v=20261209-1800"></script>
-    <script src="js/pricing-intelligence.js?v=20261219-1330"></script>
-    <script src="js/competencia-intelligence-ui.js?v=20261219-1330"></script>
+    <script src="js/pricing-intelligence.js?v=20261219-1400"></script>
+    <script src="js/competencia-intelligence-ui.js?v=20261219-1400"></script>
 
     <link rel="stylesheet" href="css/tokens.css">
     <link rel="stylesheet" href="css/nav.css?v=20261215-1418">
@@ -5872,6 +5872,9 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
                     </td>`;
                 }
                 const renderPickupCell = (pickup) => {
+                    if (pickup?.status === 'NEEDS_REVIEW') {
+                        return `<td style="text-align:center;"><span class="pickup-chip neutral" title="Referencia ${pickup.baselineDate}: 0 habitaciones, revisar la captura">Revisar</span></td>`;
+                    }
                     if (!pickup?.available || !pickup.baselineDate || pickup.baselineDate === 'Última carga') {
                         return '<td style="text-align:center;"><span class="pickup-chip neutral" title="Sin captura comparable para este periodo">-</span></td>';
                     }

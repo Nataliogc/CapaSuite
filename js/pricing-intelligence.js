@@ -1305,6 +1305,17 @@
         return getSnapshotsDB();
     }
 
+    // A zero between a positive history and a positive current OTB needs verification.
+    // Keep the original snapshot intact: an actual complete cancellation is possible.
+    function markQuestionableZeroSnapshots(snapshots, currentRooms) {
+        let earlierPositive = false;
+        return snapshots.map(snap => {
+            const questionable = snap.rooms === 0 && earlierPositive && Number(currentRooms) > 0;
+            if (snap.rooms > 0) earlierPositive = true;
+            return questionable ? { ...snap, rooms: null, r: null, questionableRooms: true } : snap;
+        });
+    }
+
     function calculateDailyPickup(hotelName, dateISO, currentMetrics = null, referenceDate = new Date()) {
         const hKey = normalizeHotel(hotelName);
         const refTime = (referenceDate instanceof Date) ? referenceDate.getTime() : new Date(referenceDate).getTime();
@@ -1397,6 +1408,13 @@
             });
 
 
+            if (bestMatch && bestMatch.rooms === 0 && current.rooms > 0 &&
+                otbList.some(s => s.timestamp < bestMatch.timestamp && s.rooms > 0)) {
+                result[h.key] = { available: false, diffRooms: null, baselineRooms: 0,
+                    baselineDate: bestMatch.captureDate, baselineTime: bestMatch.captureTime || '',
+                    label: 'Referencia a revisar', status: 'NEEDS_REVIEW' };
+                return;
+            }
             if (bestMatch) {
                 const diffRooms = current.rooms - bestMatch.rooms;
                 const diffRev = current.revenue - bestMatch.revenue;
@@ -1484,7 +1502,7 @@
      * y presión de absorción sobre inventario restante.
      */
     function evaluatePickupPace({ pickupData, otbChange, grossPickup, cancellations, netPickup, daysOut, capacity, availableRooms }) {
-        const instantPickup = (otbChange !== undefined && otbChange !== null) ? Number(otbChange) : null;
+        const instantPickup = (pickupData?.h24h?.status !== 'NEEDS_REVIEW' && otbChange !== undefined && otbChange !== null) ? Number(otbChange) : null;
         const gross = (grossPickup !== undefined && grossPickup !== null) ? Number(grossPickup) : null;
         const cancel = (cancellations !== undefined && cancellations !== null) ? Number(cancellations) : null;
         
@@ -1514,7 +1532,7 @@
             (pickupData && ((pickupData.h24h?.available && pickupData.h24h.diffRooms !== null) || 
                             (pickupData.d7?.available && pickupData.d7.diffRooms !== null) || 
                             (pickupData.snapshotsCount && pickupData.snapshotsCount >= 2))) ||
-            (otbChange !== undefined && otbChange !== null) ||
+            (instantPickup !== null) ||
             (gross !== null && cancel !== null) ||
             (net !== null)
         );
@@ -2540,6 +2558,7 @@
         captureBatchSnapshots,
         syncSnapshotsFromHistory,
         calculateDailyPickup,
+        markQuestionableZeroSnapshots,
         evaluatePickupPace,
         evaluateOccupancyForecast,
         evaluateDailyRecommendation,

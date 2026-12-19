@@ -679,6 +679,7 @@
         const kpiGrid = document.getElementById('dayDetailKpiGrid');
         if (kpiGrid) {
             const formatP = (horizon, big) => {
+                if (horizon?.status === 'NEEDS_REVIEW') return 'revisar referencia';
                 if (!horizon || !horizon.available || horizon.diffRooms === null) {
                     return big ? '<span style="color:var(--text-muted); font-size:1rem; font-weight:600;">Sin datos</span>' : 'sin datos';
                 }
@@ -1096,7 +1097,8 @@
 
         const capacity = (hotelName === 'Cumbria') ? 59 : 108;
         const db = getSnapshotsSafely();
-        const snaps = (db[hotelName] && db[hotelName][dateISO]) ? [...db[hotelName][dateISO]] : [];
+        const rawSnaps = (db[hotelName] && db[hotelName][dateISO]) ? [...db[hotelName][dateISO]] : [];
+        const snaps = PricingIntelligence.markQuestionableZeroSnapshots(rawSnaps, currentRooms);
         const otbSnaps = snaps.filter(s => s && s.rooms !== null && s.rooms !== undefined);
         const lastOtbSnap = otbSnaps.length > 0 ? otbSnaps[otbSnaps.length - 1] : null;
         const effectiveCurrentRooms = (currentRooms !== undefined && currentRooms !== null && !isNaN(currentRooms))
@@ -1209,7 +1211,8 @@
         }
 
         // CASO 2: Dos o más snapshots válidos (Curva de evolución real)
-        if (alertBox) alertBox.innerHTML = '';
+        if (alertBox) alertBox.innerHTML = snaps.some(s => s.questionableRooms)
+            ? '<div style="color:#b45309;font-size:0.78rem;">Hay capturas con cero habitaciones que requieren revisión; se conservan las tarifas, pero no se usan como movimientos de reservas.</div>' : '';
 
         const lastSnap = snaps[snaps.length - 1];
         const firstOtbSnap = otbSnaps.length > 0 ? otbSnaps[0] : null;
