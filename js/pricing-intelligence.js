@@ -1396,11 +1396,6 @@
                 }
             });
 
-            if (!bestMatch && h.key === 'h24h' && otbList.length >= 2) {
-                const prev = otbList[otbList.length - 2];
-                const ageDays = (refTime - prev.timestamp) / MS_PER_DAY;
-                if (ageDays <= 2.5) bestMatch = prev;
-            }
 
             if (bestMatch) {
                 const diffRooms = current.rooms - bestMatch.rooms;

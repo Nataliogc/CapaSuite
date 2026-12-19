@@ -13,6 +13,7 @@
         pickup3d: true,
         pickup7d: true,
         pickup14d: true,
+        pickup30d: true,
         daysOut: false,
         recPrice: false,
         diffPrice: false,
@@ -105,6 +106,7 @@
                 { key: 'pickup3d', label: 'Columna extra: Pick-up 3 Días' },
                 { key: 'pickup7d', label: 'Columna extra: Pick-up 7 Días' },
                 { key: 'pickup14d', label: 'Columna extra: Pick-up 14 Días' },
+                { key: 'pickup30d', label: 'Columna extra: Pick-up 30 Días' },
                 { key: 'daysOut', label: 'Columna extra: Antelación (Días hasta llegada)' }
             ];
             container.innerHTML = cols.map(c => `
