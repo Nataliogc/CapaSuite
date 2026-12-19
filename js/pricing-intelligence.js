@@ -1068,52 +1068,26 @@
     async function syncSnapshotsFromRevenueHistory() {
         let totalSynced = 0;
         try {
-            // 1. Leer directamente todas las importaciones guardadas en IndexedDB
-            const rawImports = await readAllIndexedDbImports();
-            if (Array.isArray(rawImports) && rawImports.length > 0) {
-                const sorted = rawImports
-                    .filter(r => r && (r.status === 'committed' || r.observation) && r.observation && r.observation.days)
-                    .sort((a, b) => (a.capturedAt || '').localeCompare(b.capturedAt || ''));
-
-                for (const r of sorted) {
-                    const h = normalizeHotel(r.hotel || 'Guadiana');
-                    const capDate = parseCaptureDate(r.capturedAt) || parseCaptureDate(r.source?.modifiedAt);
+            // Use the repository's owner-scoped list and only confirmed forecasts.
+            if (!root.CapaRevenueHistory || typeof root.CapaRevenueHistory.list !== 'function') return 0;
+            for (const hotel of ['Guadiana', 'Cumbria']) {
+                const records = await root.CapaRevenueHistory.list(hotel);
+                if (!Array.isArray(records)) continue;
+                const forecasts = records.filter(r => r && r.hotel === hotel && r.status === 'committed' &&
+                    r.mode === 'forecast' && r.observation?.days)
+                    .sort((a, b) => String(a.capturedAt || '').localeCompare(String(b.capturedAt || '')));
+                for (const record of forecasts) {
+                    const capDate = parseCaptureDate(record.capturedAt);
                     if (!capDate) continue;
                     const dailyMap = {};
-                    for (const [iso, day] of Object.entries(r.observation.days)) {
-                        if (day && typeof day.rooms === 'number') {
-                            dailyMap[iso] = {
-                                rooms: day.rooms,
-                                revenue: day.accommodation || 0
-                            };
+                    for (const [iso, day] of Object.entries(record.observation.days)) {
+                        if (day && typeof day.rooms === 'number' && Number.isFinite(day.rooms) && day.rooms >= 0) {
+                            dailyMap[iso] = { rooms: day.rooms, revenue: day.accommodation || 0 };
                         }
                     }
-                    if (Object.keys(dailyMap).length > 0) {
-                        captureBatchSnapshots(h, dailyMap, capDate);
+                    if (Object.keys(dailyMap).length) {
+                        captureBatchSnapshots(hotel, dailyMap, capDate);
                         totalSynced++;
-                    }
-                }
-            }
-
-            // 2. Si CapaRevenueHistory existe en root, probar también su listado
-            if (totalSynced === 0 && typeof root.CapaRevenueHistory !== 'undefined' && typeof root.CapaRevenueHistory.list === 'function') {
-                for (const h of ['Guadiana', 'Cumbria']) {
-                    const records = await root.CapaRevenueHistory.list(h);
-                    if (!Array.isArray(records)) continue;
-                    for (const r of records) {
-                        if (!r || !r.observation?.days) continue;
-                        const capDate = parseCaptureDate(r.capturedAt);
-                        if (!capDate) continue;
-                        const dailyMap = {};
-                        for (const [iso, day] of Object.entries(r.observation.days)) {
-                            if (day && typeof day.rooms === 'number') {
-                                dailyMap[iso] = { rooms: day.rooms, revenue: day.accommodation || 0 };
-                            }
-                        }
-                        if (Object.keys(dailyMap).length > 0) {
-                            captureBatchSnapshots(h, dailyMap, capDate);
-                            totalSynced++;
-                        }
                     }
                 }
             }

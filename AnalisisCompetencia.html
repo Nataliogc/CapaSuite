@@ -23,12 +23,12 @@
     <script src="js/nav.js?v=20261215-1418"></script>
     <script src="js/theme-manager.js"></script>
     <script src="js/firebase-auth.js?v=20261215-1418"></script>
-    <script src="js/version.js?v=20261219-1400"></script>
+    <script src="js/version.js?v=20261219-1430"></script>
     <script src="js/expedia-inbox.js?v=20261215-1445"></script>
     <script src="js/comp-price-history.js?v=20261212-1700"></script>
     <script src="js/price-outliers.js?v=20261209-1800"></script>
-    <script src="js/pricing-intelligence.js?v=20261219-1400"></script>
-    <script src="js/competencia-intelligence-ui.js?v=20261219-1400"></script>
+    <script src="js/pricing-intelligence.js?v=20261219-1430"></script>
+    <script src="js/competencia-intelligence-ui.js?v=20261219-1430"></script>
 
     <link rel="stylesheet" href="css/tokens.css">
     <link rel="stylesheet" href="css/nav.css?v=20261215-1418">
@@ -3358,6 +3358,11 @@
                         if (hSel) hSel.value = activeHotel;
                         updateHotelLogo();
 
+                        if (window.PricingIntelligence?.syncSnapshotsFromHistory) {
+                            try { await window.PricingIntelligence.syncSnapshotsFromHistory(); }
+                            catch (error) { console.warn('[Pickup] No se pudo recuperar el historial:', error); }
+                        }
+                        processedData.forEach(day => { day._yieldDirty = true; });
                         renderAll();
                         updateOutdatedStatus();
                         try {
