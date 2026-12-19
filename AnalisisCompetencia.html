@@ -2539,7 +2539,7 @@
             const cap = (hotel === 'Cumbria') ? 59 : 108;
             const occPct = (currentOcc / cap) * 100;
             const minFloor = getHotelMinPrice(hotel);
-            const otbChange = (my.otbChange !== undefined) ? my.otbChange : (dynamic.pickup || 0);
+            const otbChange = (my.otbChange !== undefined) ? my.otbChange : (dynamic.pickup ?? null);
 
             const dateExc = window.PricingIntelligence
                 ? (typeof PricingIntelligence.getDateException === 'function'
@@ -3210,7 +3210,7 @@
                 filtered = baseData.filter(d => {
                     const my = d.hotels[activeHotel];
                     const dynamic = getDynamicDateHtml(d, activeHotel);
-                    const change = (my && my.otbChange !== undefined) ? my.otbChange : (dynamic.pickup || 0);
+                    const change = (my && my.otbChange !== undefined) ? my.otbChange : (dynamic.pickup ?? null);
                     const yieldInfo = calculateSmartYield(d, activeHotel);
                     return change >= 5 || (yieldInfo && yieldInfo.demandStatus === 'MOMENTUM DE VENTAS');
                 });
@@ -3219,7 +3219,7 @@
                 filtered = baseData.filter(d => {
                     const my = d.hotels[activeHotel];
                     const dynamic = getDynamicDateHtml(d, activeHotel);
-                    const change = (my && my.otbChange !== undefined) ? my.otbChange : (dynamic.pickup || 0);
+                    const change = (my && my.otbChange !== undefined) ? my.otbChange : (dynamic.pickup ?? null);
                     return change <= -5;
                 });
             } else if (type === 'sold_out') {
@@ -4893,7 +4893,7 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
                         const hD = pDb[dbActiveKey];
                         // --- Historial de cambios (Pick-up) ---
                         let prevRooms = null;
-                        d.hotels[activeHotel].otbChange = 0;
+                        d.hotels[activeHotel].otbChange = null;
                         
                         for (const y of yearsToTry) {
                             const previousUpload = hD[y]?.otb_last_upload_prev ?? hD[y]?.otb_prev;
@@ -5839,7 +5839,7 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
                 }
 
                 // Columnas opcionales de Inteligencia de Precios
-                const activeOtbChange = (my && my.otbChange !== undefined) ? my.otbChange : ((dynamic && dynamic.pickup !== undefined) ? dynamic.pickup : 0);
+                const activeOtbChange = (my && my.otbChange !== undefined) ? my.otbChange : ((dynamic && dynamic.pickup !== undefined) ? dynamic.pickup : null);
                 const yieldInfo = (d._yieldInfo && d._yieldInfo[activeHotel]) ? d._yieldInfo[activeHotel] : null;
                 const pData = yieldInfo?._pData || ((window.PricingIntelligence) ? PricingIntelligence.calculateDailyPickup(activeHotel, d.dateISO, { rooms: currentOcc, occupancyPct: occPct2, otbChange: activeOtbChange }) : null);
                 const rec = yieldInfo?._rec || (window.PricingIntelligence ? PricingIntelligence.evaluateDailyRecommendation({

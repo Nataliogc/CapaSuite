@@ -1142,7 +1142,7 @@
                     if (yearObj.pickupBaselines && typeof yearObj.pickupBaselines === 'object') {
                         for (const baseline of Object.values(yearObj.pickupBaselines)) {
                             if (!baseline) continue;
-                            const capDate = parseCaptureDate(baseline.day) || parseCaptureDate(baseline.label);
+                            const capDate = parseCaptureDate(baseline.label);
                             if (capDate && baseline.values?.daily_otb && Object.keys(baseline.values.daily_otb).length > 0) {
                                 captureBatchSnapshots(h, baseline.values.daily_otb, capDate);
                                 totalSynced++;
@@ -1153,7 +1153,7 @@
                     // B. Captura previa de última subida (otb_last_upload_prev)
                     if (yearObj.otb_last_upload_prev && yearObj.otb_last_upload_prev.daily_otb) {
                         const prevObj = yearObj.otb_last_upload_prev;
-                        const prevDate = parseCaptureDate(prevObj.capturedAt) || parseCaptureDate(prevObj.snapshotDate);
+                        const prevDate = parseCaptureDate(prevObj.snapshotDate);
                         if (prevDate && Object.keys(prevObj.daily_otb).length > 0) {
                             captureBatchSnapshots(h, prevObj.daily_otb, prevDate);
                             totalSynced++;
@@ -1274,11 +1274,7 @@
                 captureBatchSnapshots(activeHotel, currentDailyMap, uploadDate);
                 totalSynced++;
             }
-            if (hasPrev && Object.keys(prevDailyMap).length > 0) {
-                const prevDate = new Date(uploadDate.getTime() - 24 * 60 * 60 * 1000);
-                captureBatchSnapshots(activeHotel, prevDailyMap, prevDate);
-                totalSynced++;
-            }
+
         } catch (e) {
             console.warn('[PricingIntelligence] Error al sincronizar desde revenue_data_v2:', e);
         }
@@ -2281,7 +2277,7 @@
                 const rooms = Math.round(d.otbRooms || (my ? (my.otbRooms ?? my.occupancy) : 0) || 0);
                 const occPct = (rooms / capacity) * 100;
                 const mkt = Number(d.compAvg) || 0;
-                const otbChange = my?.otbChange || 0;
+                const otbChange = my?.otbChange ?? null;
 
                 sumPrice += price;
                 sumRooms += rooms;
@@ -2417,7 +2413,7 @@
             const rooms = Math.round(d.otbRooms || (my ? (my.otbRooms ?? my.occupancy) : 0) || 0);
             const occPct = (rooms / capacity) * 100;
             const mkt = Number(d.compAvg) || 0;
-            const otbChange = my?.otbChange || 0;
+            const otbChange = my?.otbChange ?? null;
 
             sumRooms += rooms;
             sumRevenue += (rooms * price);

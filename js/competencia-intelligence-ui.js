@@ -615,7 +615,7 @@
         const mktPrice = Number(d.compAvg) || 0;
         const availableRooms = Math.max(0, capacity - rooms);
 
-        const myOtbChange = (my && my.otbChange !== undefined) ? my.otbChange : (d.otbChange || 0);
+        const myOtbChange = (my && my.otbChange !== undefined) ? my.otbChange : (d.otbChange ?? null);
 
         // Pickup data
         const pData = PricingIntelligence.calculateDailyPickup(currentHotel, dateISO, { rooms, occupancyPct: occPct, otbChange: myOtbChange });
