@@ -8,9 +8,9 @@
 (function () {
     'use strict';
 
-    const APP_VERSION = '2.7.151';
+    const APP_VERSION = '2.7.152';
     const BUILD_DATE = '19/12/2026';
-    const BUILD_TIMESTAMP = '2026-12-19 16:00';
+    const BUILD_TIMESTAMP = '2026-12-19 16:10';
 
     window.CAPASUITE_VERSION = {
         version: APP_VERSION,
