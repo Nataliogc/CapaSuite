@@ -15,23 +15,23 @@
     <script src="js/xlsx.full.min.js"></script>
     <script src="js/chart.js"></script>
     <script src="js/state.js"></script>
-    <script src="js/storage.js?v=20261215-1418"></script>
+    <script src="js/storage.js?v=20261220-1551"></script>
     <script src="js/revenue-history.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-    <script src="js/nav.js?v=20261215-1418"></script>
+    <script src="js/nav.js?v=20261220-1551"></script>
     <script src="js/theme-manager.js"></script>
-    <script src="js/firebase-auth.js?v=20261215-1418"></script>
-    <script src="js/version.js?v=20261219-1430"></script>
+    <script src="js/firebase-auth.js?v=20261220-1551"></script>
+    <script src="js/version.js?v=20261220-1551"></script>
     <script src="js/expedia-inbox.js?v=20261215-1445"></script>
     <script src="js/comp-price-history.js?v=20261212-1700"></script>
     <script src="js/price-outliers.js?v=20261209-1800"></script>
-    <script src="js/pricing-intelligence.js?v=20261219-1430"></script>
-    <script src="js/competencia-intelligence-ui.js?v=20261219-1430"></script>
+    <script src="js/pricing-intelligence.js?v=20261220-1551"></script>
+    <script src="js/competencia-intelligence-ui.js?v=20261220-1551"></script>
 
     <link rel="stylesheet" href="css/tokens.css">
-    <link rel="stylesheet" href="css/nav.css?v=20261215-1418">
+    <link rel="stylesheet" href="css/nav.css?v=20261220-1551">
     <style>
         :root {
             /* Page-specific variables not in tokens.css */
@@ -1850,7 +1850,7 @@
         }
 
     </style>
-    <link rel="stylesheet" href="css/daily-table.css?v=20261215-1418">
+    <link rel="stylesheet" href="css/daily-table.css?v=20261220-1551">
 </head>
 
 <body style="padding: 0;">
@@ -2814,7 +2814,7 @@
         function commitRevenueSent() {
             if (!_revenuePendingSent) return;
             const st = getRevenueSent();
-            const todayISO = new Date().toISOString().slice(0, 10);
+            const todayISO = hotelTodayISO();
             const h = _revenuePendingSent.hotel;
             st[h] = st[h] || {};
             _revenuePendingSent.items.forEach(i => { if (i.iso) st[h][i.iso] = i.p; });
@@ -3067,7 +3067,7 @@
             }
             if (!row && targetObj) {
                 const monthSel = document.getElementById('monthSelector');
-                if (monthSel && monthSel.value !== 'all' && (monthSel.value === 'next_90' ? idx >= 90 : monthSel.value !== targetObj.month)) {
+                if (monthSel && monthSel.value !== 'all' && (monthSel.value === 'next_90' ? !getActiveFilteredData().includes(targetObj) : monthSel.value !== targetObj.month)) {
                     monthSel.value = 'all';
                     refreshActiveView();
                 }
@@ -4702,13 +4702,28 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
             return { html: html, occ: occ, otb: otb };
         }
 
+        // Fecha de HOY en la zona horaria del hotel (Madrid), no en UTC ni en la del ordenador.
+        function hotelTodayISO(date = new Date()) {
+            try { return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid' }).format(date); }
+            catch (e) { const d = new Date(date); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+        }
+        function addDaysISO(iso, n) {
+            const d = new Date(iso + 'T12:00:00Z');
+            d.setUTCDate(d.getUTCDate() + n);
+            return d.toISOString().slice(0, 10);
+        }
+        window.hotelTodayISO = hotelTodayISO;
+
         function getActiveFilteredData() {
             const sel = document.getElementById('monthSelector')?.value || 'next_90';
+            const todayISO = hotelTodayISO();
             if (sel === 'next_90') {
-                return processedData.slice(0, 90);
+                // De hoy a hoy+89 (90 días, ambos incluidos). Nunca fechas pasadas aunque la captura las traiga.
+                const lastISO = addDaysISO(todayISO, 89);
+                return processedData.filter(d => d && d.dateISO && d.dateISO >= todayISO && d.dateISO <= lastISO);
             }
             if (sel === 'all') {
-                return [...processedData];
+                return processedData.filter(d => d && d.dateISO && d.dateISO >= todayISO);
             }
             return processedData.filter(d => d.month === sel);
         }
@@ -4757,7 +4772,7 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
         }
         function applyCarriedManualPrices(data) {
             const st = getManualCarry();
-            const todayISO = new Date().toISOString().slice(0, 10);
+            const todayISO = hotelTodayISO();
             let changed = false;
             (data || []).forEach(d => ['Guadiana', 'Cumbria'].forEach(h => {
                 const v = d?.hotels?.[h];
@@ -5411,7 +5426,7 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
             let obs = new Date();
             try { const rd = JSON.parse(CapaStorage.getItem('revenue_data_v2') || '{}'); if (rd && rd.lastUpdate) obs = new Date(rd.lastUpdate); } catch (e) {}
             const obsLabel = `${String(obs.getDate()).padStart(2, '0')}/${String(obs.getMonth() + 1).padStart(2, '0')}`;
-            const todayISO = new Date().toISOString().slice(0, 10);
+            const todayISO = hotelTodayISO();
             let changed = false;
             data.forEach(d => {
                 if (!d || !d.dateISO || !d.hotels) return;
@@ -6247,6 +6262,20 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
             }
             invalidateLocalYieldCache();
             if (typeof window.updateAll === 'function') window.updateAll();
+        });
+
+        // Al pasar la medianoche (hora del hotel) el periodo se recalcula solo. Sin lecturas a la nube.
+        let _lastHotelDay = hotelTodayISO();
+        setInterval(() => {
+            const t = hotelTodayISO();
+            if (t === _lastHotelDay) return;
+            _lastHotelDay = t;
+            if (Array.isArray(processedData) && processedData.length && typeof refreshActiveView === 'function') refreshActiveView();
+        }, 60000);
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState !== 'visible' || hotelTodayISO() === _lastHotelDay) return;
+            _lastHotelDay = hotelTodayISO();
+            if (Array.isArray(processedData) && processedData.length && typeof refreshActiveView === 'function') refreshActiveView();
         });
 
         window.addEventListener('hotel-changed', (e) => {
