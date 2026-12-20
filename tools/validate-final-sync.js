@@ -596,8 +596,9 @@ async function runValidationProtocol() {
         );
         report(
             'Fase 5.3',
-            'Recepción de cambios en equipo remoto descarga exclusivamente el módulo modificado (< 500 B)',
-            statsPeer.bytesDownloaded < 500,
+            'Recepción de cambios en equipo remoto descarga exclusivamente el módulo modificado (< 1 KB)',
+            // v2.7.155: la ficha _fieldSync incluye ahora revisión y huella de cada módulo (unos cientos de bytes más).
+            statsPeer.bytesDownloaded < 1000,
             `Descarga medida en equipo remoto: ${statsPeer.bytesDownloaded} bytes.`
         );
     } catch (err) {

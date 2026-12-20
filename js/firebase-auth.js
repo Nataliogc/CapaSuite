@@ -563,6 +563,166 @@ function writeLocalSyncValue(key, value) {
     else originalSetItem(key, JSON.stringify(value));
 }
 
+// ── Control de versiones ligero (v2.7.155) ─────────────────────────────────
+// Cada módulo lleva en _fieldSync: marca de tiempo del servidor, contador de revisión (_rev),
+// huella del contenido (_hash) y bloqueos de escritura (_locks). Así se puede guardar sin
+// descargar antes el módulo entero y se evita volver a descargar lo que ya está en local.
+const LOCK_TTL_MS = 5 * 60 * 1000;
+let versionControlDisabled = false;
+
+function syncHash(str) {
+    let h1 = 0x811c9dc5, h2 = 0x9747b28c;
+    for (let i = 0; i < str.length; i++) {
+        const c = str.charCodeAt(i);
+        h1 = Math.imul(h1 ^ c, 0x01000193);
+        h2 = Math.imul(h2 ^ c, 0x5bd1e995);
+        h2 ^= h2 >>> 13;
+    }
+    return str.length.toString(36) + '.' + (h1 >>> 0).toString(36) + '.' + (h2 >>> 0).toString(36);
+}
+
+function validRemoteHash(meta, field) {
+    const entry = isRecord(meta) && isRecord(meta._hash) ? meta._hash[field] : null;
+    // La huella solo vale si se escribió junto con la marca de tiempo actual del módulo.
+    return isRecord(entry) && typeof entry.h === 'string' && entry.t != null && entry.t === meta[field] ? entry.h : null;
+}
+
+function localMatchesHash(key, hash) {
+    if (!hash) return false;
+    try {
+        const value = parseSyncValue(CapaStorage.getItem(key));
+        return value != null && syncHash(JSON.stringify(value)) === hash;
+    } catch {
+        return false;
+    }
+}
+
+function freshForeignLocks(meta, field) {
+    const locks = isRecord(meta) && isRecord(meta._locks) ? meta._locks[field] : null;
+    if (!isRecord(locks)) return [];
+    const now = Date.now();
+    return Object.entries(locks)
+        .filter(([sid, t]) => sid !== CLIENT_SESSION_ID && typeof t === 'number' && Math.abs(now - t) < LOCK_TTL_MS)
+        .map(([sid]) => sid);
+}
+
+function rememberRemoteVersion(localVersions, meta, field, trustRev) {
+    if (meta[field] != null) localVersions[field] = meta[field];
+    if (!isRecord(localVersions._rev)) localVersions._rev = {};
+    if (freshForeignLocks(meta, field).length) {
+        delete localVersions._rev[field];
+    } else if (trustRev) {
+        const rev = isRecord(meta._rev) ? meta._rev[field] : undefined;
+        if (typeof rev === 'number') localVersions._rev[field] = rev;
+        else delete localVersions._rev[field];
+    }
+}
+
+// Descarga solo los módulos cuyo contenido remoto es distinto del local.
+async function pullChangedFields(uid, remoteMeta, opts = {}) {
+    const { includeMissingLocal = false, useTimeout = false, knownHashes = null } = opts;
+    if (!isRecord(remoteMeta)) return [];
+    const snapshotVersions = getLocalFieldVersions(uid);
+    const toFetch = [];
+    const remember = []; // [field, trustRev]
+
+    for (const [key, field] of Object.entries(syncFields)) {
+        if (!isSyncedKey(key)) continue;
+        const remoteTime = remoteMeta[field];
+        const remoteHash = validRemoteHash(remoteMeta, field);
+
+        if (knownHashes && Object.hasOwn(knownHashes, field)) {
+            // Módulo que acabamos de subir: si nadie lo ha cambiado después, no hay nada que bajar.
+            if (!remoteHash || remoteHash === knownHashes[field]) remember.push([field, true]);
+            else toFetch.push(field);
+            continue;
+        }
+
+        const localExists = CapaStorage.getItem(key) != null;
+        if (!localExists) {
+            if (includeMissingLocal || remoteTime) toFetch.push(field);
+            continue;
+        }
+        if (!remoteTime || remoteTime === snapshotVersions[field]) {
+            remember.push([field, false]);
+            continue;
+        }
+        if (!pendingChanges.has(key) && localMatchesHash(key, remoteHash)) {
+            // Ya lo tenemos (p. ej. lo guardó otra pestaña de este navegador): no se descarga.
+            remember.push([field, true]);
+            continue;
+        }
+        toFetch.push(field);
+    }
+
+    const changedKeys = [];
+    if (toFetch.length) {
+        console.log('☁️ CapaSuite: descargando ' + toFetch.length + ' módulo(s) modificados: ' + toFetch.join(', '));
+        syncStatus('Descargando ' + toFetch.length + ' módulo(s)…');
+        const results = await Promise.all(toFetch.map(async field => {
+            const request = cloudDb.ref('users/' + uid + '/' + field).once('value');
+            const snap = useTimeout ? await withCloudTimeout(request, 'descarga_' + field) : await request;
+            return { field, val: snap.val() };
+        }));
+        if (cloudAuth.currentUser?.uid !== uid) return [];
+        for (const { field, val } of results) {
+            const changed = applySingleCloudField(field, val);
+            if (changed) changedKeys.push(changed);
+            remember.push([field, true]);
+        }
+    } else {
+        console.log('☁️ CapaSuite: Caché local sincronizada. 0 módulos descargados.');
+    }
+
+    const localVersions = getLocalFieldVersions(uid);
+    for (const [field, trustRev] of remember) rememberRemoteVersion(localVersions, remoteMeta, field, trustRev);
+    if (remoteMeta.lastSync) localVersions.lastSync = remoteMeta.lastSync;
+    saveLocalFieldVersions(uid, localVersions);
+
+    if (changedKeys.length) {
+        window.dispatchEvent(new CustomEvent('capasuite-data-synced', { detail: { keys: changedKeys, source: 'cloud' } }));
+    }
+    return changedKeys;
+}
+
+// Reserva un módulo para escribirlo. Solo transmite la ficha _fieldSync (pocos bytes).
+// mode 'fast': nadie lo ha cambiado desde nuestra última sincronización → se sube sin descargar.
+// mode 'merge': ha cambiado o no lo sabemos → transacción clásica con fusión.
+// mode 'busy': otro dispositivo lo está guardando ahora mismo → se reintenta más tarde.
+async function acquireFieldLock(uid, field, localVersions) {
+    const knownTs = localVersions[field];
+    const knownRev = isRecord(localVersions._rev) ? localVersions._rev[field] : undefined;
+    let mode = 'merge';
+    let busy = false;
+    const metaRef = cloudDb.ref('users/' + uid + '/_fieldSync');
+    const result = await withCloudTimeout(metaRef.transaction(current => {
+        busy = false;
+        const meta = isRecord(current) ? { ...current } : {};
+        if (isRecord(current) && freshForeignLocks(meta, field).length) {
+            busy = true;
+            return undefined; // abortar
+        }
+        const revs = isRecord(meta._rev) ? { ...meta._rev } : {};
+        const currentRev = typeof revs[field] === 'number' ? revs[field] : 0;
+        mode = (typeof knownRev === 'number' && knownRev === currentRev && knownTs != null && meta[field] === knownTs) ? 'fast' : 'merge';
+        revs[field] = currentRev + 1;
+        meta._rev = revs;
+        const allLocks = isRecord(meta._locks) ? { ...meta._locks } : {};
+        const now = Date.now();
+        const fieldLocks = {};
+        for (const [sid, t] of Object.entries(isRecord(allLocks[field]) ? allLocks[field] : {})) {
+            if (typeof t === 'number' && Math.abs(now - t) < LOCK_TTL_MS) fieldLocks[sid] = t;
+        }
+        fieldLocks[CLIENT_SESSION_ID] = now;
+        allLocks[field] = fieldLocks;
+        meta._locks = allLocks;
+        meta._writer = CLIENT_SESSION_ID;
+        return meta;
+    }, undefined, false), 'reserva_' + field);
+    if (!result || !result.committed) return { mode: busy ? 'busy' : 'merge-unlocked' };
+    return { mode };
+}
+
 function applySingleCloudField(field, rawValue) {
     const key = fieldToSyncKey[field];
     if (!key || !isSyncedKey(key)) return null;
@@ -688,6 +848,8 @@ async function uploadToCloud() {
     }));
     syncStatus('Guardando cambios…');
     uploadInFlight = (async () => {
+        const lockedFields = [];
+        const fieldSyncRef = cloudDb.ref('users/' + user.uid + '/_fieldSync');
         try {
             const now = firebase.database.ServerValue.TIMESTAMP;
             const metaUpdates = {
@@ -695,46 +857,103 @@ async function uploadToCloud() {
                 '_fieldSync/lastSync': now,
                 '_fieldSync/_writer': CLIENT_SESSION_ID
             };
+            const writtenHashes = {};
+            const knownVersions = getLocalFieldVersions(user.uid);
 
             for (const change of changes) {
-                const fieldRef = cloudDb.ref('users/' + user.uid + '/' + change.field);
-                const result = await withCloudTimeout(fieldRef.transaction(currentRaw => {
-                    const raw = isRecord(currentRaw) && Object.hasOwn(currentRaw, change.field) ? currentRaw[change.field] : currentRaw;
-                    const remote = parseSyncValue(raw);
-                    const merged = mergeSyncChanges(change.base, change.local, remote);
-                    return merged == null ? null : JSON.stringify(merged);
-                }, undefined, false), 'guardado_' + change.field);
+                const field = change.field;
+                let mode = 'merge';
+                if (!versionControlDisabled) {
+                    try {
+                        const lock = await acquireFieldLock(user.uid, field, knownVersions);
+                        if (lock.mode === 'busy') {
+                            const busyError = new Error('Otro dispositivo está guardando ' + field + '; se reintentará en unos segundos.');
+                            busyError.code = 'FIELD_BUSY';
+                            throw busyError;
+                        }
+                        if (lock.mode === 'fast' || lock.mode === 'merge') lockedFields.push(field);
+                        mode = lock.mode === 'fast' ? 'fast' : 'merge';
+                    } catch (lockError) {
+                        const denied = /permission/i.test(String(lockError?.code || '') + ' ' + String(lockError?.message || ''));
+                        if (!denied) throw lockError;
+                        console.warn('CapaSuite: las reglas no permiten el control de versiones; se usa el guardado clásico.');
+                        versionControlDisabled = true;
+                        mode = 'merge';
+                    }
+                }
 
-                if (!result.committed) throw new Error('El servidor no confirmó el guardado de ' + change.field + '.');
+                const fieldRef = cloudDb.ref('users/' + user.uid + '/' + field);
+                let uploaded;
+                if (mode === 'fast') {
+                    // Nadie ha cambiado este módulo desde nuestra última sincronización:
+                    // se sube directamente, sin descargar antes la versión de la nube.
+                    uploaded = change.local == null ? null : JSON.stringify(change.local);
+                    await withCloudTimeout(fieldRef.set(uploaded), 'guardado_' + field);
+                } else {
+                    const result = await withCloudTimeout(fieldRef.transaction(currentRaw => {
+                        const raw = isRecord(currentRaw) && Object.hasOwn(currentRaw, field) ? currentRaw[field] : currentRaw;
+                        const remote = parseSyncValue(raw);
+                        const merged = mergeSyncChanges(change.base, change.local, remote);
+                        return merged == null ? null : JSON.stringify(merged);
+                    }, undefined, false), 'guardado_' + field);
 
-                const committedRaw = result.snapshot.val();
-                const unwrapped = isRecord(committedRaw) && Object.hasOwn(committedRaw, change.field) ? committedRaw[change.field] : committedRaw;
-                applySingleCloudField(change.field, unwrapped);
-                metaUpdates['_fieldSync/' + change.field] = now;
+                    if (!result.committed) throw new Error('El servidor no confirmó el guardado de ' + field + '.');
+
+                    const committedRaw = result.snapshot.val();
+                    const unwrapped = isRecord(committedRaw) && Object.hasOwn(committedRaw, field) ? committedRaw[field] : committedRaw;
+                    applySingleCloudField(field, unwrapped);
+                    uploaded = unwrapped == null ? null : (typeof unwrapped === 'string' ? unwrapped : JSON.stringify(unwrapped));
+                }
+
+                metaUpdates['_fieldSync/' + field] = now;
+                if (!versionControlDisabled) {
+                    const hash = uploaded == null ? null : syncHash(uploaded);
+                    writtenHashes[field] = hash;
+                    metaUpdates['_fieldSync/_hash/' + field] = hash == null ? null : { h: hash, t: now };
+                    if (lockedFields.includes(field)) metaUpdates['_fieldSync/_locks/' + field + '/' + CLIENT_SESSION_ID] = null;
+                } else {
+                    writtenHashes[field] = null;
+                }
             }
 
             const userRef = cloudDb.ref('users/' + user.uid);
             if (typeof userRef.update === 'function') {
                 await withCloudTimeout(userRef.update(metaUpdates), 'guardado_metadata');
             }
+            lockedFields.length = 0;
 
             if (cloudAuth.currentUser?.uid !== user.uid) return false;
 
-            const clientNow = Date.now();
-            const localVersions = getLocalFieldVersions(user.uid);
             for (const change of changes) {
                 const pending = pendingChanges.get(change.key);
                 if (pending?.version === change.version) pendingChanges.delete(change.key);
                 else if (pending) pending.base = change.local;
-                localVersions[change.field] = clientNow;
             }
-            localVersions.lastSync = clientNow;
-            saveLocalFieldVersions(user.uid, localVersions);
+
+            // Guardar las marcas reales del servidor (no la hora de este PC) leyendo solo la ficha _fieldSync.
+            try {
+                const metaSnap = await withCloudTimeout(fieldSyncRef.once('value'), 'comprobacion_metadata');
+                const remoteMeta = metaSnap && typeof metaSnap.val === 'function' ? metaSnap.val() : null;
+                if (remoteMeta) await pullChangedFields(user.uid, remoteMeta, { knownHashes: writtenHashes });
+            } catch (metaError) {
+                console.warn('CapaSuite: guardado correcto, pero no se pudo leer la ficha de versiones.', metaError);
+            }
 
             syncStatus('Guardado en la nube');
             console.log('☁️ CapaSuite: ' + changes.length + ' módulo(s) guardados correctamente.');
             return true;
         } catch (error) {
+            if (lockedFields.length) {
+                const release = {};
+                for (const field of lockedFields) release['_locks/' + field + '/' + CLIENT_SESSION_ID] = null;
+                fieldSyncRef.update(release).catch(() => {});
+            }
+            if (error?.code === 'FIELD_BUSY') {
+                console.log('☁️ CapaSuite: ' + error.message);
+                syncStatus('Cambios pendientes de guardar');
+                scheduleSyncRetry();
+                throw error;
+            }
             const isCloudQuota = error?.code !== 'FIREBASE_TIMEOUT' && error?.name !== 'QuotaExceededError' && /quota|limit|bandwidth|exceeded/i.test(String(error?.message || ''));
             syncStatus(isCloudQuota ? '⚠️ Límite de Firebase indicado por el servicio. Cambios pendientes.' : 'Error al guardar en la nube. Cambios pendientes.', true);
             const denied = /permission/i.test(String(error?.code || '') + ' ' + String(error?.message || ''));
@@ -810,44 +1029,8 @@ async function performCloudDownload() {
             return true;
         }
 
-        const fieldsToFetch = [];
-        for (const [key, field] of Object.entries(syncFields)) {
-            if (!isSyncedKey(key)) continue;
-            const remoteTime = remoteMeta[field];
-            const localTime = localVersions[field] || 0;
-            const localExists = CapaStorage.getItem(key) != null;
-
-            if (!localExists || (remoteTime && remoteTime > localTime)) {
-                fieldsToFetch.push(field);
-            }
-        }
-
-        if (fieldsToFetch.length > 0) {
-            console.log('☁️ CapaSuite: descargando ' + fieldsToFetch.length + ' módulo(s) modificados: ' + fieldsToFetch.join(', '));
-            syncStatus('Descargando ' + fieldsToFetch.length + ' módulo(s)…');
-
-            const results = await Promise.all(fieldsToFetch.map(async field => {
-                const snap = await withCloudTimeout(cloudDb.ref('users/' + user.uid + '/' + field).once('value'), 'descarga_' + field);
-                return { field, val: snap.val() };
-            }));
-
-            if (cloudAuth.currentUser?.uid !== user.uid) return false;
-
-            const changedKeys = [];
-            for (const { field, val } of results) {
-                const changed = applySingleCloudField(field, val);
-                if (changed) changedKeys.push(changed);
-                localVersions[field] = remoteMeta[field] || Date.now();
-            }
-            if (changedKeys.length) {
-                window.dispatchEvent(new CustomEvent('capasuite-data-synced', { detail: { keys: changedKeys, source: 'cloud' } }));
-            }
-        } else {
-            console.log('☁️ CapaSuite: Caché local sincronizada. 0 módulos descargados.');
-        }
-
-        localVersions.lastSync = remoteMeta.lastSync || Date.now();
-        saveLocalFieldVersions(user.uid, localVersions);
+        await pullChangedFields(user.uid, remoteMeta, { includeMissingLocal: true, useTimeout: true });
+        if (cloudAuth.currentUser?.uid !== user.uid) return false;
 
         for (const key of EXTENDED_SYNC_KEYS) {
             if (!isSyncedKey(key) || pendingChanges.has(key)) continue;
@@ -926,50 +1109,10 @@ function startCloudListener(uid) {
             return;
         }
 
-        // Si la escritura provino de esta misma pestaña, no descargar nada
-        if (remoteMeta._writer === CLIENT_SESSION_ID) {
-            const localVersions = getLocalFieldVersions(uid);
-            for (const [key, field] of Object.entries(syncFields)) {
-                if (remoteMeta[field]) localVersions[field] = remoteMeta[field];
-            }
-            localVersions.lastSync = remoteMeta.lastSync || Date.now();
-            saveLocalFieldVersions(uid, localVersions);
-            return;
-        }
-
         try {
-            const localVersions = getLocalFieldVersions(uid);
-            const fieldsToUpdate = [];
-
-            for (const [key, field] of Object.entries(syncFields)) {
-                if (!isSyncedKey(key)) continue;
-                const remoteTime = remoteMeta[field];
-                const localTime = localVersions[field] || 0;
-                if (remoteTime && remoteTime > localTime) {
-                    fieldsToUpdate.push(field);
-                }
-            }
-
-            if (fieldsToUpdate.length > 0) {
-                console.log('☁️ CapaSuite (listener): actualizando ' + fieldsToUpdate.length + ' módulo(s) modificados: ' + fieldsToUpdate.join(', '));
-                const results = await Promise.all(fieldsToUpdate.map(async field => {
-                    const snap = await cloudDb.ref('users/' + uid + '/' + field).once('value');
-                    return { field, val: snap.val() };
-                }));
-
-                const changedKeys = [];
-                for (const { field, val } of results) {
-                    const changed = applySingleCloudField(field, val);
-                    if (changed) changedKeys.push(changed);
-                    localVersions[field] = remoteMeta[field] || Date.now();
-                }
-                localVersions.lastSync = remoteMeta.lastSync || Date.now();
-                saveLocalFieldVersions(uid, localVersions);
-
-                if (changedKeys.length) {
-                    window.dispatchEvent(new CustomEvent('capasuite-data-synced', { detail: { keys: changedKeys, source: 'cloud' } }));
-                }
-            }
+            // Solo se descargan los módulos cuyo contenido no coincide con el local
+            // (si lo guardó otra pestaña de este navegador, ya está aquí y no se baja).
+            await pullChangedFields(uid, remoteMeta);
             syncStatus(pendingChanges.size ? 'Cambios pendientes de guardar' : 'Sincronizado con la nube');
         } catch (error) {
             syncStatus('No se pudo actualizar desde la nube.', true);

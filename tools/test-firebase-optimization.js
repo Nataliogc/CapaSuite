@@ -25,8 +25,9 @@ function report(name, ok, details = '') {
 }
 
 // Factory to create an isolated environment with real path routing
-function createEnv(initialStorage = {}, initialCloud = {}, sharedListeners = null) {
-    const storage = { ...initialStorage };
+let serverClock = 1800000000000;
+function createEnv(initialStorage = {}, initialCloud = {}, sharedListeners = null, sharedStorage = null) {
+    const storage = sharedStorage || { ...initialStorage };
     const cloud = initialCloud;
     const timers = new Map();
     let timerId = 0;
@@ -68,7 +69,11 @@ function createEnv(initialStorage = {}, initialCloud = {}, sharedListeners = nul
                 const prevVal = current ? current[lastKey] : undefined;
                 // Client downloads previous value
                 bytesDownloaded += calcBytes(prevVal);
-                const nextVal = updateFn(prevVal);
+                const nextVal = updateFn(prevVal === undefined ? null : prevVal);
+                if (nextVal === undefined) {
+                    // Transacción abortada por la propia función
+                    return { committed: false, snapshot: { val: () => (prevVal === undefined ? null : prevVal) } };
+                }
                 if (current) {
                     if (nextVal === null || nextVal === undefined) delete current[lastKey];
                     else current[lastKey] = nextVal;
@@ -145,7 +150,8 @@ function createEnv(initialStorage = {}, initialCloud = {}, sharedListeners = nul
     };
 
     const database = () => ({ ref: p => getRef(p) });
-    database.ServerValue = { TIMESTAMP: Date.now() };
+    // Como en Firebase: cada escritura recibe una marca de tiempo del servidor nueva y creciente.
+    database.ServerValue = { get TIMESTAMP() { return ++serverClock; } };
 
     const handlers = {};
     const context = vm.createContext({
@@ -592,6 +598,112 @@ async function runAllTests() {
         );
     } catch (err) {
         report('Escenario 10: Gestión de pestañas inactivas', false, err.message);
+    }
+
+    const tick = () => new Promise(r => setImmediate(r));
+    const big = n => JSON.stringify({ Guadiana: { 2026: { payload: 'x'.repeat(n), a: 1, b: 1 } } });
+
+    // -------------------------------------------------------------
+    // Escenario 11: Guardado sin descargar el módulo entero (v2.7.155)
+    // -------------------------------------------------------------
+    try {
+        const payload = big(200000);
+        const seedCloud = { users: { user_test: { hotelData: payload, _fieldSync: { hotelData: 1000, lastSync: 1000 } } } };
+        const seedStorage = {
+            hotel_manager_db_v2: payload,
+            cloud_field_versions_user_test: JSON.stringify({ hotelData: 1000, lastSync: 1000 })
+        };
+        const env = createEnv(seedStorage, seedCloud);
+        await env.run('downloadFromCloud()');
+
+        // Primer guardado tras la actualización: aún no hay contador de revisión → fusión clásica (una vez).
+        env.run("(() => { const d = JSON.parse(CapaStorage.getItem('hotel_manager_db_v2')); d.Guadiana[2026].a = 2; CapaStorage.setItem('hotel_manager_db_v2', JSON.stringify(d)); })()");
+        await env.run('uploadToCloud()');
+
+        // Segundo guardado: ya debe ir por la vía rápida, sin descargar los 200 KB.
+        env.resetStats();
+        env.run("(() => { const d = JSON.parse(CapaStorage.getItem('hotel_manager_db_v2')); d.Guadiana[2026].a = 3; CapaStorage.setItem('hotel_manager_db_v2', JSON.stringify(d)); })()");
+        await env.run('uploadToCloud()');
+        const stats = env.getStats();
+        const cloudVal = JSON.parse(env.cloud.users.user_test.hotelData);
+        const locks = env.cloud.users.user_test._fieldSync._locks;
+        const noLocksLeft = !locks || !locks.hotelData || Object.keys(locks.hotelData).length === 0;
+        const ok = stats.bytesDownloaded < 3000 && cloudVal.Guadiana[2026].a === 3 && noLocksLeft && env.run('pendingChanges.size') === 0;
+        report('Escenario 11: Guardar un módulo de 200 KB descarga < 3 KB (antes, el módulo entero)', ok,
+            `Descargado al guardar: ${stats.bytesDownloaded} B · subido: ${stats.bytesUploaded} B.`);
+    } catch (err) {
+        report('Escenario 11: Guardado sin descarga', false, err.stack);
+    }
+
+    // -------------------------------------------------------------
+    // Escenario 12: Otra pestaña del mismo navegador no vuelve a descargar lo guardado
+    // -------------------------------------------------------------
+    try {
+        const payload = big(200000);
+        const cloud = { users: { user_test: { hotelData: payload, _fieldSync: { hotelData: 1000, lastSync: 1000 } } } };
+        const storage = { hotel_manager_db_v2: payload, cloud_field_versions_user_test: JSON.stringify({ hotelData: 1000, lastSync: 1000 }) };
+        const listeners = new Map();
+        const tabA = createEnv({}, cloud, listeners, storage);
+        const tabB = createEnv({}, cloud, listeners, storage);
+        await tabA.run('downloadFromCloud()');
+        await tabB.run('downloadFromCloud()');
+        tabB.resetStats();
+
+        tabA.run("(() => { const d = JSON.parse(CapaStorage.getItem('hotel_manager_db_v2')); d.Guadiana[2026].b = 9; CapaStorage.setItem('hotel_manager_db_v2', JSON.stringify(d)); })()");
+        await tabA.run('uploadToCloud()');
+        await tick(); await tick();
+        const statsB = tabB.getStats();
+        report('Escenario 12: La otra pestaña detecta el cambio sin descargar el módulo (< 3 KB)', statsB.bytesDownloaded < 3000,
+            `Descargado por la pestaña B: ${statsB.bytesDownloaded} B (módulo de ${payload.length} B).`);
+    } catch (err) {
+        report('Escenario 12: Pestañas', false, err.stack);
+    }
+
+    // -------------------------------------------------------------
+    // Escenario 13: Dos dispositivos cambian el mismo módulo → no se pierde nada
+    // -------------------------------------------------------------
+    try {
+        const payload = big(5000);
+        const cloud = { users: { user_test: { hotelData: payload, _fieldSync: { hotelData: 1000, lastSync: 1000 } } } };
+        const seed = { hotel_manager_db_v2: payload, cloud_field_versions_user_test: JSON.stringify({ hotelData: 1000, lastSync: 1000 }) };
+        const pcA = createEnv(seed, cloud, new Map());
+        const pcC = createEnv(seed, cloud, new Map());
+        await pcA.run('downloadFromCloud()');
+        await pcC.run('downloadFromCloud()');
+        // A guarda una vez para tener contador de revisión (vía rápida disponible)
+        pcA.run("(() => { const d = JSON.parse(CapaStorage.getItem('hotel_manager_db_v2')); d.Guadiana[2026].a = 5; CapaStorage.setItem('hotel_manager_db_v2', JSON.stringify(d)); })()");
+        await pcA.run('uploadToCloud()');
+        // C (sin enterarse) cambia otra cosa del mismo módulo
+        pcC.run("(() => { const d = JSON.parse(CapaStorage.getItem('hotel_manager_db_v2')); d.Guadiana[2026].b = 7; CapaStorage.setItem('hotel_manager_db_v2', JSON.stringify(d)); })()");
+        await pcC.run('uploadToCloud()');
+        // A cambia otra cosa: su versión conocida ya no coincide → debe fusionar, no pisar
+        pcA.run("(() => { const d = JSON.parse(CapaStorage.getItem('hotel_manager_db_v2')); d.Guadiana[2026].c = 8; CapaStorage.setItem('hotel_manager_db_v2', JSON.stringify(d)); })()");
+        await pcA.run('uploadToCloud()');
+        const v = JSON.parse(cloud.users.user_test.hotelData).Guadiana[2026];
+        report('Escenario 13: Cambios simultáneos de dos dispositivos se fusionan sin pérdidas', v.a === 5 && v.b === 7 && v.c === 8,
+            `Resultado en la nube: a=${v.a}, b=${v.b}, c=${v.c}.`);
+    } catch (err) {
+        report('Escenario 13: Conflicto entre dispositivos', false, err.stack);
+    }
+
+    // -------------------------------------------------------------
+    // Escenario 14: Módulo reservado por otro dispositivo → se espera y se reintenta
+    // -------------------------------------------------------------
+    try {
+        const payload = big(1000);
+        const cloud = { users: { user_test: { hotelData: payload, _fieldSync: { hotelData: 1000, lastSync: 1000, _locks: { hotelData: { cs_otro: Date.now() } } } } } };
+        const seed = { hotel_manager_db_v2: payload, cloud_field_versions_user_test: JSON.stringify({ hotelData: 1000, lastSync: 1000 }) };
+        const env = createEnv(seed, cloud);
+        await env.run('downloadFromCloud()');
+        env.run("(() => { const d = JSON.parse(CapaStorage.getItem('hotel_manager_db_v2')); d.Guadiana[2026].a = 4; CapaStorage.setItem('hotel_manager_db_v2', JSON.stringify(d)); })()");
+        let busy = false;
+        try { await env.run('uploadToCloud()'); } catch (e) { busy = e.code === 'FIELD_BUSY'; }
+        const untouched = cloud.users.user_test.hotelData === payload;
+        const stillPending = env.run('pendingChanges.size') === 1;
+        report('Escenario 14: Si otro dispositivo está guardando, se espera sin pisarlo y el cambio queda pendiente', busy && untouched && stillPending,
+            'Cambio local conservado para reintento.');
+    } catch (err) {
+        report('Escenario 14: Reserva ocupada', false, err.stack);
     }
 
     console.log('\n================================================================');
