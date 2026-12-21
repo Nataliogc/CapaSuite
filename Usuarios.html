@@ -14,19 +14,19 @@
 
     <!-- Tokens y Navegación -->
     <link rel="stylesheet" href="css/tokens.css">
-    <link rel="stylesheet" href="css/nav.css?v=20261221-2344">
+    <link rel="stylesheet" href="css/nav.css?v=20261221-2351">
 
     <script src="js/state.js"></script>
-    <script src="js/storage.js?v=20261221-2344"></script>
-    <script src="js/version.js?v=20261221-2344"></script>
+    <script src="js/storage.js?v=20261221-2351"></script>
+    <script src="js/version.js?v=20261221-2351"></script>
 
     <!-- Firebase SDKs -->
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-    <script src="js/firebase-auth.js?v=20261221-2344"></script>
+    <script src="js/firebase-auth.js?v=20261221-2351"></script>
     <script src="js/theme-manager.js"></script>
-    <script src="js/nav.js?v=20261221-2344"></script>
+    <script src="js/nav.js?v=20261221-2351"></script>
 
     <style>
         :root {
@@ -899,33 +899,32 @@
     </div>
 
     <!-- MODAL EDITAR USUARIO -->
-    <div id="modal-edit-user" class="modal-backdrop">
-        <div class="modal-box">
-            <div class="modal-head">
+    <div id="modal-edit-user" class="modal-overlay">
+        <div class="modal-card">
+            <div>
                 <h3 class="modal-title">Editar Usuario</h3>
-                <button type="button" class="modal-close" onclick="closeModal('modal-edit-user')">×</button>
+                <p class="modal-sub" id="edit-modal-sub">Modifica el nombre, correo o rol de acceso</p>
             </div>
-            <p class="modal-sub" id="edit-modal-sub">Modifica el nombre, correo o rol de acceso</p>
             <form id="form-edit-user" onsubmit="event.preventDefault(); submitEditUser();">
                 <input type="hidden" id="edit-user-original-email">
-                <div class="form-group">
-                    <label class="form-label">Nombre Completo</label>
-                    <input type="text" id="edit-user-name" class="form-control" required placeholder="Ej. Diana">
+                <div class="form-group" style="margin-bottom: 14px;">
+                    <label for="edit-user-name">Nombre Completo</label>
+                    <input type="text" id="edit-user-name" required autocomplete="off" placeholder="Ej. Diana">
                 </div>
-                <div class="form-group">
-                    <label class="form-label">Correo Electrónico (Usuario)</label>
-                    <input type="email" id="edit-user-email" class="form-control" required placeholder="usuario@hotelguadiana.es">
+                <div class="form-group" style="margin-bottom: 14px;">
+                    <label for="edit-user-email">Correo Electrónico (Usuario)</label>
+                    <input type="email" id="edit-user-email" required autocomplete="off" placeholder="usuario@hotelguadiana.es">
                 </div>
-                <div class="form-group">
-                    <label class="form-label">Rol de Acceso</label>
-                    <select id="edit-user-role" class="form-control">
+                <div class="form-group" style="margin-bottom: 20px;">
+                    <label for="edit-user-role">Rol de Acceso</label>
+                    <select id="edit-user-role">
                         <option value="Comercial">Comercial</option>
                         <option value="Dirección">Dirección</option>
                         <option value="Administrador">Administrador</option>
                         <option value="Recepción">Recepción</option>
                     </select>
                 </div>
-                <div class="modal-footer">
+                <div class="modal-actions">
                     <button type="button" class="btn-cancel" onclick="closeModal('modal-edit-user')">Cancelar</button>
                     <button type="submit" class="btn-submit">Guardar Cambios</button>
                 </div>
