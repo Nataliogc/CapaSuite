@@ -129,3 +129,10 @@ test('las fichas existentes reciben los permisos de su rol y guardar usuarios lo
     const f = s.tree.team_access[OSCAR];
     assert.equal(f.edit, true); assert.equal(f.modules, 'Analisis360'); assert.equal(f.active, true);
 });
+test('Cargar Datos exige permiso de modificar aunque la casilla esté marcada', async () => {
+    const modules = 'AnalisisCompetencia,CargarDatos';
+    const s = setup({ access: { active: true, role: 'Recepción', edit: false, modules } }); await s.login();
+    assert.equal(s.run("canSeeModule('CargarDatos.html')"), false); assert.equal(s.run("canSeeModule('AnalisisCompetencia.html')"), true);
+    const t = setup({ access: { active: true, role: 'Recepción', edit: true, modules } }); await t.login();
+    assert.equal(t.run("canSeeModule('CargarDatos.html')"), true);
+});

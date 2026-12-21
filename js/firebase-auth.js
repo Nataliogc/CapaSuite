@@ -211,13 +211,55 @@ function canSeeModule(href) {
     const name = moduleOf(href);
     if (!name || !teamAccess || !teamAccess.active || teamAccess.role === 'Administrador' || typeof teamAccess.modules !== 'string') return true;
     if (teamAccess.uid !== (cloudAuth.currentUser?.uid || getSavedAuthSession()?.uid)) return true;
+    // Cargar Datos solo sirve para modificar: sin ese permiso no se abre aunque esté marcado.
+    if (name === 'CargarDatos' && isReadOnlyUser()) return false;
     return teamAccess.modules.split(',').includes(name);
 }
 window.canSeeModule = canSeeModule;
 
+// ── Solo lectura (v2.7.159): ni subir archivos, ni guardar, ni borrar, en ningún módulo ──
+const WRITE_ACTIONS = [
+    'clearData', 'openBarMatrixModal', 'openMinPriceModal', 'openCompConfig', 'saveManualPrices', 'triggerHistoryUpload', 'configurarBandejaExpedia', 'comprobarBandejaExpedia',
+    'saveDayCustomException', 'removeDayCustomException', 'saveMinPriceConfig', 'resetMinPrices',
+    'saveCuposModal', 'removeCurrentCupos', 'saveManualEvent', 'deleteEvent',
+    'saveCommissionsFromModal', 'resetDefaultCommissions', 'saveCustomBudget', 'saveCustomSegmentBudget',
+    'saveSegmentCorrection', 'resetSegmentMapping', 'saveCostModalInputs', 'saveYieldModalInputs', 'saveStaffModalInputs'
+];
+const WRITE_SELECTOR = [
+    ...WRITE_ACTIONS.map(fn => '[onclick*="' + fn + '("]'),
+    '[onclick*="excelEvents"]', '#dropZone', '#upload-section', '#dayDetailApplyAndSaveBtn', '#navModalSaveBtn',
+    '#import-button', '#importBackup', '#captureNow'
+].join(',');
+
+function blockWrite(event) {
+    const target = event.target;
+    if (!isReadOnlyUser() || !target || !target.closest) return;
+    const isFile = target.matches('input[type="file"]') || (event.type === 'drop' && event.dataTransfer?.files?.length);
+    if (!isFile && !(event.type === 'click' && target.closest(WRITE_SELECTOR))) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (event.type !== 'change') alert('Tu usuario es de solo lectura: no puede subir ni modificar datos.');
+}
+
+function applyReadOnlyMode() {
+    const readOnly = isReadOnlyUser();
+    document.documentElement?.classList?.toggle('capa-readonly', readOnly);
+    if (!readOnly) return;
+    // Si se quedó a medias en «Nuevo Archivo», se vuelve a los datos normales.
+    try { sessionStorage.removeItem('coming_from_new_upload'); sessionStorage.removeItem('force_reset_pending'); } catch {}
+    if (document.head && !document.getElementById('capa-readonly-style')) {
+        const style = document.createElement('style');
+        style.id = 'capa-readonly-style';
+        style.textContent = WRITE_SELECTOR.split(',').map(sel => '.capa-readonly ' + (sel.includes('openMinPriceModal') ? 'button' : '') + sel).join(',') + '{display:none !important}' +
+            '.capa-readonly #view-upload::before{content:"Cargando los datos de competencia…";display:block;padding:80px 20px;text-align:center;color:var(--text-muted,#64748b)}';
+        document.head.append(style);
+    }
+}
+
 // Oculta enlaces, tarjetas y pestañas de los módulos que el rol no tiene.
 function applyModuleAccess() {
     if (typeof document === 'undefined' || !document.querySelectorAll) return;
+    applyReadOnlyMode();
     const toggle = (el, ok) => {
         if (!ok && !el._moduleHidden) { el._moduleHidden = true; el._moduleDisplay = el.style.display; el.style.display = 'none'; }
         else if (ok && el._moduleHidden) { el._moduleHidden = false; el.style.display = el._moduleDisplay; }
@@ -630,6 +672,9 @@ function checkAuth() {
 if (!_isLocalBypass) {
     if (!canSeeModule(window.location.pathname)) window.location.replace('index.html');
     window.addEventListener('DOMContentLoaded', applyModuleAccess);
+    applyModuleAccess();
+    // En captura: se ejecuta antes que cualquier botón o zona de arrastre de la página.
+    for (const type of ['click', 'change', 'drop']) window.addEventListener(type, blockWrite, true);
 }
 
 // Ejecutar protección al cargar
