@@ -6,7 +6,7 @@ const KEY = 'hotel_manager_db_v2';
 const OWNER = '5ffhCoH1RDN1gvnLdosfPAxfCcx2', OSCAR = 'FM2UkWt3tWatT33Xw6zjIrml5Pf1';
 
 // Base de datos simulada que aplica las mismas reglas que se publican en Firebase.
-function setup({ uid = OSCAR, access, local, previous = uid, rules = true } = {}) {
+function setup({ uid = OSCAR, access, local, previous = uid, rules = true, session = {}, locks } = {}) {
     const tree = {
         users: {
             [OWNER]: { hotelData: '{"dia":"20-12"}', _fieldSync: { lastSync: 5, hotelData: 5 } },
@@ -15,6 +15,7 @@ function setup({ uid = OSCAR, access, local, previous = uid, rules = true } = {}
     };
     if (access) tree.team_access = { [OSCAR]: access };
     let replaced = null;
+    if (locks) tree.users[OWNER]._fieldSync._locks = { hotelData: locks };
     const writes = [], alerts = [], ls = {}, storage = {};
     if (local) { storage[KEY] = local; storage.cloud_account_uid = previous; }
     const get = p => p.reduce((n, k) => n == null ? null : n[k] ?? null, tree);
@@ -45,6 +46,7 @@ function setup({ uid = OSCAR, access, local, previous = uid, rules = true } = {}
         firebase: { apps: [1], database, auth: () => auth }, localStorage: lsApi,
         window: { location: { hostname: 'example.com', pathname: '/x.html', replace: u => { replaced = u; } }, addEventListener() {}, dispatchEvent() {} },
         document: { getElementById: () => null }, CustomEvent: function () {},
+        sessionStorage: { getItem: k => session[k] ?? null, setItem: (k, v) => { session[k] = String(v); }, removeItem: k => { delete session[k]; } },
         CapaStorage: { getItem: k => storage[k] ?? null, setItem: (k, v) => { storage[k] = v; }, removeItem: k => { delete storage[k]; } },
         setTimeout: () => 1, clearTimeout() {}, alert: m => alerts.push(m), btoa, atob, escape, unescape
     });
@@ -135,4 +137,41 @@ test('Cargar Datos exige permiso de modificar aunque la casilla esté marcada', 
     assert.equal(s.run("canSeeModule('CargarDatos.html')"), false); assert.equal(s.run("canSeeModule('AnalisisCompetencia.html')"), true);
     const t = setup({ access: { active: true, role: 'Recepción', edit: true, modules } }); await t.login();
     assert.equal(t.run("canSeeModule('CargarDatos.html')"), true);
+});
+test('la reserva que dejó esta pestaña al recargarse no bloquea; la de otro equipo sí, 90 s', async () => {
+    const intento = async (sid, edad) => {
+        const s = setup({ uid: OWNER, session: { capasuite_sync_session: 'cs_vieja' }, locks: { [sid]: Date.now() - edad } });
+        await s.login(); s.context.CapaStorage.setItem(KEY, '{"dia":"22-12"}');
+        await s.run('uploadToCloud()').catch(() => {});
+        return JSON.parse(s.tree.users[OWNER].hotelData).dia;
+    };
+    assert.equal(await intento('cs_vieja', 1000), '22-12');
+    assert.equal(await intento('cs_otroPC', 1000), '20-12');
+    assert.equal(await intento('cs_otroPC', 100000), '22-12');
+});
+test('Nuevo Archivo no borra los datos guardados', () => {
+    const html = fs.readFileSync('AnalisisCompetencia.html', 'utf8');
+    assert.doesNotMatch(html, /removeItem\('revenue_data_v2'\)/);
+});
+test('con Competencia vacía en la nube, guardar sube la copia local entera', async () => {
+    const K = 'revenue_data_v2', dias = [{ dateISO: '2026-12-22', p: 1 }, { dateISO: '2026-12-23', p: 2 }];
+    const s = setup({ uid: OWNER }); await s.login();
+    s.storage[K] = JSON.stringify({ data: dias, competitors: ['A'] });
+    s.context.CapaStorage.setItem(K, JSON.stringify({ data: dias, competitors: ['A'], manualPricesSavedAt: 'x' }));
+    await s.run('uploadToCloud()');
+    assert.deepEqual(JSON.parse(s.tree.users[OWNER].compData).data, dias);
+    assert.deepEqual(JSON.parse(s.storage[K]).data, dias);
+    s.context.CapaStorage.removeItem(K); await s.run('uploadToCloud()');
+    assert.deepEqual(JSON.parse(s.tree.users[OWNER].compData).data, dias);
+});
+test('un archivo importado y no subido se retoma tras recargar, salvo que otro haya guardado', async () => {
+    const s = setup({ uid: OWNER }); await s.login();
+    s.context.CapaStorage.setItem(KEY, '{"dia":"22-12"}'); // se recarga sin llegar a subir
+    const reabrir = async sync => {
+        const t = setup({ uid: OWNER }); Object.assign(t.storage, s.storage);
+        if (sync) { t.tree.users[OWNER]._fieldSync = { lastSync: 8, hotelData: 8 }; t.tree.users[OWNER].hotelData = '{"dia":"otro"}'; }
+        await t.login(); await t.run('uploadToCloud()'); return JSON.parse(t.tree.users[OWNER].hotelData).dia;
+    };
+    assert.equal(await reabrir(false), '22-12');
+    assert.equal(await reabrir(true), 'otro');
 });

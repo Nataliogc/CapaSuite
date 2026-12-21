@@ -838,7 +838,13 @@ function writeLocalSyncValue(key, value) {
 // Cada módulo lleva en _fieldSync: marca de tiempo del servidor, contador de revisión (_rev),
 // huella del contenido (_hash) y bloqueos de escritura (_locks). Así se puede guardar sin
 // descargar antes el módulo entero y se evita volver a descargar lo que ya está en local.
-const LOCK_TTL_MS = 5 * 60 * 1000;
+const LOCK_TTL_MS = 90 * 1000;
+// Una reserva hecha por esta misma pestaña antes de recargarse ya no es de nadie: no hay que esperarla.
+let deadSessionId = null;
+try {
+    deadSessionId = sessionStorage.getItem('capasuite_sync_session');
+    sessionStorage.setItem('capasuite_sync_session', CLIENT_SESSION_ID);
+} catch {}
 let versionControlDisabled = false;
 
 function syncHash(str) {
@@ -873,7 +879,7 @@ function freshForeignLocks(meta, field) {
     if (!isRecord(locks)) return [];
     const now = Date.now();
     return Object.entries(locks)
-        .filter(([sid, t]) => sid !== CLIENT_SESSION_ID && typeof t === 'number' && Math.abs(now - t) < LOCK_TTL_MS)
+        .filter(([sid, t]) => sid !== CLIENT_SESSION_ID && sid !== deadSessionId && typeof t === 'number' && Math.abs(now - t) < LOCK_TTL_MS)
         .map(([sid]) => sid);
 }
 
@@ -896,6 +902,7 @@ async function pullChangedFields(uid, remoteMeta, opts = {}) {
     const snapshotVersions = getLocalFieldVersions(uid);
     const toFetch = [];
     const remember = []; // [field, trustRev]
+    const absent = [];
 
     for (const [key, field] of Object.entries(syncFields)) {
         if (!isSyncedKey(key)) continue;
@@ -911,7 +918,8 @@ async function pullChangedFields(uid, remoteMeta, opts = {}) {
 
         const localExists = CapaStorage.getItem(key) != null;
         if (!localExists) {
-            if (includeMissingLocal || remoteTime) toFetch.push(field);
+            // Si ya se comprobó que tampoco existe en la nube, no se vuelve a pedir hasta que alguien lo guarde.
+            if (remoteTime || (includeMissingLocal && !snapshotVersions._absent?.[field])) toFetch.push(field);
             continue;
         }
         if (!remoteTime || remoteTime === snapshotVersions[field]) {
@@ -939,6 +947,7 @@ async function pullChangedFields(uid, remoteMeta, opts = {}) {
         for (const { field, val } of results) {
             const changed = applySingleCloudField(field, val);
             if (changed) changedKeys.push(changed);
+            if (val == null && !remoteMeta[field]) absent.push(field);
             remember.push([field, true]);
         }
     } else {
@@ -946,6 +955,7 @@ async function pullChangedFields(uid, remoteMeta, opts = {}) {
     }
 
     const localVersions = getLocalFieldVersions(uid);
+    if (absent.length) localVersions._absent = { ...localVersions._absent, ...Object.fromEntries(absent.map(f => [f, true])) };
     for (const [field, trustRev] of remember) rememberRemoteVersion(localVersions, remoteMeta, field, trustRev);
     if (remoteMeta.lastSync) localVersions.lastSync = remoteMeta.lastSync;
     saveLocalFieldVersions(uid, localVersions);
@@ -982,7 +992,7 @@ async function acquireFieldLock(uid, field, localVersions) {
         const now = Date.now();
         const fieldLocks = {};
         for (const [sid, t] of Object.entries(isRecord(allLocks[field]) ? allLocks[field] : {})) {
-            if (typeof t === 'number' && Math.abs(now - t) < LOCK_TTL_MS) fieldLocks[sid] = t;
+            if (sid !== deadSessionId && typeof t === 'number' && Math.abs(now - t) < LOCK_TTL_MS) fieldLocks[sid] = t;
         }
         fieldLocks[CLIENT_SESSION_ID] = now;
         allLocks[field] = fieldLocks;
@@ -1005,7 +1015,10 @@ function applySingleCloudField(field, rawValue) {
         const serializedValue = rawValue == null ? null : (typeof rawValue === 'string' ? rawValue : JSON.stringify(rawValue));
         if (!pending && serializedValue === currentRaw) return null;
         const remote = parseSyncValue(rawValue);
-        const merged = pending ? mergeSyncChanges(pending.base, parseSyncValue(currentRaw), remote) : remote;
+        const local = pending || field === 'compData' ? parseSyncValue(currentRaw) : null;
+        // Si en la nube no hay nada, lo local es la única copia: no se borra ni se recorta.
+        if (remote == null && local != null) return null;
+        const merged = pending ? mergeSyncChanges(pending.base, local, remote) : remote;
         const nextRaw = merged == null ? null : JSON.stringify(merged);
         if (nextRaw !== currentRaw) {
             writeLocalSyncValue(key, merged);
@@ -1064,7 +1077,8 @@ function scheduleSyncRetry() {
             }
             syncRetryDelay = 0;
         } catch (error) {
-            console.error('Reintento de sincronización fallido:', error);
+            if (error?.code === 'FIELD_BUSY') syncRetryDelay = Math.min(syncRetryDelay, 10000); // la espera es corta: reintentar pronto
+            else console.error('Reintento de sincronización fallido:', error);
             scheduleSyncRetry();
         }
     }, syncRetryDelay);
@@ -1082,7 +1096,7 @@ function scheduleCloudUpload() {
     if (!pendingChanges.size || !cloudAuth.currentUser || !window._initialDownloadDone) return;
     window._syncTimer = setTimeout(() => {
         window._syncTimer = null;
-        uploadToCloud().catch(error => console.error('Error guardando cambios en la nube:', error));
+        uploadToCloud().catch(error => { if (error?.code !== 'FIELD_BUSY') console.error('Error guardando cambios en la nube:', error); });
     }, 1000);
 }
 
@@ -1119,6 +1133,14 @@ async function uploadToCloud() {
         version: change.version,
         local: parseSyncValue(CapaStorage.getItem(key))
     }));
+    // Los datos de competencia se sustituyen, nunca se borran de la nube.
+    for (const change of [...changes]) {
+        if (change.field === 'compData' && change.local == null) {
+            pendingChanges.delete(change.key);
+            changes.splice(changes.indexOf(change), 1);
+        }
+    }
+    if (!changes.length) return true;
     syncStatus('Guardando cambios…');
     uploadInFlight = (async () => {
         const lockedFields = [];
@@ -1166,7 +1188,7 @@ async function uploadToCloud() {
                     const result = await withCloudTimeout(fieldRef.transaction(currentRaw => {
                         const raw = isRecord(currentRaw) && Object.hasOwn(currentRaw, field) ? currentRaw[field] : currentRaw;
                         const remote = parseSyncValue(raw);
-                        const merged = mergeSyncChanges(change.base, change.local, remote);
+                        const merged = remote == null ? change.local : mergeSyncChanges(change.base, change.local, remote);
                         return merged == null ? null : JSON.stringify(merged);
                     }, undefined, false), 'guardado_' + field);
 
@@ -1202,6 +1224,7 @@ async function uploadToCloud() {
                 if (pending?.version === change.version) pendingChanges.delete(change.key);
                 else if (pending) pending.base = change.local;
             }
+            forgetSaved(uid);
 
             // Guardar las marcas reales del servidor (no la hora de este PC) leyendo solo la ficha _fieldSync.
             try {
@@ -1309,6 +1332,7 @@ async function performCloudDownload() {
         await pullChangedFields(uid, remoteMeta, { includeMissingLocal: true, useTimeout: true });
         if (currentDataUid() !== uid) return false;
 
+        if (!readOnly) resumeUnsaved(uid, remoteMeta);
         for (const key of EXTENDED_SYNC_KEYS) {
             if (readOnly || !isSyncedKey(key) || pendingChanges.has(key)) continue;
             const field = syncFields[key];
@@ -1430,10 +1454,42 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
     });
 }
 
+// Cambios aún sin subir: se apuntan en este navegador para retomarlos si se recarga o se cierra la página.
+function readUnsaved(uid) {
+    try { return JSON.parse(CapaStorage.getItem('cloud_unsaved_' + uid) || '{}') || {}; } catch { return {}; }
+}
+function rememberUnsaved(key, value) {
+    const uid = currentDataUid();
+    if (!uid || value == null) return;
+    try {
+        const list = readUnsaved(uid);
+        list[key] = { t: getLocalFieldVersions(uid)[syncFields[key]] ?? null, h: syncHash(String(value)) };
+        originalSetItem('cloud_unsaved_' + uid, JSON.stringify(list));
+    } catch {}
+}
+function forgetSaved(uid) {
+    const list = readUnsaved(uid);
+    const left = Object.fromEntries(Object.entries(list).filter(([key]) => pendingChanges.has(key)));
+    if (Object.keys(left).length) originalSetItem('cloud_unsaved_' + uid, JSON.stringify(left));
+    else if (Object.keys(list).length) originalRemoveItem('cloud_unsaved_' + uid);
+}
+function resumeUnsaved(uid, remoteMeta) {
+    for (const [key, mark] of Object.entries(readUnsaved(uid))) {
+        if (!isSyncedKey(key) || pendingChanges.has(key)) continue;
+        const value = CapaStorage.getItem(key);
+        // Solo si lo local sigue siendo aquello y nadie ha guardado ese módulo después.
+        if (value != null && syncHash(String(value)) === mark.h && (remoteMeta[syncFields[key]] ?? null) === mark.t) {
+            pendingChanges.set(key, { base: null, version: 1 });
+        }
+    }
+    forgetSaved(uid);
+}
+
 function recordSyncChange(key, before, after) {
     if (applyingCloud || !isSyncedKey(key) || before === after) return;
     const existing = pendingChanges.get(key);
     pendingChanges.set(key, { base: existing ? existing.base : parseSyncValue(before), version: (existing?.version || 0) + 1 });
+    rememberUnsaved(key, after);
     scheduleCloudUpload();
 }
 
@@ -1468,9 +1524,12 @@ window.forceCloudUpload = async function () {
     }
     try {
         await uploadToCloud();
-        // A fresh server read of just hotelData supplies confirmation without 7MB download
-        const snapshot = await cloudDb.ref('users/' + currentDataUid() + '/hotelData').once('value');
-        const hotels = parseSyncValue(snapshot.val()) || {};
+        // Se comprueba con la huella (unos bytes), sin volver a descargar toda la producción.
+        const uid = currentDataUid();
+        const meta = (await cloudDb.ref('users/' + uid + '/_fieldSync').once('value')).val();
+        const hash = validRemoteHash(meta, 'hotelData');
+        if (hash && !localMatchesHash(SYNC_DB_KEY, hash)) throw new Error('la copia de la nube no coincide con la de este equipo; recarga la página y vuelve a intentarlo.');
+        const hotels = parseSyncValue(CapaStorage.getItem(SYNC_DB_KEY)) || {};
         const years = Object.keys(hotels.Guadiana || {}).filter(y => /^\d{4}$/.test(y)).sort();
         alert('Nube verificada. Años de Guadiana guardados: ' + (years.join(', ') || 'sin datos'));
     } catch (error) {

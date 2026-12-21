@@ -785,7 +785,7 @@ async function confirmSegUpload(targetHotel) {
                 hData.adr = totals.rooms > 0 ? totals.revenue / totals.rooms : 0;
                 updatedDays++;
             }
-            if (updatedDays > 0) CapaStorage.setItem('revenue_data_v2', JSON.stringify(revDB));
+            if (updatedDays > 0) CapaStorage.setItem('revenue_data_v2', JSON.stringify(revDB, (k, v) => (k === '_yieldInfo' || k === '_yieldDirty') ? undefined : v));
             if (typeof PricingIntelligence !== 'undefined' && typeof PricingIntelligence.captureBatchSnapshots === 'function' && Object.keys(dailyTotals).length > 0) {
                 try { PricingIntelligence.captureBatchSnapshots(hotel, dailyTotals, new Date()); } catch(e) {}
             }

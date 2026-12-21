@@ -15,23 +15,23 @@
     <script src="js/xlsx.full.min.js"></script>
     <script src="js/chart.js"></script>
     <script src="js/state.js"></script>
-    <script src="js/storage.js?v=20261222-0028"></script>
+    <script src="js/storage.js?v=20261222-0043"></script>
     <script src="js/revenue-history.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-    <script src="js/nav.js?v=20261222-0028"></script>
+    <script src="js/nav.js?v=20261222-0043"></script>
     <script src="js/theme-manager.js"></script>
-    <script src="js/firebase-auth.js?v=20261222-0028"></script>
-    <script src="js/version.js?v=20261222-0028"></script>
+    <script src="js/firebase-auth.js?v=20261222-0043"></script>
+    <script src="js/version.js?v=20261222-0043"></script>
     <script src="js/expedia-inbox.js?v=20261215-1445"></script>
     <script src="js/comp-price-history.js?v=20261212-1700"></script>
     <script src="js/price-outliers.js?v=20261209-1800"></script>
-    <script src="js/pricing-intelligence.js?v=20261222-0028"></script>
-    <script src="js/competencia-intelligence-ui.js?v=20261222-0028"></script>
+    <script src="js/pricing-intelligence.js?v=20261222-0043"></script>
+    <script src="js/competencia-intelligence-ui.js?v=20261222-0043"></script>
 
     <link rel="stylesheet" href="css/tokens.css">
-    <link rel="stylesheet" href="css/nav.css?v=20261222-0028">
+    <link rel="stylesheet" href="css/nav.css?v=20261222-0043">
     <style>
         :root {
             /* Page-specific variables not in tokens.css */
@@ -1850,7 +1850,7 @@
         }
 
     </style>
-    <link rel="stylesheet" href="css/daily-table.css?v=20261222-0028">
+    <link rel="stylesheet" href="css/daily-table.css?v=20261222-0043">
 </head>
 
 <body style="padding: 0;">
@@ -2439,7 +2439,7 @@
                     months: distinctMonths,
                     activeHotel,
                     manualPricesSavedAt: new Date().toISOString()
-                });
+                }, sinCalculos);
                 CapaStorage.setItem('revenue_data_v2', serialized);
                 if (CapaStorage.getItem('revenue_data_v2') !== serialized) throw new Error('No se pudo verificar el guardado');
                 if (!CapaStorage.isAvailable) {
@@ -3390,11 +3390,15 @@
 
         function clearData() {
             if (confirm('¿Subir nuevo archivo? Los datos actuales se usarán para calcular las diferencias (flechas de precio).')) {
-                // Do NOT delete localStorage. We want to compare against it.
+                // No se borra nada: los datos actuales siguen guardados hasta que el archivo nuevo los sustituya.
                 sessionStorage.setItem('coming_from_new_upload', 'true');
+                sessionStorage.setItem('force_reset_pending', 'true'); // la nube no debe cerrar la pantalla de subida
                 location.reload();
             }
         }
+
+        // Los cálculos de precio se rehacen al abrir la página: guardarlos multiplicaba el tamaño (y el coste) de cada descarga.
+        const sinCalculos = (key, value) => (key === '_yieldInfo' || key === '_yieldDirty') ? undefined : value;
 
         function saveData() {
             // lastUpdate = hora REAL de captura de las tarifas (Expedia/archivo).
@@ -3416,7 +3420,7 @@
             };
             try {
                 // 1. Try Main Save
-                CapaStorage.setItem('revenue_data_v2', JSON.stringify(payload));
+                CapaStorage.setItem('revenue_data_v2', JSON.stringify(payload, sinCalculos));
 
                 // 2. Save Lite History (Critical for comparison functionality)
                 const lite = getLiteData(processedData);
@@ -3603,6 +3607,8 @@
 
         async function processFiles(files) {
             if (!files || files.length === 0) return;
+            sessionStorage.removeItem('coming_from_new_upload');
+            sessionStorage.removeItem('force_reset_pending');
             const fileList = Array.from(files);
             if (fileList.length === 1) {
                 processFile(fileList[0]);
@@ -6284,14 +6290,6 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
                 switchHotel(h);
             }
         });
-
-        window.clearData = function () {
-            if (confirm("¿Borrar datos actuales y subir nuevo archivo?\n(Pulsa ACEPTAR y espera en la pantalla de carga)")) {
-                try { CapaStorage.removeItem('revenue_data_v2'); } catch (e) { }
-                sessionStorage.setItem('force_reset_pending', 'true'); // Flag to block auto-load from cloud
-                location.reload();
-            }
-        };
 
         window.diagnoseOTB = function () {
             const raw = CapaStorage.getItem('hotel_manager_db_v2');
