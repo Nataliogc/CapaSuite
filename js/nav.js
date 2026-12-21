@@ -42,7 +42,7 @@
         const userEmail = (user.email || '').toLowerCase().trim();
 
         // Resolver Rol
-        let userRole = user.role;
+        let userRole = (window.getSharedRole && window.getSharedRole(user.uid)) || user.role;
         if (!userRole) {
             try {
                 const sysUsers = window.getSystemUsers ? window.getSystemUsers() : [];
@@ -379,7 +379,7 @@
                 const userEmail = (user.email || '').toLowerCase().trim();
 
                 // Resolver Rol
-                let userRole = user.role;
+                let userRole = (window.getSharedRole && window.getSharedRole(user.uid)) || user.role;
                 if (!userRole) {
                     try {
                         const sysUsers = window.getSystemUsers ? window.getSystemUsers() : [];

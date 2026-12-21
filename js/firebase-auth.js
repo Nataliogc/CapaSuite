@@ -44,7 +44,6 @@ const DEFAULT_SYSTEM_USERS = [
         name: 'Diana',
         email: 'jrecepcion@hotelguadiana.es',
         role: 'Comercial',
-        pass: '1234',
         active: true,
         revoked: false
     },
@@ -52,7 +51,6 @@ const DEFAULT_SYSTEM_USERS = [
         name: 'Sergio',
         email: 'ssanchez@hotelguadiana.es',
         role: 'Dirección',
-        pass: '1234',
         active: true,
         revoked: false
     },
@@ -60,7 +58,6 @@ const DEFAULT_SYSTEM_USERS = [
         name: 'Oscar',
         email: 'osanchez@hotelguadiana.es',
         role: 'Dirección',
-        pass: '1234',
         active: true,
         revoked: false
     },
@@ -68,7 +65,6 @@ const DEFAULT_SYSTEM_USERS = [
         name: 'Natalio',
         email: 'comunicaciones@hotelguadiana.es',
         role: 'Administrador',
-        pass: '1234',
         active: true,
         revoked: false
     },
@@ -76,7 +72,6 @@ const DEFAULT_SYSTEM_USERS = [
         name: 'Administrador CapaSuite',
         email: 'admin@capasuite.com',
         role: 'Administrador',
-        pass: 'admin',
         active: true,
         revoked: false
     }
@@ -84,18 +79,121 @@ const DEFAULT_SYSTEM_USERS = [
 
 const SYSTEM_USERS_STORAGE_KEY = 'capasuite_system_users_v1';
 
+// ── Datos compartidos (v2.7.156) ────────────────────────────────────────────
+// Todo el equipo lee los datos de la cuenta principal (Natalio). Lo que puede hacer
+// cada uno depende de su ficha team_access/<uid> = { active, role }, que se guarda desde
+// Usuarios y que también comprueban las reglas de Firebase:
+//   Administrador → ve y modifica · resto de roles → solo lectura · revocado → sin acceso.
+const DATA_OWNER_UID = '5ffhCoH1RDN1gvnLdosfPAxfCcx2';
+const TEAM_UIDS = {
+    'comunicaciones@hotelguadiana.es': DATA_OWNER_UID,
+    'osanchez@hotelguadiana.es': 'FM2UkWt3tWatT33Xw6zjIrml5Pf1',
+    'ssanchez@hotelguadiana.es': 'B49I7ynzA5XX6wVoSfq3ryX2Eu42',
+    'jrecepcion@hotelguadiana.es': '3HJoFZNTuxY9QDcTUNn3q5Nijq52'
+};
+// Correo con el que la cuenta está dada de alta en Firebase, si es distinto del directorio.
+const AUTH_EMAIL_ALIASES = { 'jrecepcion@hotelguadiana.es': 'dianahotelguadiana@gmail.com' };
+const TEAM_ACCESS_KEY = 'capasuite_team_access_v1';
+let teamAccess = null; // { uid, active, role } del usuario conectado
+let teamAccessCheckedUid = null;
+let teamAccessRequest = null;
+try { teamAccess = JSON.parse(localStorage.getItem(TEAM_ACCESS_KEY) || 'null'); } catch {}
+
+function setTeamAccess(access) {
+    teamAccess = access;
+    try {
+        if (access) localStorage.setItem(TEAM_ACCESS_KEY, JSON.stringify(access));
+        else localStorage.removeItem(TEAM_ACCESS_KEY);
+    } catch {}
+}
+
+// Una sola lectura (unos bytes) por página: la ficha de permisos del usuario.
+function ensureTeamAccess(user) {
+    if (!user || teamAccessCheckedUid === user.uid) return Promise.resolve(teamAccess);
+    if (teamAccessRequest) return teamAccessRequest;
+    teamAccessRequest = (async () => {
+        if (user.uid === DATA_OWNER_UID) {
+            setTeamAccess({ uid: user.uid, active: true, role: 'Administrador' });
+            seedTeamAccess();
+        } else {
+            try {
+                const snap = await withCloudTimeout(cloudDb.ref('team_access/' + user.uid).once('value'), 'permisos');
+                const val = snap.val();
+                setTeamAccess(val && typeof val.active === 'boolean' ? { uid: user.uid, active: val.active, role: String(val.role || '') } : null);
+            } catch (error) {
+                const denied = /permission/i.test(String(error?.code || '') + ' ' + String(error?.message || ''));
+                // Sin conexión se conservan los últimos permisos conocidos de este mismo usuario.
+                if (denied || teamAccess?.uid !== user.uid) setTeamAccess(null);
+            }
+        }
+        teamAccessCheckedUid = user.uid;
+        return teamAccess;
+    })().finally(() => { teamAccessRequest = null; });
+    return teamAccessRequest;
+}
+
+function buildTeamAccess(users) {
+    const access = {};
+    for (const u of users) {
+        if (!u?.uid || u.uid === DATA_OWNER_UID) continue;
+        access[u.uid] = { active: u.active !== false && u.revoked !== true, role: u.role || 'Comercial', name: u.name || '' };
+    }
+    return access;
+}
+
+// La primera vez crea las fichas con el directorio actual; nunca pisa las que ya existan.
+async function seedTeamAccess() {
+    if (_readStorage('capasuite_team_access_seeded') === '1') return;
+    try {
+        const ref = cloudDb.ref('team_access');
+        const snap = await ref.once('value');
+        if (snap.val() == null) await ref.set(buildTeamAccess(getLocalSystemUsers()));
+        _writeStorage('capasuite_team_access_seeded', '1');
+    } catch (e) {
+        console.warn('CapaSuite: faltan por publicar las reglas de Firebase de los datos compartidos.', e?.message || e);
+    }
+}
+
+// Cuenta de la que se leen los datos.
+function currentDataUid(user = cloudAuth.currentUser) {
+    if (!user) return undefined;
+    return teamAccess?.uid === user.uid && teamAccess.active ? DATA_OWNER_UID : user.uid;
+}
+
+function isReadOnlyUser() {
+    if (!teamAccess || !teamAccess.active || teamAccess.uid === DATA_OWNER_UID || teamAccess.role === 'Administrador') return false;
+    const uid = cloudAuth.currentUser?.uid || getSavedAuthSession()?.uid;
+    return teamAccess.uid === uid;
+}
+window.isReadOnlyUser = isReadOnlyUser;
+window.getSharedRole = uid => teamAccess && teamAccess.uid === uid ? teamAccess.role : null;
+
+// Admite nombre o correo y devuelve el correo con el que existe la cuenta en Firebase.
+window.resolveAuthEmail = function (input) {
+    const text = String(input || '').toLowerCase().trim();
+    const user = getLocalSystemUsers().find(u => (u.email || '').toLowerCase().trim() === text || (u.name || '').toLowerCase().trim() === text);
+    const email = (user?.email || text).toLowerCase().trim();
+    return AUTH_EMAIL_ALIASES[email] || email;
+};
+
+// Corrige correos antiguos, añade el uid de Firebase y elimina claves guardadas en el directorio.
 function _migrateLegacyUserEmails(users) {
     if (!Array.isArray(users)) return { users, changed: false };
     let changed = false;
-    const migrated = users.map(u => {
-        if (u && (u.email || '').toLowerCase().trim() === 'dianahotelguadiana@gmail.com') {
+    const migrated = users.filter(Boolean).map(u => {
+        const next = { ...u };
+        if ((next.email || '').toLowerCase().trim() === 'dianahotelguadiana@gmail.com') {
+            next.email = 'jrecepcion@hotelguadiana.es';
             changed = true;
-            return { ...u, email: 'jrecepcion@hotelguadiana.es' };
         }
-        return u;
+        const uid = TEAM_UIDS[(next.email || '').toLowerCase().trim()];
+        if (!next.uid && uid) { next.uid = uid; changed = true; }
+        if ('pass' in next) { delete next.pass; changed = true; }
+        return next;
     });
     return { users: migrated, changed };
 }
+window.normalizeSystemUsers = users => _migrateLegacyUserEmails(users).users;
 
 function getLocalSystemUsers() {
     try {
@@ -105,7 +203,7 @@ function getLocalSystemUsers() {
             if (Array.isArray(parsed) && parsed.length > 0) { const { users, changed } = _migrateLegacyUserEmails(parsed); if (changed) _writeStorage(SYSTEM_USERS_STORAGE_KEY, JSON.stringify(users)); return users; }
         }
     } catch {}
-    return DEFAULT_SYSTEM_USERS.map(u => ({ ...u }));
+    return _migrateLegacyUserEmails(DEFAULT_SYSTEM_USERS).users;
 }
 
 async function getSystemUsersAsync() {
@@ -130,6 +228,7 @@ async function getSystemUsersAsync() {
 
 async function saveSystemUsers(usersList) {
     if (!Array.isArray(usersList)) return false;
+    usersList = _migrateLegacyUserEmails(usersList).users;
     _writeStorage(SYSTEM_USERS_STORAGE_KEY, JSON.stringify(usersList));
     usersList.forEach(u => {
         if (u.email && u.name) {
@@ -138,9 +237,12 @@ async function saveSystemUsers(usersList) {
     });
     if (cloudDb && typeof cloudDb.ref === 'function') {
         try {
+            await cloudDb.ref('team_access').set(buildTeamAccess(usersList));
             await cloudDb.ref('system_users').set(usersList);
         } catch (e) {
             console.warn('CapaSuite: no se pudo guardar en nube system_users:', e);
+            alert('⚠️ El cambio solo se ha guardado en este navegador, no en la nube. Los permisos del usuario NO han cambiado.');
+            return false;
         }
     }
     return true;
@@ -148,6 +250,7 @@ async function saveSystemUsers(usersList) {
 
 const USER_DISPLAY_NAMES = {
     'jrecepcion@hotelguadiana.es': 'Diana',
+    'dianahotelguadiana@gmail.com': 'Diana',
     'ssanchez@hotelguadiana.es': 'Sergio',
     'osanchez@hotelguadiana.es': 'Oscar',
     'comunicaciones@hotelguadiana.es': 'Natalio',
@@ -267,6 +370,7 @@ function clearSavedAuthSession() {
 }
 
 let _reconnectInFlight = null;
+let _reconnectRejected = false; // la nube ha rechazado la clave guardada
 async function trySilentReconnect() {
     if (_reconnectInFlight) return _reconnectInFlight;
     if (_readStorage(AUTH_LOGGED_OUT_KEY) === '1') return null;
@@ -291,6 +395,7 @@ async function trySilentReconnect() {
             if (res && res.user) saveAuthSession(res.user);
             return res?.user || null;
         } catch (err) {
+            _reconnectRejected = /wrong-password|user-not-found|user-disabled|invalid-credential|INVALID_LOGIN_CREDENTIALS/i.test(String(err?.code || '') + ' ' + String(err?.message || ''));
             console.warn('CapaSuite: reconexión silenciosa aplazada:', err?.message || err);
             return null;
         } finally {
@@ -375,6 +480,14 @@ function checkAuth() {
                         resolve(reconnectedUser);
                         return;
                     }
+                    if (_reconnectRejected) {
+                        // Sesión sin cuenta real en la nube: mostraría datos antiguos. Hay que entrar de nuevo.
+                        clearSavedAuthSession();
+                        if (isHome) window.location.reload();
+                        else window.location.href = 'index.html';
+                        resolve(null);
+                        return;
+                    }
                     resolve(savedSession);
                     return;
                 }
@@ -386,7 +499,14 @@ function checkAuth() {
                 resolve(null);
             } else {
                 saveAuthSession(user);
-                prepareCloudAccount(user.uid);
+                const access = await ensureTeamAccess(user);
+                if (access && access.uid === user.uid && !access.active) {
+                    alert('Tu acceso a CapaSuite está revocado. Contacta con el Administrador.');
+                    await cloudAuth.signOut();
+                    resolve(null);
+                    return;
+                }
+                prepareCloudAccount(currentDataUid(user));
                 console.log("👤 CapaSuite: Usuario identificado como " + user.email);
 
                 // Actualizar nombre de usuario en la barra de navegación si existe el elemento
@@ -397,7 +517,7 @@ function checkAuth() {
                     const downloaded = await downloadFromCloud();
                     if (!downloaded) { scheduleSyncRetry(); resolve(user); return; }
                     window._initialDownloadDone = true;
-                    startCloudListener(user.uid);
+                    startCloudListener(currentDataUid(user));
                     // Refrescar página si hay funciones de renderizado
                     const globalUpdate = window.updateAll || window.renderAll || window.render || window.init || window.initView;
                     if (typeof globalUpdate === 'function') globalUpdate();
@@ -491,8 +611,10 @@ function syncStatus(message, failed = false) {
         let display = message;
         const isPending = /guardando|descargando|comprobando|pendientes/i.test(message);
         if (/sincronizado|descargados|confirmados/i.test(message) && !failed) {
-            display = '☁️ Conectado';
-            status.className = 'sync-badge sync-synced';
+            const uid = cloudAuth.currentUser?.uid;
+            const isolated = uid !== DATA_OWNER_UID && Object.values(TEAM_UIDS).includes(uid) && currentDataUid() !== DATA_OWNER_UID;
+            display = isolated ? '⚠️ Sin datos compartidos' : isReadOnlyUser() ? '☁️ Conectado · Solo lectura' : '☁️ Conectado';
+            status.className = isolated ? 'sync-badge sync-failed' : 'sync-badge sync-synced';
         } else if (isPending && !failed) {
             display = '⏳ Guardando…';
             status.className = 'sync-badge sync-pending';
@@ -664,7 +786,7 @@ async function pullChangedFields(uid, remoteMeta, opts = {}) {
             const snap = useTimeout ? await withCloudTimeout(request, 'descarga_' + field) : await request;
             return { field, val: snap.val() };
         }));
-        if (cloudAuth.currentUser?.uid !== uid) return [];
+        if (currentDataUid() !== uid) return [];
         for (const { field, val } of results) {
             const changed = applySingleCloudField(field, val);
             if (changed) changedKeys.push(changed);
@@ -834,7 +956,9 @@ async function uploadToCloud() {
     if (uploadInFlight) return uploadInFlight;
     const user = cloudAuth.currentUser;
     if (!user) throw new Error('Primero debes iniciar sesión.');
-    prepareCloudAccount(user.uid);
+    if (isReadOnlyUser()) { pendingChanges.clear(); return true; }
+    const uid = currentDataUid(user);
+    prepareCloudAccount(uid);
     if (!window._initialDownloadDone && !(await downloadFromCloud())) throw new Error('No se ha podido descargar la versión actual de la nube.');
     if (!pendingChanges.size) return true;
     if (window._syncTimer) clearTimeout(window._syncTimer);
@@ -849,7 +973,7 @@ async function uploadToCloud() {
     syncStatus('Guardando cambios…');
     uploadInFlight = (async () => {
         const lockedFields = [];
-        const fieldSyncRef = cloudDb.ref('users/' + user.uid + '/_fieldSync');
+        const fieldSyncRef = cloudDb.ref('users/' + uid + '/_fieldSync');
         try {
             const now = firebase.database.ServerValue.TIMESTAMP;
             const metaUpdates = {
@@ -858,14 +982,14 @@ async function uploadToCloud() {
                 '_fieldSync/_writer': CLIENT_SESSION_ID
             };
             const writtenHashes = {};
-            const knownVersions = getLocalFieldVersions(user.uid);
+            const knownVersions = getLocalFieldVersions(uid);
 
             for (const change of changes) {
                 const field = change.field;
                 let mode = 'merge';
                 if (!versionControlDisabled) {
                     try {
-                        const lock = await acquireFieldLock(user.uid, field, knownVersions);
+                        const lock = await acquireFieldLock(uid, field, knownVersions);
                         if (lock.mode === 'busy') {
                             const busyError = new Error('Otro dispositivo está guardando ' + field + '; se reintentará en unos segundos.');
                             busyError.code = 'FIELD_BUSY';
@@ -882,7 +1006,7 @@ async function uploadToCloud() {
                     }
                 }
 
-                const fieldRef = cloudDb.ref('users/' + user.uid + '/' + field);
+                const fieldRef = cloudDb.ref('users/' + uid + '/' + field);
                 let uploaded;
                 if (mode === 'fast') {
                     // Nadie ha cambiado este módulo desde nuestra última sincronización:
@@ -916,13 +1040,13 @@ async function uploadToCloud() {
                 }
             }
 
-            const userRef = cloudDb.ref('users/' + user.uid);
+            const userRef = cloudDb.ref('users/' + uid);
             if (typeof userRef.update === 'function') {
                 await withCloudTimeout(userRef.update(metaUpdates), 'guardado_metadata');
             }
             lockedFields.length = 0;
 
-            if (cloudAuth.currentUser?.uid !== user.uid) return false;
+            if (currentDataUid() !== uid) return false;
 
             for (const change of changes) {
                 const pending = pendingChanges.get(change.key);
@@ -934,7 +1058,7 @@ async function uploadToCloud() {
             try {
                 const metaSnap = await withCloudTimeout(fieldSyncRef.once('value'), 'comprobacion_metadata');
                 const remoteMeta = metaSnap && typeof metaSnap.val === 'function' ? metaSnap.val() : null;
-                if (remoteMeta) await pullChangedFields(user.uid, remoteMeta, { knownHashes: writtenHashes });
+                if (remoteMeta) await pullChangedFields(uid, remoteMeta, { knownHashes: writtenHashes });
             } catch (metaError) {
                 console.warn('CapaSuite: guardado correcto, pero no se pudo leer la ficha de versiones.', metaError);
             }
@@ -976,7 +1100,7 @@ async function uploadToCloud() {
 let downloadInFlight = null;
 let downloadInFlightUid = null;
 function downloadFromCloud() {
-    const uid = cloudAuth.currentUser?.uid;
+    const uid = currentDataUid();
     if (downloadInFlight && downloadInFlightUid === uid) return downloadInFlight;
     downloadInFlightUid = uid;
     const request = performCloudDownload();
@@ -989,13 +1113,17 @@ function downloadFromCloud() {
 async function performCloudDownload() {
     const user = cloudAuth.currentUser;
     if (!user) return false;
-    prepareCloudAccount(user.uid);
+    await ensureTeamAccess(user);
+    if (cloudAuth.currentUser?.uid !== user.uid) return false;
+    const uid = currentDataUid(user);
+    const readOnly = isReadOnlyUser();
+    prepareCloudAccount(uid);
     syncStatus('Comprobando versión…');
     try {
-        const localVersions = getLocalFieldVersions(user.uid);
+        const localVersions = getLocalFieldVersions(uid);
         let metaSnap = null;
         try {
-            metaSnap = await withCloudTimeout(cloudDb.ref('users/' + user.uid + '/_fieldSync').once('value'), 'comprobacion_metadata');
+            metaSnap = await withCloudTimeout(cloudDb.ref('users/' + uid + '/_fieldSync').once('value'), 'comprobacion_metadata');
         } catch (metaErr) {
             console.warn('CapaSuite: no se pudo consultar _fieldSync, intentando acceso directo.', metaErr);
         }
@@ -1005,35 +1133,35 @@ async function performCloudDownload() {
 
         if (!hasValidMeta) {
             console.log('☁️ CapaSuite: sincronización completa inicial / migración...');
-            const snapshot = await withCloudTimeout(cloudDb.ref('users/' + user.uid).once('value'), 'descarga_completa');
-            if (cloudAuth.currentUser?.uid !== user.uid) return false;
+            const snapshot = await withCloudTimeout(cloudDb.ref('users/' + uid).once('value'), 'descarga_completa');
+            if (currentDataUid() !== uid) return false;
             const cloudData = snapshot.val() || {};
             applyCloudData(cloudData);
-            seedMissingCloudSettings(cloudData);
+            if (!readOnly) seedMissingCloudSettings(cloudData);
 
             const now = Date.now();
             const initMeta = { lastSync: now };
             for (const field of Object.values(syncFields)) {
                 if (Object.hasOwn(cloudData, field)) initMeta[field] = now;
             }
-            saveLocalFieldVersions(user.uid, initMeta);
-            const metaRef = cloudDb.ref('users/' + user.uid + '/_fieldSync');
-            if (typeof metaRef.set === 'function') {
+            saveLocalFieldVersions(uid, initMeta);
+            const metaRef = cloudDb.ref('users/' + uid + '/_fieldSync');
+            if (!readOnly && typeof metaRef.set === 'function') {
                 metaRef.set(initMeta).catch(() => {});
             }
 
             window._initialDownloadDone = true;
-            startCloudListener(user.uid);
+            startCloudListener(uid);
             syncStatus('Datos descargados de la nube');
             scheduleCloudUpload();
             return true;
         }
 
-        await pullChangedFields(user.uid, remoteMeta, { includeMissingLocal: true, useTimeout: true });
-        if (cloudAuth.currentUser?.uid !== user.uid) return false;
+        await pullChangedFields(uid, remoteMeta, { includeMissingLocal: true, useTimeout: true });
+        if (currentDataUid() !== uid) return false;
 
         for (const key of EXTENDED_SYNC_KEYS) {
-            if (!isSyncedKey(key) || pendingChanges.has(key)) continue;
+            if (readOnly || !isSyncedKey(key) || pendingChanges.has(key)) continue;
             const field = syncFields[key];
             if (!remoteMeta[field] && CapaStorage.getItem(key) != null) {
                 pendingChanges.set(key, { base: null, version: 1 });
@@ -1041,7 +1169,7 @@ async function performCloudDownload() {
         }
 
         window._initialDownloadDone = true;
-        startCloudListener(user.uid);
+        startCloudListener(uid);
         syncStatus('Sincronizado con la nube');
         scheduleCloudUpload();
         return true;
@@ -1072,13 +1200,18 @@ function prepareCloudAccount(uid) {
         window._syncTimer = null;
         window._initialDownloadDone = false;
         const backupKey = 'cloud_account_backup_' + previous;
+        // Al pasar de la copia propia a los datos compartidos no se duplica nada en este navegador:
+        // la copia antigua sigue en la nube, en la cuenta del usuario.
+        const toShared = uid === DATA_OWNER_UID && previous === cloudAuth.currentUser?.uid;
+        if (!toShared) {
         const backup = JSON.stringify({ ...Object.fromEntries(Object.keys(syncFields).map(key => [key, CapaStorage.getItem(key)])), _pendingChanges: [...pendingChanges] });
         originalSetItem(backupKey, backup);
         if (CapaStorage.getItem(backupKey) !== backup) throw new Error('No se pudo conservar la copia de la cuenta anterior.');
+        }
         const restored = JSON.parse(CapaStorage.getItem('cloud_account_backup_' + uid) || '{}');
         pendingChanges.clear();
         for (const [key, change] of restored._pendingChanges || []) {
-            if (Object.hasOwn(syncFields, key)) pendingChanges.set(key, change);
+            if (Object.hasOwn(syncFields, key) && !isReadOnlyUser()) pendingChanges.set(key, change);
         }
         for (const key of Object.keys(syncFields)) {
             if (restored[key] != null) originalSetItem(key, restored[key]);
@@ -1098,7 +1231,7 @@ function startCloudListener(uid) {
     cloudListenerUid = uid;
 
     cloudListener = async snapshot => {
-        if (uploadInFlight || cloudAuth.currentUser?.uid !== uid) return;
+        if (uploadInFlight || currentDataUid() !== uid) return;
         const remoteMeta = snapshot.val();
         if (!remoteMeta) return;
 
@@ -1141,7 +1274,7 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
             if (listenerPausedByVisibility && cloudAuth.currentUser) {
                 listenerPausedByVisibility = false;
                 console.log('▶️ CapaSuite: pestaña activa. Reanudando listener Firebase...');
-                startCloudListener(cloudAuth.currentUser.uid);
+                startCloudListener(currentDataUid());
                 downloadFromCloud().catch(err => console.error('Error sincronizando al reactivar pestaña:', err));
             }
         }
@@ -1164,6 +1297,8 @@ function readLocalWithoutEcho(key) {
 
 CapaStorage.setItem = function (key, value) {
     if (applyingCloud) return originalSetItem(key, value);
+    // Solo lectura: los datos compartidos no se tocan, ni en este navegador ni en la nube.
+    if (isSyncedKey(key) && isReadOnlyUser()) return { persistent: false, session: false, readOnly: true };
     const before = isSyncedKey(key) ? readLocalWithoutEcho(key) : null;
     const result = originalSetItem(key, value);
     recordSyncChange(key, before, value);
@@ -1171,16 +1306,21 @@ CapaStorage.setItem = function (key, value) {
 };
 CapaStorage.removeItem = function (key) {
     if (applyingCloud) { originalRemoveItem(key); return; }
+    if (isSyncedKey(key) && isReadOnlyUser()) return;
     const before = isSyncedKey(key) ? readLocalWithoutEcho(key) : null;
     originalRemoveItem(key);
     recordSyncChange(key, before, null);
 };
 
 window.forceCloudUpload = async function () {
+    if (isReadOnlyUser()) {
+        alert('Tu usuario es de solo lectura: el cambio no se ha guardado. Solo un Administrador puede modificar los datos.');
+        return;
+    }
     try {
         await uploadToCloud();
         // A fresh server read of just hotelData supplies confirmation without 7MB download
-        const snapshot = await cloudDb.ref('users/' + cloudAuth.currentUser.uid + '/hotelData').once('value');
+        const snapshot = await cloudDb.ref('users/' + currentDataUid() + '/hotelData').once('value');
         const hotels = parseSyncValue(snapshot.val()) || {};
         const years = Object.keys(hotels.Guadiana || {}).filter(y => /^\d{4}$/.test(y)).sort();
         alert('Nube verificada. Años de Guadiana guardados: ' + (years.join(', ') || 'sin datos'));

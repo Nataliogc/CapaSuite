@@ -78,6 +78,8 @@
         const key = readSetting(KEY_SETTING);
         if (!key) { setStatus('sin clave configurada'); return; }
         if (busy) return;
+        // Un usuario de solo lectura no debe importar ni vaciar la bandeja.
+        if (window.isReadOnlyUser && window.isReadOnlyUser()) { setStatus('usuario de solo lectura'); return; }
         if (typeof manualPricesPending !== 'undefined' && manualPricesPending) { setStatus('en espera: hay cambios de precios sin guardar'); return; } // no pisar cambios sin guardar
         if (sessionStorage.getItem('force_reset_pending') === 'true') { setStatus('en espera: reinicio pendiente'); return; }
         if (typeof analyze !== 'function') { setStatus('ERROR: importador no disponible'); return; }

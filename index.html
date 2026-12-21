@@ -21,19 +21,19 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="js/state.js"></script>
-    <script src="js/storage.js?v=20261220-1718"></script>
-    <script src="js/version.js?v=20261220-1718"></script>
-    <script src="js/nav.js?v=20261220-1718"></script>
+    <script src="js/storage.js?v=20261221-2344"></script>
+    <script src="js/version.js?v=20261221-2344"></script>
+    <script src="js/nav.js?v=20261221-2344"></script>
 
     <!-- Firebase SDKs -->
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-    <script src="js/firebase-auth.js?v=20261220-1718"></script>
+    <script src="js/firebase-auth.js?v=20261221-2344"></script>
     <script src="js/theme-manager.js"></script>
 
     <link rel="stylesheet" href="css/tokens.css">
-    <link rel="stylesheet" href="css/nav.css?v=20261220-1718">
+    <link rel="stylesheet" href="css/nav.css?v=20261221-2344">
     <style>
         * {
             margin: 0;
@@ -783,7 +783,7 @@
 
             try {
                 // 1. Comprobar contra el Directorio de Usuarios de CapaSuite
-                const sysUsers = window.getSystemUsersAsync ? await window.getSystemUsersAsync() : (window.getSystemUsers ? window.getSystemUsers() : []);
+                const sysUsers = window.getSystemUsers ? window.getSystemUsers() : [];
                 const matchedUser = sysUsers.find(u => 
                     (u.email && u.email.toLowerCase().trim() === email.toLowerCase().trim()) ||
                     (u.name && u.name.toLowerCase().trim() === email.toLowerCase().trim())
@@ -792,20 +792,6 @@
                 if (matchedUser) {
                     if (matchedUser.revoked === true || matchedUser.active === false) {
                         throw { code: 'auth/user-disabled', message: 'Acceso revocado para esta cuenta. Contacta con el Administrador.' };
-                    }
-                    // Si coincide la clave configurada en el directorio (estilo Nexus)
-                    if (matchedUser.pass && String(matchedUser.pass) === String(pass)) {
-                        const sessionUser = {
-                            uid: matchedUser.email.replace(/[^a-zA-Z0-9]/g, '_'),
-                            email: matchedUser.email,
-                            displayName: matchedUser.name,
-                            role: matchedUser.role || 'Colaborador'
-                        };
-                        if (window.saveAuthSession) {
-                            window.saveAuthSession(sessionUser, { email: matchedUser.email, pass });
-                        }
-                        updateUIAuthState(sessionUser);
-                        return;
                     }
                 }
 
@@ -821,7 +807,9 @@
                     }
                 }
 
-                const cred = await auth.signInWithEmailAndPassword(email, pass);
+                // La clave válida es siempre la de la cuenta de Firebase: sin ella no hay datos de la nube.
+                const authEmail = window.resolveAuthEmail ? window.resolveAuthEmail(email) : email;
+                const cred = await auth.signInWithEmailAndPassword(authEmail, pass);
                 // Si está revocado en el directorio tras iniciar sesión con Firebase, denegar
                 if (matchedUser && (matchedUser.revoked === true || matchedUser.active === false)) {
                     if (auth.signOut) await auth.signOut();
@@ -829,12 +817,14 @@
                 }
 
                 if (window.saveAuthSession) {
-                    window.saveAuthSession(cred?.user || { email }, { email, pass });
+                    window.saveAuthSession(cred?.user || { email: authEmail }, { email: authEmail, pass });
                 }
             } catch (error) {
                 console.error("Error en autenticación:", error);
                 let msg = "Error: Acceso denegado. Verifica tus credenciales.";
-                if (error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
+                if (/invalid-credential|INVALID_LOGIN_CREDENTIALS/i.test(`${error.code || ''} ${error.message || ''}`)) {
+                    msg = "Correo o contraseña incorrectos. Si no la recuerdas, pide al Administrador que te envíe un enlace para cambiarla.";
+                } else if (error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
                     msg = "Contraseña incorrecta. Por favor, compruébala.";
                 } else if (error.code === 'auth/user-not-found') {
                     msg = "No existe ninguna cuenta registrada con este correo.";

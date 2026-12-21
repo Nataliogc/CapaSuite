@@ -14,19 +14,19 @@
 
     <!-- Tokens y Navegación -->
     <link rel="stylesheet" href="css/tokens.css">
-    <link rel="stylesheet" href="css/nav.css?v=20261220-1718">
+    <link rel="stylesheet" href="css/nav.css?v=20261221-2344">
 
     <script src="js/state.js"></script>
-    <script src="js/storage.js?v=20261220-1718"></script>
-    <script src="js/version.js?v=20261220-1718"></script>
+    <script src="js/storage.js?v=20261221-2344"></script>
+    <script src="js/version.js?v=20261221-2344"></script>
 
     <!-- Firebase SDKs -->
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-    <script src="js/firebase-auth.js?v=20261220-1718"></script>
+    <script src="js/firebase-auth.js?v=20261221-2344"></script>
     <script src="js/theme-manager.js"></script>
-    <script src="js/nav.js?v=20261220-1718"></script>
+    <script src="js/nav.js?v=20261221-2344"></script>
 
     <style>
         :root {
@@ -814,10 +814,6 @@
                         <span class="dot-red"></span>
                         <span id="count-revoked">0 Revocados</span>
                     </div>
-                    <div class="stat-pill" style="background: rgba(251, 191, 36, 0.16); border: 1px solid rgba(251, 191, 36, 0.35); color: #fde68a;">
-                        <span>🔑</span>
-                        <span>Clave por defecto: <strong style="color:#fff; font-family:monospace;">1234</strong></span>
-                    </div>
                 </div>
             </div>
             <div>
@@ -894,34 +890,9 @@
                         <option value="Recepción">Recepción</option>
                     </select>
                 </div>
-                <div class="form-group" style="margin-bottom: 20px;">
-                    <label for="new-user-pass">Clave de Acceso Inicial</label>
-                    <input type="text" id="new-user-pass" value="1234" required>
-                </div>
                 <div class="modal-actions">
                     <button type="button" class="btn-cancel" onclick="closeModal('modal-add-user')">Cancelar</button>
                     <button type="submit" class="btn-submit">Crear Usuario</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- MODAL RESETEAR CLAVE -->
-    <div id="modal-reset-pass" class="modal-overlay">
-        <div class="modal-card">
-            <div>
-                <h3 class="modal-title">Resetear Clave de Acceso</h3>
-                <p class="modal-sub" id="reset-modal-sub">Establece una nueva clave para el usuario.</p>
-            </div>
-            <form onsubmit="event.preventDefault(); submitResetPass();">
-                <input type="hidden" id="reset-user-email">
-                <div class="form-group" style="margin-bottom: 20px;">
-                    <label for="reset-new-pass">Nueva Clave de Acceso</label>
-                    <input type="text" id="reset-new-pass" placeholder="Introduce la nueva clave..." required autocomplete="off">
-                </div>
-                <div class="modal-actions">
-                    <button type="button" class="btn-cancel" onclick="closeModal('modal-reset-pass')">Cancelar</button>
-                    <button type="submit" class="btn-submit" style="background:#f59e0b;">Guardar Clave</button>
                 </div>
             </form>
         </div>
@@ -986,17 +957,20 @@
             document.getElementById('new-user-name').value = '';
             document.getElementById('new-user-email').value = '';
             document.getElementById('new-user-role').value = 'Comercial';
-            document.getElementById('new-user-pass').value = '1234';
             document.getElementById('modal-add-user').style.display = 'flex';
             setTimeout(() => document.getElementById('new-user-name').focus(), 100);
         }
 
-        function openResetModal(email, name) {
-            document.getElementById('reset-user-email').value = email;
-            document.getElementById('reset-modal-sub').innerText = `Establece una nueva clave para ${name} (${email}):`;
-            document.getElementById('reset-new-pass').value = '';
-            document.getElementById('modal-reset-pass').style.display = 'flex';
-            setTimeout(() => document.getElementById('reset-new-pass').focus(), 100);
+        // Envía el correo de Firebase para que cada persona elija su propia clave.
+        async function openResetModal(email, name) {
+            const authEmail = window.resolveAuthEmail(email);
+            if (!confirm(`¿Enviar a ${name} un correo para cambiar su clave?\nLlegará a: ${authEmail}`)) return;
+            try {
+                await window.auth.sendPasswordResetEmail(authEmail);
+                showToast(`Correo enviado a ${authEmail}.`);
+            } catch (e) {
+                alert('No se ha podido enviar el correo: ' + (e?.message || e));
+            }
         }
 
         async function initDirectory() {
@@ -1020,7 +994,7 @@
                 window.db.ref('system_users').on('value', snap => {
                     const val = snap.val();
                     if (val) {
-                        usersData = Array.isArray(val) ? val : Object.values(val);
+                        usersData = window.normalizeSystemUsers(Array.isArray(val) ? val : Object.values(val));
                         localStorage.setItem('capasuite_system_users_v1', JSON.stringify(usersData));
                         renderUsers();
                     }
@@ -1105,7 +1079,6 @@
                             </div>
                             <div class="user-email" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                                 <span>${escapeHtml(u.email || '')}</span>
-                                ${(u.pass || '1234') === '1234' ? `<span style="font-size:0.68rem; font-weight:700; padding:2px 8px; border-radius:999px; background:#fffbeb; color:#b45309; border:1px solid #fde68a;">🔑 Clave por defecto: <span style="font-family:monospace;">1234</span></span>` : ''}
                             </div>
                         </div>
                     </div>
@@ -1138,9 +1111,8 @@
             const name = document.getElementById('new-user-name').value.trim();
             const email = document.getElementById('new-user-email').value.trim().toLowerCase();
             const role = document.getElementById('new-user-role').value;
-            const pass = document.getElementById('new-user-pass').value.trim();
 
-            if (!name || !email || !pass) {
+            if (!name || !email) {
                 alert("Por favor, completa todos los campos.");
                 return;
             }
@@ -1155,7 +1127,6 @@
                 name,
                 email,
                 role,
-                pass,
                 active: true,
                 revoked: false
             };
@@ -1166,28 +1137,7 @@
             }
             renderUsers();
             closeModal('modal-add-user');
-            showToast(`Usuario "${name}" creado correctamente en el sistema.`);
-        }
-
-        async function submitResetPass() {
-            const email = document.getElementById('reset-user-email').value;
-            const newPass = document.getElementById('reset-new-pass').value.trim();
-
-            if (!newPass) {
-                alert("La clave no puede estar vacía.");
-                return;
-            }
-
-            const user = usersData.find(u => u.email === email);
-            if (!user) return;
-
-            user.pass = newPass;
-            if (window.saveSystemUsers) {
-                await window.saveSystemUsers(usersData);
-            }
-            closeModal('modal-reset-pass');
-            renderUsers();
-            showToast(`Clave de "${user.name}" actualizada con éxito a "${newPass}".`);
+            alert(`"${name}" está en el directorio, pero todavía no puede entrar: falta crear su cuenta en Firebase y enlazarla.`);
         }
 
         function openEditModal(email) {
