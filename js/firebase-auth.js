@@ -94,7 +94,23 @@ const TEAM_UIDS = {
 // Correo con el que la cuenta está dada de alta en Firebase, si es distinto del directorio.
 const AUTH_EMAIL_ALIASES = { 'jrecepcion@hotelguadiana.es': 'dianahotelguadiana@gmail.com' };
 const TEAM_ACCESS_KEY = 'capasuite_team_access_v1';
-let teamAccess = null; // { uid, active, role } del usuario conectado
+// Permisos por rol (v2.7.158). Se editan en Usuarios y se guardan en team_access/_roles; cada ficha
+// lleva copiados los suyos (edit, modules), así el usuario solo lee la suya. Administrador lo puede todo.
+const APP_MODULES = [
+    ['AnalisisProduccion', 'Producción'], ['HistoricoAlojamiento', 'Histórico Alojamiento'],
+    ['AnalisisSegmentos', 'Segmentos'], ['AnalisisCompetencia', 'Competencia'],
+    ['AnalisisCalendario', 'Calendario'], ['CalculadoraPresupuesto', 'Presupuesto'],
+    ['Analisis360', 'Análisis 360'], ['AnalisisIA', 'Análisis IA'], ['AnalisisPersonal', 'Personal'],
+    ['SeguimientoRevenue', 'Seguimiento Revenue'], ['CargarDatos', 'Cargar Datos']
+];
+const ALL_MODULES = APP_MODULES.map(m => m[0]);
+const DEFAULT_ROLE_PERMISSIONS = {
+    'Dirección': { edit: false, modules: ALL_MODULES.join(',') },
+    'Comercial': { edit: false, modules: ALL_MODULES.filter(m => m !== 'AnalisisPersonal' && m !== 'CargarDatos').join(',') },
+    'Recepción': { edit: false, modules: 'AnalisisProduccion,AnalisisCalendario' }
+};
+let rolePermissions = null;
+let teamAccess = null; // { uid, active, role, name, edit, modules } del usuario conectado
 let teamAccessCheckedUid = null;
 let teamAccessRequest = null;
 try { teamAccess = JSON.parse(localStorage.getItem(TEAM_ACCESS_KEY) || 'null'); } catch {}
@@ -119,7 +135,10 @@ function ensureTeamAccess(user) {
             try {
                 const snap = await withCloudTimeout(cloudDb.ref('team_access/' + user.uid).once('value'), 'permisos');
                 const val = snap.val();
-                setTeamAccess(val && typeof val.active === 'boolean' ? { uid: user.uid, active: val.active, role: String(val.role || '') } : null);
+                setTeamAccess(val && typeof val.active === 'boolean' ? {
+                    uid: user.uid, active: val.active, role: String(val.role || ''), name: String(val.name || ''),
+                    edit: val.edit === true, modules: typeof val.modules === 'string' ? val.modules : null
+                } : null);
             } catch (error) {
                 const denied = /permission/i.test(String(error?.code || '') + ' ' + String(error?.message || ''));
                 // Sin conexión se conservan los últimos permisos conocidos de este mismo usuario.
@@ -127,32 +146,105 @@ function ensureTeamAccess(user) {
             }
         }
         teamAccessCheckedUid = user.uid;
+        applyModuleAccess();
         return teamAccess;
     })().finally(() => { teamAccessRequest = null; });
     return teamAccessRequest;
 }
 
-function buildTeamAccess(users) {
-    const access = {};
+function permissionsFor(role, roles) {
+    if (role === 'Administrador') return { edit: true, modules: ALL_MODULES.join(',') };
+    const r = roles?.[role] || DEFAULT_ROLE_PERMISSIONS[role] || { edit: false, modules: '' };
+    return { edit: r.edit === true, modules: String(r.modules ?? '') };
+}
+
+function buildTeamAccess(users, roles) {
+    const access = { _roles: roles };
     for (const u of users) {
         if (!u?.uid || u.uid === DATA_OWNER_UID) continue;
-        access[u.uid] = { active: u.active !== false && u.revoked !== true, role: u.role || 'Comercial', name: u.name || '' };
+        const role = u.role || 'Comercial';
+        access[u.uid] = { active: u.active !== false && u.revoked !== true, role, name: u.name || '', ...permissionsFor(role, roles) };
     }
     return access;
 }
 
-// La primera vez crea las fichas con el directorio actual; nunca pisa las que ya existan.
+async function loadRolePermissions() {
+    if (rolePermissions) return rolePermissions;
+    const saved = (await cloudDb.ref('team_access/_roles').once('value')).val();
+    rolePermissions = { ...DEFAULT_ROLE_PERMISSIONS, ...(saved || {}) };
+    return rolePermissions;
+}
+
+// Guarda los permisos y los copia en la ficha de cada usuario, en una sola escritura.
+async function saveRolePermissions(roles, users) {
+    await cloudDb.ref('team_access').set(buildTeamAccess(_migrateLegacyUserEmails(users).users, roles));
+    rolePermissions = roles;
+}
+window.APP_MODULES = APP_MODULES;
+window.loadRolePermissions = loadRolePermissions;
+window.saveRolePermissions = saveRolePermissions;
+
+// La primera vez crea las fichas o les añade los permisos de su rol; no reactiva ni cambia a nadie.
 async function seedTeamAccess() {
-    if (_readStorage('capasuite_team_access_seeded') === '1') return;
+    if (_readStorage('capasuite_team_access_seeded') === '2') return;
     try {
         const ref = cloudDb.ref('team_access');
-        const snap = await ref.once('value');
-        if (snap.val() == null) await ref.set(buildTeamAccess(getLocalSystemUsers()));
-        _writeStorage('capasuite_team_access_seeded', '1');
+        const current = (await ref.once('value')).val();
+        if (current == null) await ref.set(buildTeamAccess(getLocalSystemUsers(), DEFAULT_ROLE_PERMISSIONS));
+        else if (!current._roles) {
+            const next = { _roles: DEFAULT_ROLE_PERMISSIONS };
+            for (const [uid, a] of Object.entries(current)) next[uid] = { ...a, ...permissionsFor(a.role, DEFAULT_ROLE_PERMISSIONS) };
+            await ref.set(next);
+        }
+        _writeStorage('capasuite_team_access_seeded', '2');
     } catch (e) {
-        console.warn('CapaSuite: faltan por publicar las reglas de Firebase de los datos compartidos.', e?.message || e);
+        console.warn('CapaSuite: no se pudieron preparar los permisos del equipo.', e?.message || e);
     }
 }
+
+function moduleOf(href) {
+    const name = String(href || '').split(/[?#]/)[0].split('/').pop().replace(/\.html$/, '');
+    return ALL_MODULES.includes(name) ? name : null;
+}
+
+function canSeeModule(href) {
+    const name = moduleOf(href);
+    if (!name || !teamAccess || !teamAccess.active || teamAccess.role === 'Administrador' || typeof teamAccess.modules !== 'string') return true;
+    if (teamAccess.uid !== (cloudAuth.currentUser?.uid || getSavedAuthSession()?.uid)) return true;
+    return teamAccess.modules.split(',').includes(name);
+}
+window.canSeeModule = canSeeModule;
+
+// Oculta enlaces, tarjetas y pestañas de los módulos que el rol no tiene.
+function applyModuleAccess() {
+    if (typeof document === 'undefined' || !document.querySelectorAll) return;
+    const toggle = (el, ok) => {
+        if (!ok && !el._moduleHidden) { el._moduleHidden = true; el._moduleDisplay = el.style.display; el.style.display = 'none'; }
+        else if (ok && el._moduleHidden) { el._moduleHidden = false; el.style.display = el._moduleDisplay; }
+    };
+    document.querySelectorAll('a[href]').forEach(a => { if (moduleOf(a.getAttribute('href'))) toggle(a, canSeeModule(a.getAttribute('href'))); });
+    document.querySelectorAll('.module-options input').forEach(i => toggle(i.parentNode, canSeeModule(i.value)));
+}
+window.applyModuleAccess = applyModuleAccess;
+
+// Crea la cuenta de Firebase sin cerrar la sesión del Administrador y envía el correo para elegir clave.
+window.createTeamAccount = async function (email) {
+    const app = firebase.initializeApp(_firebaseConfig, 'alta_' + Date.now());
+    let uid;
+    try {
+        const secondary = app.auth();
+        await secondary.setPersistence(firebase.auth.Auth.Persistence.NONE);
+        // Clave aleatoria que nadie conoce: la persona elige la suya desde el correo.
+        const random = Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2, '0')).join('');
+        uid = (await secondary.createUserWithEmailAndPassword(email, random)).user.uid;
+        await secondary.signOut();
+    } finally {
+        app.delete().catch(() => {});
+    }
+    let mailed = true;
+    try { await cloudAuth.sendPasswordResetEmail(email); } catch (e) { mailed = false; console.warn('CapaSuite: correo de alta no enviado:', e); }
+    return { uid, mailed };
+};
 
 // Cuenta de la que se leen los datos.
 function currentDataUid(user = cloudAuth.currentUser) {
@@ -161,7 +253,7 @@ function currentDataUid(user = cloudAuth.currentUser) {
 }
 
 function isReadOnlyUser() {
-    if (!teamAccess || !teamAccess.active || teamAccess.uid === DATA_OWNER_UID || teamAccess.role === 'Administrador') return false;
+    if (!teamAccess || !teamAccess.active || teamAccess.uid === DATA_OWNER_UID || teamAccess.role === 'Administrador' || teamAccess.edit === true) return false;
     const uid = cloudAuth.currentUser?.uid || getSavedAuthSession()?.uid;
     return teamAccess.uid === uid;
 }
@@ -237,7 +329,7 @@ async function saveSystemUsers(usersList) {
     });
     if (cloudDb && typeof cloudDb.ref === 'function') {
         try {
-            await cloudDb.ref('team_access').set(buildTeamAccess(usersList));
+            await saveRolePermissions(await loadRolePermissions(), usersList);
             await cloudDb.ref('system_users').set(usersList);
         } catch (e) {
             console.warn('CapaSuite: no se pudo guardar en nube system_users:', e);
@@ -268,6 +360,7 @@ function getUserDisplayName(user) {
         const found = sysUsers.find(u => u.email && u.email.toLowerCase().trim() === email);
         if (found && found.name) return found.name;
     } catch {}
+    if (typeof user === 'object' && user.uid && teamAccess?.uid === user.uid && teamAccess.name) return teamAccess.name;
     if (typeof user === 'object' && user.displayName) {
         return user.displayName;
     }
@@ -506,6 +599,11 @@ function checkAuth() {
                     resolve(null);
                     return;
                 }
+                if (!canSeeModule(currentPath)) {
+                    window.location.replace('index.html');
+                    resolve(null);
+                    return;
+                }
                 prepareCloudAccount(currentDataUid(user));
                 console.log("👤 CapaSuite: Usuario identificado como " + user.email);
 
@@ -526,6 +624,12 @@ function checkAuth() {
             }
         });
     });
+}
+
+// Con los últimos permisos conocidos se oculta lo no permitido antes de consultar la nube.
+if (!_isLocalBypass) {
+    if (!canSeeModule(window.location.pathname)) window.location.replace('index.html');
+    window.addEventListener('DOMContentLoaded', applyModuleAccess);
 }
 
 // Ejecutar protección al cargar

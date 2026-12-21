@@ -14,19 +14,19 @@
 
     <!-- Tokens y Navegación -->
     <link rel="stylesheet" href="css/tokens.css">
-    <link rel="stylesheet" href="css/nav.css?v=20261221-2351">
+    <link rel="stylesheet" href="css/nav.css?v=20261222-0002">
 
     <script src="js/state.js"></script>
-    <script src="js/storage.js?v=20261221-2351"></script>
-    <script src="js/version.js?v=20261221-2351"></script>
+    <script src="js/storage.js?v=20261222-0002"></script>
+    <script src="js/version.js?v=20261222-0002"></script>
 
     <!-- Firebase SDKs -->
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-    <script src="js/firebase-auth.js?v=20261221-2351"></script>
+    <script src="js/firebase-auth.js?v=20261222-0002"></script>
     <script src="js/theme-manager.js"></script>
-    <script src="js/nav.js?v=20261221-2351"></script>
+    <script src="js/nav.js?v=20261222-0002"></script>
 
     <style>
         :root {
@@ -741,6 +741,18 @@
             background: #059669;
         }
 
+        /* PERMISOS POR ROL */
+        .roles-box { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 28px; padding: 32px; margin: 28px 0; }
+        .roles-scroll { overflow-x: auto; }
+        .roles-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-top: 18px; }
+        .roles-table th, .roles-table td { padding: 11px 12px; border-bottom: 1px solid var(--border); text-align: center; }
+        .roles-table th:first-child, .roles-table td:first-child { text-align: left; font-weight: 600; }
+        .roles-table thead th { font-size: 0.78rem; font-weight: 800; color: var(--text-muted); }
+        .roles-table .roles-edit td { font-weight: 800; background: rgba(245, 158, 11, 0.08); }
+        .roles-table input { width: 18px; height: 18px; accent-color: #10b981; cursor: pointer; }
+        .roles-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 18px; }
+        .roles-foot p { font-size: 0.8rem; color: var(--text-muted); max-width: 640px; margin: 0; }
+
         /* TOAST */
         .toast-msg {
             position: fixed;
@@ -844,6 +856,19 @@
         <div class="users-card" id="users-list-container">
             <div style="padding: 40px; text-align: center; color: var(--text-muted); font-size: 0.9rem;">
                 Cargando directorio de usuarios...
+            </div>
+        </div>
+
+        <!-- PERMISOS POR ROL -->
+        <div class="roles-box">
+            <h3 class="comm-title">Permisos por rol</h3>
+            <div class="comm-sub">Qué ve y qué puede hacer cada rol</div>
+            <div class="roles-scroll" id="roles-table-container">
+                <p style="padding: 18px 0; color: var(--text-muted); font-size: 0.88rem;">Cargando permisos...</p>
+            </div>
+            <div class="roles-foot">
+                <p>Administrador siempre tiene acceso a todo. Los cambios se aplican la próxima vez que cada persona abra una página.</p>
+                <button type="button" class="btn-submit" id="roles-save" onclick="saveRoles()" disabled>Guardar permisos</button>
             </div>
         </div>
 
@@ -972,6 +997,77 @@
             }
         }
 
+        const ROLE_COLUMNS = ['Dirección', 'Comercial', 'Recepción'];
+
+        async function renderRoles() {
+            const box = document.getElementById('roles-table-container');
+            let roles;
+            try {
+                roles = await window.loadRolePermissions();
+            } catch (e) {
+                box.innerHTML = '<p style="padding:18px 0; color:var(--text-muted); font-size:0.88rem;">Solo la cuenta principal (Natalio), con sesión iniciada, puede ver y cambiar los permisos.</p>';
+                return;
+            }
+            const cell = (role, key, on) => `<td><input type="checkbox" data-role="${role}" data-key="${key}" aria-label="${role}: ${key}" ${on ? 'checked' : ''}></td>`;
+            const row = ([key, label]) => `<tr><td>${label}</td>${ROLE_COLUMNS.map(r => cell(r, key, String(roles[r].modules || '').split(',').includes(key))).join('')}</tr>`;
+            box.innerHTML = `<table class="roles-table">
+                <thead><tr><th>Módulo</th>${ROLE_COLUMNS.map(r => `<th>${r}</th>`).join('')}</tr></thead>
+                <tbody>${window.APP_MODULES.map(row).join('')}
+                <tr class="roles-edit"><td>✏️ Puede modificar datos</td>${ROLE_COLUMNS.map(r => cell(r, 'edit', roles[r].edit === true)).join('')}</tr></tbody>
+            </table>`;
+            document.getElementById('roles-save').disabled = false;
+        }
+
+        async function saveRoles() {
+            const checked = (role, key) => document.querySelector(`#roles-table-container input[data-role="${role}"][data-key="${key}"]`).checked;
+            const roles = {};
+            for (const role of ROLE_COLUMNS) {
+                roles[role] = { edit: checked(role, 'edit'), modules: window.APP_MODULES.map(m => m[0]).filter(m => checked(role, m)).join(',') };
+            }
+            const btn = document.getElementById('roles-save');
+            btn.disabled = true;
+            try {
+                await window.saveRolePermissions(roles, usersData);
+                showToast('Permisos guardados.');
+            } catch (e) {
+                alert('No se han podido guardar los permisos: ' + (e?.message || e));
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        // Crea la cuenta de Firebase. Si el correo ya tiene una, pide su UID para enlazarla.
+        async function obtainAccount(email) {
+            try {
+                const { uid, mailed } = await window.createTeamAccount(email);
+                return { uid, text: mailed ? `Se ha enviado un correo a ${email} para que elija su clave.` : 'La cuenta está creada, pero el correo no ha salido. Pulsa «Resetear Clave» para reenviarlo.' };
+            } catch (e) {
+                if (e?.code !== 'auth/email-already-in-use') {
+                    alert('No se ha podido crear la cuenta: ' + (e?.message || e));
+                    return null;
+                }
+                const uid = (prompt(`${email} ya tiene cuenta en Firebase.\nPega su «UID del usuario» (Firebase → Authentication → Usuarios) para enlazarla:`) || '').trim();
+                if (!uid) return null;
+                if (!/^[A-Za-z0-9]{20,40}$/.test(uid) || usersData.some(u => u.uid === uid)) {
+                    alert('Ese UID no es válido o ya pertenece a otro usuario.');
+                    return null;
+                }
+                return { uid, text: 'Cuenta enlazada. Si no recuerda su clave, usa «Resetear Clave».' };
+            }
+        }
+
+        async function createAccountFor(email) {
+            const user = usersData.find(u => u.email === email);
+            if (!user || !confirm(`¿Crear la cuenta de "${user.name}" y enviar a ${email} un correo para que elija su clave?`)) return;
+            const account = await obtainAccount(email);
+            if (!account) return;
+            const target = usersData.find(u => u.email === email);
+            target.uid = account.uid;
+            const saved = await window.saveSystemUsers(usersData);
+            renderUsers();
+            if (saved) alert(`"${target.name}" ya tiene acceso como ${target.role}. ${account.text}`);
+        }
+
         async function initDirectory() {
             // Cargar usuarios
             if (window.getSystemUsersAsync) {
@@ -980,6 +1076,8 @@
                 usersData = window.getSystemUsers();
             }
             renderUsers();
+
+            renderRoles();
 
             // Cargar comerciales
             try {
@@ -1078,6 +1176,7 @@
                             </div>
                             <div class="user-email" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                                 <span>${escapeHtml(u.email || '')}</span>
+                                ${u.uid ? '' : '<span style="font-size:0.7rem; font-weight:700; padding:2px 8px; border-radius:999px; background:#fffbeb; color:#b45309; border:1px solid #fde68a;">Sin cuenta: no puede entrar</span>'}
                             </div>
                         </div>
                     </div>
@@ -1086,10 +1185,10 @@
                             <span>✏️</span>
                             <span>Editar</span>
                         </button>
-                        <button type="button" class="btn-action btn-key" onclick="openResetModal('${escapeHtml(u.email)}', '${escapeHtml(u.name)}')" title="Resetear clave de ${escapeHtml(u.name)}">
+                        ${u.uid ? `<button type="button" class="btn-action btn-key" onclick="openResetModal('${escapeHtml(u.email)}', '${escapeHtml(u.name)}')" title="Resetear clave de ${escapeHtml(u.name)}">
                             <span style="color:#f59e0b;">🔑</span>
                             <span>Resetear Clave</span>
-                        </button>
+                        </button>` : `<button type="button" class="btn-action btn-key" onclick="createAccountFor('${escapeHtml(u.email)}')"><span>✉️</span><span>Crear cuenta</span></button>`}
                         <button type="button" class="btn-action ${isRevoked ? 'btn-reactivate' : 'btn-revoke'}" 
                                 onclick="toggleRevokeUser('${escapeHtml(u.email)}')" 
                                 ${isNatalio ? 'disabled title="La cuenta del Administrador principal no puede ser revocada"' : ''}>
@@ -1122,7 +1221,11 @@
                 return;
             }
 
+            const account = await obtainAccount(email);
+            if (!account) return;
+
             const newUser = {
+                uid: account.uid,
                 name,
                 email,
                 role,
@@ -1131,12 +1234,10 @@
             };
 
             usersData.push(newUser);
-            if (window.saveSystemUsers) {
-                await window.saveSystemUsers(usersData);
-            }
+            const saved = await window.saveSystemUsers(usersData);
             renderUsers();
             closeModal('modal-add-user');
-            alert(`"${name}" está en el directorio, pero todavía no puede entrar: falta crear su cuenta en Firebase y enlazarla.`);
+            if (saved) alert(`"${name}" ya tiene acceso como ${role}. ${account.text}`);
         }
 
         function openEditModal(email) {
@@ -1146,6 +1247,10 @@
             document.getElementById('edit-user-name').value = user.name || '';
             document.getElementById('edit-user-email').value = user.email || '';
             document.getElementById('edit-user-role').value = user.role || 'Comercial';
+            // El correo de una cuenta ya creada es su usuario de acceso: cambiarlo aquí no lo cambiaría en Firebase.
+            const emailInput = document.getElementById('edit-user-email');
+            emailInput.readOnly = !!user.uid;
+            emailInput.title = user.uid ? 'El correo de una cuenta ya creada no se puede cambiar' : '';
             document.getElementById('edit-modal-sub').innerText = `Modifica los datos de ${user.name || user.email}:`;
             document.getElementById('modal-edit-user').style.display = 'flex';
             setTimeout(() => document.getElementById('edit-user-name').focus(), 100);

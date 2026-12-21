@@ -269,6 +269,7 @@
             }
         });
         refresh();
+        window.applyModuleAccess?.();
         window.auth?.onAuthStateChanged?.(refresh);
     }
 

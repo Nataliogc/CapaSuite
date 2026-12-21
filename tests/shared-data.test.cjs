@@ -14,6 +14,7 @@ function setup({ uid = OSCAR, access, local, previous = uid, rules = true } = {}
         }
     };
     if (access) tree.team_access = { [OSCAR]: access };
+    let replaced = null;
     const writes = [], alerts = [], ls = {}, storage = {};
     if (local) { storage[KEY] = local; storage.cloud_account_uid = previous; }
     const get = p => p.reduce((n, k) => n == null ? null : n[k] ?? null, tree);
@@ -42,14 +43,14 @@ function setup({ uid = OSCAR, access, local, previous = uid, rules = true } = {}
     const context = vm.createContext({
         console: { log() {}, warn() {}, error() {} },
         firebase: { apps: [1], database, auth: () => auth }, localStorage: lsApi,
-        window: { location: { hostname: 'example.com', pathname: '/x.html' }, addEventListener() {}, dispatchEvent() {} },
+        window: { location: { hostname: 'example.com', pathname: '/x.html', replace: u => { replaced = u; } }, addEventListener() {}, dispatchEvent() {} },
         document: { getElementById: () => null }, CustomEvent: function () {},
         CapaStorage: { getItem: k => storage[k] ?? null, setItem: (k, v) => { storage[k] = v; }, removeItem: k => { delete storage[k]; } },
         setTimeout: () => 1, clearTimeout() {}, alert: m => alerts.push(m), btoa, atob, escape, unescape
     });
     vm.runInContext(fs.readFileSync('js/firebase-auth.js', 'utf8'), context);
-    return { run: c => vm.runInContext(c, context), storage, tree, writes, alerts, ls, context, signedOut: () => signedOut,
-        login: async () => { context.window.location.pathname = '/x.html'; const r = context.checkAuth(); await onAuth(auth.currentUser); return r; } };
+    return { run: c => vm.runInContext(c, context), storage, tree, writes, alerts, ls, context, signedOut: () => signedOut, replaced: () => replaced,
+        login: async (path = '/x.html') => { context.window.location.pathname = path; const r = context.checkAuth(); await onAuth(auth.currentUser); return r; } };
 }
 const dia = s => JSON.parse(s.storage[KEY]).dia;
 
@@ -101,4 +102,30 @@ test('el acceso admite nombre o correo del directorio', () => {
     const s = setup();
     assert.equal(s.run("window.resolveAuthEmail('Oscar')"), 'osanchez@hotelguadiana.es');
     assert.equal(s.run("window.resolveAuthEmail('jrecepcion@hotelguadiana.es')"), 'dianahotelguadiana@gmail.com');
+});
+test('el rol solo abre sus módulos; el resto vuelve al inicio sin descargar datos', async () => {
+    const access = { active: true, role: 'Recepción', edit: false, modules: 'AnalisisProduccion,AnalisisCalendario' };
+    const s = setup({ access });
+    await s.login('/CapaSuite/AnalisisPersonal.html');
+    assert.equal(s.replaced(), 'index.html'); assert.equal(s.storage[KEY], undefined);
+    const t = setup({ access });
+    await t.login('/CapaSuite/AnalisisProduccion.html');
+    assert.equal(t.replaced(), null); assert.equal(dia(t), '20-12');
+    assert.equal(t.run("canSeeModule('CargarDatos.html')"), false);
+    assert.equal(t.run("canSeeModule('index.html')"), true);
+});
+test('un rol con permiso de modificar no es de solo lectura; sin módulos no ve ninguno', async () => {
+    const s = setup({ access: { active: true, role: 'Dirección', edit: true, modules: '' } });
+    await s.login();
+    assert.equal(s.run('isReadOnlyUser()'), false); assert.equal(s.run("canSeeModule('Analisis360.html')"), false);
+});
+test('las fichas existentes reciben los permisos de su rol y guardar usuarios los conserva', async () => {
+    const s = setup({ uid: OWNER, access: { active: false, role: 'Comercial' } });
+    await s.login(); await new Promise(r => setImmediate(r));
+    assert.equal(s.tree.team_access[OSCAR].active, false);
+    assert.doesNotMatch(s.tree.team_access[OSCAR].modules, /AnalisisPersonal|CargarDatos/);
+    await s.run("saveRolePermissions({ ...DEFAULT_ROLE_PERMISSIONS, 'Dirección': { edit: true, modules: 'Analisis360' } }, getLocalSystemUsers())");
+    await s.run('saveSystemUsers(getLocalSystemUsers())');
+    const f = s.tree.team_access[OSCAR];
+    assert.equal(f.edit, true); assert.equal(f.modules, 'Analisis360'); assert.equal(f.active, true);
 });
