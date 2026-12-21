@@ -858,6 +858,26 @@ function syncHash(str) {
     return str.length.toString(36) + '.' + (h1 >>> 0).toString(36) + '.' + (h2 >>> 0).toString(36);
 }
 
+// ── Compresión (v2.7.161): en la nube cada módulo se guarda comprimido; en el navegador, igual que siempre ──
+const CLOUD_GZIP_PREFIX = 'gz1:';
+function encodeCloud(text) {
+    const lib = window.fflate;
+    if (typeof text !== 'string' || text.length < 1000 || !lib || typeof btoa !== 'function') return text;
+    const bytes = lib.deflateSync(lib.strToU8(text), { level: 9 });
+    let binary = '';
+    for (let i = 0; i < bytes.length; i += 32768) binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
+    const packed = CLOUD_GZIP_PREFIX + btoa(binary);
+    return packed.length < text.length ? packed : text;
+}
+function decodeCloud(raw) {
+    if (typeof raw !== 'string' || !raw.startsWith(CLOUD_GZIP_PREFIX)) return raw;
+    if (!window.fflate) throw new Error('Falta js/fflate.js: no se pueden abrir los datos comprimidos. Recarga la página.');
+    const binary = atob(raw.slice(CLOUD_GZIP_PREFIX.length));
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return window.fflate.strFromU8(window.fflate.inflateSync(bytes));
+}
+
 function validRemoteHash(meta, field) {
     const entry = isRecord(meta) && isRecord(meta._hash) ? meta._hash[field] : null;
     // La huella solo vale si se escribió junto con la marca de tiempo actual del módulo.
@@ -867,7 +887,9 @@ function validRemoteHash(meta, field) {
 function localMatchesHash(key, hash) {
     if (!hash) return false;
     try {
-        const value = parseSyncValue(CapaStorage.getItem(key));
+        const raw = CapaStorage.getItem(key);
+        if (typeof raw === 'string' && syncHash(raw) === hash) return true;
+        const value = parseSyncValue(raw);
         return value != null && syncHash(JSON.stringify(value)) === hash;
     } catch {
         return false;
@@ -897,7 +919,7 @@ function rememberRemoteVersion(localVersions, meta, field, trustRev) {
 
 // Descarga solo los módulos cuyo contenido remoto es distinto del local.
 async function pullChangedFields(uid, remoteMeta, opts = {}) {
-    const { includeMissingLocal = false, useTimeout = false, knownHashes = null } = opts;
+    const { includeMissingLocal = false, useTimeout = false, knownHashes = null, verify = false } = opts;
     if (!isRecord(remoteMeta)) return [];
     const snapshotVersions = getLocalFieldVersions(uid);
     const toFetch = [];
@@ -922,7 +944,9 @@ async function pullChangedFields(uid, remoteMeta, opts = {}) {
             if (remoteTime || (includeMissingLocal && !snapshotVersions._absent?.[field])) toFetch.push(field);
             continue;
         }
-        if (!remoteTime || remoteTime === snapshotVersions[field]) {
+        // Al abrir la página se comprueba con la huella que lo local es de verdad lo último (sin descargar nada).
+        const stale = verify && remoteTime && remoteHash && !pendingChanges.has(key) && !localMatchesHash(key, remoteHash);
+        if (!stale && (!remoteTime || remoteTime === snapshotVersions[field])) {
             remember.push([field, false]);
             continue;
         }
@@ -941,7 +965,7 @@ async function pullChangedFields(uid, remoteMeta, opts = {}) {
         const results = await Promise.all(toFetch.map(async field => {
             const request = cloudDb.ref('users/' + uid + '/' + field).once('value');
             const snap = useTimeout ? await withCloudTimeout(request, 'descarga_' + field) : await request;
-            return { field, val: snap.val() };
+            return { field, val: decodeCloud(snap.val()) };
         }));
         if (currentDataUid() !== uid) return [];
         for (const { field, val } of results) {
@@ -1010,6 +1034,7 @@ function applySingleCloudField(field, rawValue) {
     const prev = applyingCloud;
     applyingCloud = true;
     try {
+        rawValue = decodeCloud(rawValue);
         const pending = pendingChanges.get(key);
         const currentRaw = CapaStorage.getItem(key);
         const serializedValue = rawValue == null ? null : (typeof rawValue === 'string' ? rawValue : JSON.stringify(rawValue));
@@ -1134,13 +1159,15 @@ async function uploadToCloud() {
         local: parseSyncValue(CapaStorage.getItem(key))
     }));
     // Los datos de competencia se sustituyen, nunca se borran de la nube.
+    // Y si tras varios cambios el módulo ha quedado igual que estaba, no hay nada que subir.
     for (const change of [...changes]) {
-        if (change.field === 'compData' && change.local == null) {
+        const unchanged = change.base != null && JSON.stringify(change.base) === JSON.stringify(change.local);
+        if (unchanged || (change.field === 'compData' && change.local == null)) {
             pendingChanges.delete(change.key);
             changes.splice(changes.indexOf(change), 1);
         }
     }
-    if (!changes.length) return true;
+    if (!changes.length) { forgetSaved(uid); syncStatus('Sincronizado con la nube'); return true; }
     syncStatus('Guardando cambios…');
     uploadInFlight = (async () => {
         const lockedFields = [];
@@ -1183,19 +1210,19 @@ async function uploadToCloud() {
                     // Nadie ha cambiado este módulo desde nuestra última sincronización:
                     // se sube directamente, sin descargar antes la versión de la nube.
                     uploaded = change.local == null ? null : JSON.stringify(change.local);
-                    await withCloudTimeout(fieldRef.set(uploaded), 'guardado_' + field);
+                    await withCloudTimeout(fieldRef.set(encodeCloud(uploaded)), 'guardado_' + field);
                 } else {
                     const result = await withCloudTimeout(fieldRef.transaction(currentRaw => {
                         const raw = isRecord(currentRaw) && Object.hasOwn(currentRaw, field) ? currentRaw[field] : currentRaw;
-                        const remote = parseSyncValue(raw);
+                        const remote = parseSyncValue(decodeCloud(raw));
                         const merged = remote == null ? change.local : mergeSyncChanges(change.base, change.local, remote);
-                        return merged == null ? null : JSON.stringify(merged);
+                        return merged == null ? null : encodeCloud(JSON.stringify(merged));
                     }, undefined, false), 'guardado_' + field);
 
                     if (!result.committed) throw new Error('El servidor no confirmó el guardado de ' + field + '.');
 
                     const committedRaw = result.snapshot.val();
-                    const unwrapped = isRecord(committedRaw) && Object.hasOwn(committedRaw, field) ? committedRaw[field] : committedRaw;
+                    const unwrapped = decodeCloud(isRecord(committedRaw) && Object.hasOwn(committedRaw, field) ? committedRaw[field] : committedRaw);
                     applySingleCloudField(field, unwrapped);
                     uploaded = unwrapped == null ? null : (typeof unwrapped === 'string' ? unwrapped : JSON.stringify(unwrapped));
                 }
@@ -1329,10 +1356,10 @@ async function performCloudDownload() {
             return true;
         }
 
-        await pullChangedFields(uid, remoteMeta, { includeMissingLocal: true, useTimeout: true });
+        if (!readOnly) resumeUnsaved(uid, remoteMeta);
+        await pullChangedFields(uid, remoteMeta, { includeMissingLocal: true, useTimeout: true, verify: true });
         if (currentDataUid() !== uid) return false;
 
-        if (!readOnly) resumeUnsaved(uid, remoteMeta);
         for (const key of EXTENDED_SYNC_KEYS) {
             if (readOnly || !isSyncedKey(key) || pendingChanges.has(key)) continue;
             const field = syncFields[key];

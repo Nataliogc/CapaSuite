@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
+const fflate = require('../js/fflate.js');
 const KEY = 'hotel_manager_db_v2';
 const OWNER = '5ffhCoH1RDN1gvnLdosfPAxfCcx2', OSCAR = 'FM2UkWt3tWatT33Xw6zjIrml5Pf1';
 
@@ -44,7 +45,8 @@ function setup({ uid = OSCAR, access, local, previous = uid, rules = true, sessi
     const context = vm.createContext({
         console: { log() {}, warn() {}, error() {} },
         firebase: { apps: [1], database, auth: () => auth }, localStorage: lsApi,
-        window: { location: { hostname: 'example.com', pathname: '/x.html', replace: u => { replaced = u; } }, addEventListener() {}, dispatchEvent() {} },
+        String, Uint8Array,
+        window: { fflate, location: { hostname: 'example.com', pathname: '/x.html', replace: u => { replaced = u; } }, addEventListener() {}, dispatchEvent() {} },
         document: { getElementById: () => null }, CustomEvent: function () {},
         sessionStorage: { getItem: k => session[k] ?? null, setItem: (k, v) => { session[k] = String(v); }, removeItem: k => { delete session[k]; } },
         CapaStorage: { getItem: k => storage[k] ?? null, setItem: (k, v) => { storage[k] = v; }, removeItem: k => { delete storage[k]; } },
@@ -174,4 +176,24 @@ test('un archivo importado y no subido se retoma tras recargar, salvo que otro h
     };
     assert.equal(await reabrir(false), '22-12');
     assert.equal(await reabrir(true), 'otro');
+});
+test('los datos viajan comprimidos, se leen igual y conviven con los antiguos sin comprimir', async () => {
+    const grande = { Guadiana: Object.fromEntries(Array.from({ length: 400 }, (_, i) => ['d' + i, { hab: i % 90, texto: 'Ocupación ñ €' }])) };
+    const a = setup({ uid: OWNER }); await a.login();
+    a.context.CapaStorage.setItem(KEY, JSON.stringify(grande)); await a.run('uploadToCloud()');
+    const nube = a.tree.users[OWNER].hotelData;
+    assert.match(nube, /^gz1:/); assert.ok(nube.length < JSON.stringify(grande).length / 4);
+    const b = setup({ access: { active: true, role: 'Dirección' }, local: '{"dia":"24-11"}' });
+    Object.assign(b.tree.users[OWNER], structuredClone(a.tree.users[OWNER])); await b.login();
+    assert.deepEqual(JSON.parse(b.storage[KEY]), grande);
+    // segundo guardado, sobre un módulo ya comprimido
+    grande.Guadiana.d0.hab = 7; a.context.CapaStorage.setItem(KEY, JSON.stringify(grande)); await a.run('uploadToCloud()');
+    assert.deepEqual(JSON.parse(a.run('decodeCloud(' + JSON.stringify(a.tree.users[OWNER].hotelData) + ')')), grande);
+});
+test('si el módulo acaba igual que estaba no se sube nada', async () => {
+    const s = setup({ uid: OWNER }); await s.login(); await new Promise(r => setImmediate(r));
+    const antes = s.writes.length, original = s.storage[KEY];
+    s.context.CapaStorage.setItem(KEY, '{"dia":"x"}'); s.context.CapaStorage.setItem(KEY, original);
+    await s.run('uploadToCloud()');
+    assert.equal(s.writes.length, antes); assert.equal(s.run('pendingChanges.size'), 0);
 });
