@@ -16,3 +16,9 @@ js/firebase-config-env.js
 
 *.backup*
 importaciones_expedia/
+
+# Documentos internos: nunca se publican en la web
+_privado/
+Informe_Presupuesto*
+*.docx
+REVISION_EXCEL_FICHEROS.md
