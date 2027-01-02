@@ -921,6 +921,9 @@
 
         Object.entries(dailyMap).forEach(([iso, val]) => {
             if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return;
+            // Un día ya pasado no cambia de ocupación: repetir su captura en cada carga solo engorda el módulo.
+            // Se admite hasta el día siguiente a la estancia (dato de cierre). Las capturas ya guardadas no se tocan.
+            if (Date.parse(captureDayKey) - Date.parse(iso) > 24 * 60 * 60 * 1000) return;
             const isObj = (typeof val === 'object' && val !== null);
             const isPriceOnly = isObj && (val.priceOnly === true || (val.rooms === undefined && val.otbRooms === undefined));
             const rooms = isPriceOnly ? null : Math.round(isObj ? (val.rooms ?? val.otbRooms ?? 0) : (Number(val) || 0));
