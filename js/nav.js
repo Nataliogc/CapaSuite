@@ -33,7 +33,7 @@
         }
 
         if (!user) {
-            emailEl.innerHTML = '<span style="color:var(--text-muted); font-size:11px;">Conectando...</span>';
+            emailEl.innerHTML = '<span style="color:var(--text-muted); font-size:12px;">Conectando...</span>';
             return;
         }
 
@@ -72,8 +72,8 @@
                     ${userInitial}
                 </div>
                 <div style="display:flex; flex-direction:column; text-align:left; line-height:1; padding-right:4px;">
-                    <span style="font-size:11.5px; font-weight:800; color:var(--text-main, #0f172a); letter-spacing:-0.01em;">${displayName}</span>
-                    <span style="font-size:7.5px; font-weight:900; color:#10b981; text-transform:uppercase; letter-spacing:0.06em; margin-top:1.5px;">${userRole}</span>
+                    <span style="font-size:12px; font-weight:800; color:var(--text-main, #0f172a); letter-spacing:-0.01em;">${displayName}</span>
+                    <span style="font-size:12px; font-weight:900; color:#10b981; text-transform:uppercase; letter-spacing:0.06em; margin-top:1.5px;">${userRole}</span>
                 </div>
                 <button type="button" onclick="window.openChangeMyPasswordModal && window.openChangeMyPasswordModal()" style="background:transparent; border:none; padding:3px; color:var(--text-muted, #64748b); cursor:pointer; display:flex; align-items:center; justify-content:center; border-radius:50%; transition:all 0.2s;" title="Cambiar mi contraseña" onmouseover="this.style.color='#f59e0b'" onmouseout="this.style.color='var(--text-muted, #64748b)'">
                     ${keyIconSvg}
@@ -409,8 +409,8 @@
                             ${userInitial}
                         </div>
                         <div style="display:flex; flex-direction:column; text-align:left; line-height:1; padding-right:2px;">
-                            <span style="font-size:11px; font-weight:800; color:var(--text-main, #f9fafb);">${displayName}</span>
-                            <span style="font-size:7.5px; font-weight:800; color:#10b981; text-transform:uppercase; letter-spacing:0.04em; margin-top:1px;">${userRole}</span>
+                            <span style="font-size:12px; font-weight:800; color:var(--text-main, #f9fafb);">${displayName}</span>
+                            <span style="font-size:12px; font-weight:800; color:#10b981; text-transform:uppercase; letter-spacing:0.04em; margin-top:1px;">${userRole}</span>
                         </div>
                         <button type="button" onclick="window.openChangeMyPasswordModal && window.openChangeMyPasswordModal()" style="background:transparent; border:none; padding:2px; color:var(--text-muted, #94a3b8); cursor:pointer; display:flex; align-items:center; justify-content:center; border-radius:50%; transition:all 0.2s;" title="Cambiar mi contraseña" onmouseover="this.style.color='#f59e0b'" onmouseout="this.style.color='var(--text-muted)'">
                             ${keyIconSvg}
@@ -431,7 +431,7 @@
         if (userChip && !nav.querySelector('.app-version-badge, [data-version-badge]') && document.createElement) {
             const badge = document.createElement('div');
             badge.className = 'app-version-badge';
-            badge.style.cssText = 'padding:2px 8px; font-size:0.72rem;';
+            badge.style.cssText = 'padding:2px 8px; font-size:0.75rem;';
             if (userChip.prepend) userChip.prepend(badge);
             else if (userChip.insertBefore) userChip.insertBefore(badge, userChip.firstChild);
         }

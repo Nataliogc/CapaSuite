@@ -10,19 +10,19 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/tokens.css">
-    <link rel="stylesheet" href="css/nav.css?v=20270102-1618">
+    <link rel="stylesheet" href="css/nav.css?v=20270102-1630">
     <script src="js/chart.js"></script>
     <script src="js/theme-manager.js"></script>
     <script src="js/state.js"></script>
-    <script src="js/storage.js?v=20270102-1618"></script>
-    <script src="js/production-groups.js?v=20270102-1618"></script>
+    <script src="js/storage.js?v=20270102-1630"></script>
+    <script src="js/production-groups.js?v=20270102-1630"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
     <script src="js/fflate.js"></script>
-    <script src="js/firebase-auth.js?v=20270102-1618"></script>
-    <script src="js/version.js?v=20270102-1618"></script>
-    <script src="js/nav.js?v=20270102-1618"></script>
+    <script src="js/firebase-auth.js?v=20270102-1630"></script>
+    <script src="js/version.js?v=20270102-1630"></script>
+    <script src="js/nav.js?v=20270102-1630"></script>
 
     <style>
         :root {
@@ -169,7 +169,7 @@
             background: var(--primary);
             color: white;
             font-weight: 700;
-            font-size: 0.72rem;
+            font-size: 0.75rem;
             letter-spacing: 0.3px;
         }
 
@@ -217,13 +217,13 @@
         }
 
         .kpi-subtext {
-            font-size: 0.72rem;
+            font-size: 0.75rem;
             color: var(--text-muted);
             margin-top: 6px;
         }
 
         .kpi-badge-highlight {
-            font-size: 0.7rem;
+            font-size: 0.75rem;
             font-weight: 700;
             padding: 2px 8px;
             border-radius: 6px;
@@ -328,7 +328,7 @@
             color: var(--text-muted);
             font-weight: 700;
             text-transform: uppercase;
-            font-size: 0.72rem;
+            font-size: 0.75rem;
             letter-spacing: 0.4px;
             padding: 12px 14px;
             border-bottom: 1px solid var(--border);
@@ -383,7 +383,7 @@
 
         .var-sub {
             display: block;
-            font-size: 0.7rem;
+            font-size: 0.75rem;
             opacity: 0.85;
             margin-top: 1px;
         }
@@ -426,7 +426,7 @@
             color: var(--text-muted);
             border-radius: 6px;
             padding: 3px 8px;
-            font-size: 0.72rem;
+            font-size: 0.75rem;
             cursor: pointer;
             transition: all 0.15s;
         }
@@ -466,7 +466,7 @@
             color: var(--text-muted);
             font-weight: 700;
             text-transform: uppercase;
-            font-size: 0.7rem;
+            font-size: 0.75rem;
         }
 
         .heatmap-cell {
@@ -518,7 +518,7 @@
         </div>
         <div class="nav-user">
             <div class="user-chip">
-                <div class="app-version-badge" style="padding:2px 8px; font-size:0.72rem;" title="CapaSuite v2.7.68">
+                <div class="app-version-badge" style="padding:2px 8px; font-size:0.75rem;" title="CapaSuite v2.7.68">
                     <span class="version-dot" style="width:6px; height:6px;"></span>
                     <span>v2.7.68</span>
                 </div>
@@ -775,13 +775,13 @@
                     </div>
                     <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
                         <div id="heatmapMinMaxLegend" style="display:inline-flex; align-items:center; gap:8px;">
-                            <span style="background:rgba(16,185,129,0.15); color:#10b981; border:1px solid rgba(16,185,129,0.4); padding:4px 8px; border-radius:6px; font-size:0.73rem; font-weight:700; display:inline-flex; align-items:center; gap:4px;">
+                            <span style="background:rgba(16,185,129,0.15); color:#10b981; border:1px solid rgba(16,185,129,0.4); padding:4px 8px; border-radius:6px; font-size:0.75rem; font-weight:700; display:inline-flex; align-items:center; gap:4px;">
                                 <span style="display:inline-block; width:8px; height:8px; background:#10b981; border-radius:50%;"></span> Mes que más (Máx)
                             </span>
-                            <span style="background:rgba(239,68,68,0.15); color:#ef4444; border:1px solid rgba(239,68,68,0.4); padding:4px 8px; border-radius:6px; font-size:0.73rem; font-weight:700; display:inline-flex; align-items:center; gap:4px;">
+                            <span style="background:rgba(239,68,68,0.15); color:#ef4444; border:1px solid rgba(239,68,68,0.4); padding:4px 8px; border-radius:6px; font-size:0.75rem; font-weight:700; display:inline-flex; align-items:center; gap:4px;">
                                 <span style="display:inline-block; width:8px; height:8px; background:#ef4444; border-radius:50%;"></span> Mes que menos (Mín)
                             </span>
-                            <span style="background:rgba(245,158,11,0.15); color:#d97706; border:1px dashed #f59e0b; padding:4px 8px; border-radius:6px; font-size:0.73rem; font-weight:700; display:inline-flex; align-items:center; gap:4px;" title="Valores anómalos o de volumen residual (ej. cierre COVID) excluidos de la escala de récords">
+                            <span style="background:rgba(245,158,11,0.15); color:#d97706; border:1px dashed #f59e0b; padding:4px 8px; border-radius:6px; font-size:0.75rem; font-weight:700; display:inline-flex; align-items:center; gap:4px;" title="Valores anómalos o de volumen residual (ej. cierre COVID) excluidos de la escala de récords">
                                 <span>⚠️</span> Anomalía / Cierre
                             </span>
                         </div>
@@ -1274,7 +1274,7 @@
                                             const rev = item.monthlyRevenue[m] || 0;
                                             const adr = rn > 0 ? rev / rn : 0;
                                             const isAnomaly = (item.year === 2020 && m >= 2 && m <= 5 && rn < 15) || (adr > 200 && rn < 15);
-                                            const badge = isAnomaly ? ' <span title="Anomalía estadística por confinamiento COVID o volumen marginal" style="color:#d97706; font-size:0.7rem;">⚠️</span>' : '';
+                                            const badge = isAnomaly ? ' <span title="Anomalía estadística por confinamiento COVID o volumen marginal" style="color:#d97706; font-size:0.75rem;">⚠️</span>' : '';
                                             return `<td>${fmtDec(adr)} €${badge}</td>`;
                                         }).join('')}
                                         <td style="font-weight:800; border-left:1px dashed var(--border); color:#10b981;">${fmtDec(item.adr)} €</td>
@@ -1731,15 +1731,15 @@
                     if (anom.isAnomaly) {
                         // Anomalía estadística no operativa (ej. Mayo 2020 con 729€ por 1 sola RN durante confinamiento)
                         cellStyle = 'background: rgba(245, 158, 11, 0.18); color: #d97706; font-weight: 800; border: 1.5px dashed #f59e0b;';
-                        badge = ' <span style="font-size:0.6rem; vertical-align:super;" title="Anomalía de volumen COVID">⚠️</span>';
+                        badge = ' <span style="font-size:0.75rem; vertical-align:super;" title="Anomalía de volumen COVID">⚠️</span>';
                     } else if (isMax) {
                         // Mes que más: Fondo Verde vibrante, texto blanco, sombra destacada
                         cellStyle = 'background: #10b981; color: #ffffff; font-weight: 800; border: 2px solid #059669; box-shadow: 0 0 10px rgba(16, 185, 129, 0.6);';
-                        badge = ' <span style="font-size:0.6rem; vertical-align:super; opacity:0.9;">▲</span>';
+                        badge = ' <span style="font-size:0.75rem; vertical-align:super; opacity:0.9;">▲</span>';
                     } else if (isMin) {
                         // Mes que menos: Fondo Rojo vibrante, texto blanco, sombra destacada
                         cellStyle = 'background: #ef4444; color: #ffffff; font-weight: 800; border: 2px solid #dc2626; box-shadow: 0 0 10px rgba(239, 68, 68, 0.6);';
-                        badge = ' <span style="font-size:0.6rem; vertical-align:super; opacity:0.9;">▼</span>';
+                        badge = ' <span style="font-size:0.75rem; vertical-align:super; opacity:0.9;">▼</span>';
                     } else {
                         // Intensidad normal de calor (púrpura/índigo)
                         const ratio = globalMax > globalMin ? Math.max(0, Math.min(1, (val - globalMin) / (globalMax - globalMin))) : 0.5;

@@ -15,16 +15,16 @@
     <!-- Chart.js -->
     <script src="js/chart.js"></script>
     <script src="js/state.js"></script>
-    <script src="js/storage.js?v=20270102-1618"></script>
+    <script src="js/storage.js?v=20270102-1630"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
-    <script src="js/version.js?v=20270102-1618"></script>
-    <script src="js/nav.js?v=20270102-1618"></script>
+    <script src="js/version.js?v=20270102-1630"></script>
+    <script src="js/nav.js?v=20270102-1630"></script>
     <script src="js/fflate.js"></script>
-    <script src="js/firebase-auth.js?v=20270102-1618"></script>
-    <script src="js/segment-analysis.js?v=20270102-1618"></script>
+    <script src="js/firebase-auth.js?v=20270102-1630"></script>
+    <script src="js/segment-analysis.js?v=20270102-1630"></script>
     <script src="js/theme-manager.js"></script>
 
     <style>
@@ -184,7 +184,7 @@
 
         .kpi-card h3 {
             margin: 0 0 4px 0;
-            font-size: 0.7rem;
+            font-size: 0.75rem;
             color: var(--text-muted);
             text-transform: uppercase;
             letter-spacing: 0.05em;
@@ -205,7 +205,7 @@
         }
 
         .kpi-trend {
-            font-size: 0.7rem;
+            font-size: 0.75rem;
             font-weight: 700;
             white-space: nowrap;
         }
@@ -470,7 +470,7 @@
         }
         .logout-btn {
             color: #ef4444;
-            font-size: 0.7rem;
+            font-size: 0.75rem;
             font-weight: 800;
             text-transform: uppercase;
             cursor: pointer;
@@ -646,8 +646,15 @@
             from { opacity: 0; transform: scale(0.95) translateY(10px); }
             to { opacity: 1; transform: scale(1) translateY(0); }
         }
+        /* Estos paneles son blancos también en modo oscuro: usan la paleta clara para que el texto se lea */
+        [data-theme="dark"] :is([style*="background:#fff;"], [style*="background:white;"], [style*="background:#f8fafc;"], [style*="background:#f1f5f9;"], [style*="background:#f0fdf4;"], [style*="background:#fffbeb;"], [style*="background:#f5f7ff;"], [style*="background:#fffafb;"], [style*="background:#f0f9ff;"], [style*="background:linear-gradient(135deg, #f8fafc"], [style*="background: #fff;"], [style*="background: white;"], [style*="background: #f8fafc;"], [style*="background: #f1f5f9;"], [style*="background: #f0fdf4;"], [style*="background: #fffbeb;"], [style*="background: #f5f7ff;"], [style*="background: #fffafb;"], [style*="background: #f0f9ff;"], [style*="background: linear-gradient(135deg, #f8fafc"], [style*="background-color: #fff;"], [style*="background-color: white;"], [style*="background-color: #f8fafc;"], [style*="background-color: #f1f5f9;"], [style*="background-color: #f0fdf4;"], [style*="background-color: #fffbeb;"], [style*="background-color: #f5f7ff;"], [style*="background-color: #fffafb;"], [style*="background-color: #f0f9ff;"], [style*="background-color: linear-gradient(135deg, #f8fafc"]) {
+            --primary: #4f46e5; --secondary: #047857; --success: #047857; --danger: #b91c1c; --warning: #b45309;
+            --text-main: #1e293b; --text-muted: #64748b; --border: #e2e8f0;
+            --bg-surface: #ffffff; --bg-card: #ffffff; --table-header: #f1f5f9; --table-row: #ffffff; --table-row-hover: #f8fafc;
+            color: var(--text-main);
+        }
     </style>
-    <link rel="stylesheet" href="css/nav.css?v=20270102-1618">
+    <link rel="stylesheet" href="css/nav.css?v=20270102-1630">
 </head>
 
 <body style="padding: 0;">
@@ -666,7 +673,7 @@
         </div>
         <div class="nav-user">
             <div class="user-chip">
-                <div class="app-version-badge" style="padding:2px 8px; font-size:0.72rem;" title="CapaSuite v2.7.68">
+                <div class="app-version-badge" style="padding:2px 8px; font-size:0.75rem;" title="CapaSuite v2.7.68">
                     <span class="version-dot" style="width:6px; height:6px;"></span>
                     <span>v2.7.68</span>
                 </div>
@@ -844,7 +851,7 @@
                                     style="text-align: center; background: #f0fdf4; color: #166534; font-size: 0.75rem; letter-spacing: 0.05em;">
                                     VARIACIÓN Y KPI</th>
                             </tr>
-                            <tr style="background: #fff; font-size: 0.65rem;">
+                            <tr style="background: #fff; font-size: 0.75rem;">
                                 <!-- Historico -->
                                 <th style="color: #64748b; background: #fef9f9; min-width: 105px; text-align: right; padding-right: 10px;">Revenue</th>
                                 <th style="color: #64748b; background: #fef9f9; min-width: 65px; text-align: right; padding-right: 10px;">RN</th>
@@ -891,22 +898,22 @@
                             <th colspan="2">OCUPACIÓN %</th>
                         </tr>
                         <tr>
-                            <th class="bg-group-rev detail-th-prev" style="font-size: 0.7rem;">Real 25</th>
+                            <th class="bg-group-rev detail-th-prev" style="font-size: 0.75rem;">Real 25</th>
                             <th class="bg-group-rev detail-th-curr">OBJ 26 + <span
-                                    style="font-size: 0.7rem; color: var(--primary);">REAL 26</span></th>
-                            <th class="bg-group-rev border-sep detail-th-var" title="Variación Presupuesto Objetivo vs Año Anterior" style="font-size: 0.75rem;">Var %<br><span style="font-size:0.65rem; font-weight:normal; opacity:0.85;">Obj vs Ref</span></th>
+                                    style="font-size: 0.75rem; color: var(--primary);">REAL 26</span></th>
+                            <th class="bg-group-rev border-sep detail-th-var" title="Variación Presupuesto Objetivo vs Año Anterior" style="font-size: 0.75rem;">Var %<br><span style="font-size:0.75rem; font-weight:normal; opacity:0.85;">Obj vs Ref</span></th>
 
-                            <th class="bg-group-adr detail-th-prev" style="font-size: 0.7rem;">Real 25</th>
+                            <th class="bg-group-adr detail-th-prev" style="font-size: 0.75rem;">Real 25</th>
                             <th class="bg-group-adr detail-th-curr">OBJ 26 + <span
-                                    style="font-size: 0.7rem; color: var(--primary);">REAL 26</span></th>
-                            <th class="bg-group-adr border-sep detail-th-var" title="Variación Presupuesto Objetivo vs Año Anterior" style="font-size: 0.75rem;">Var %<br><span style="font-size:0.65rem; font-weight:normal; opacity:0.85;">Obj vs Ref</span></th>
+                                    style="font-size: 0.75rem; color: var(--primary);">REAL 26</span></th>
+                            <th class="bg-group-adr border-sep detail-th-var" title="Variación Presupuesto Objetivo vs Año Anterior" style="font-size: 0.75rem;">Var %<br><span style="font-size:0.75rem; font-weight:normal; opacity:0.85;">Obj vs Ref</span></th>
 
-                            <th class="bg-group-occ detail-th-prev" style="font-size: 0.7rem;">Real 25</th>
-                            <th class="bg-group-occ detail-th-curr">OBJ 26 + <span style="font-size: 0.7rem; color: #c2410c;">REAL
+                            <th class="bg-group-occ detail-th-prev" style="font-size: 0.75rem;">Real 25</th>
+                            <th class="bg-group-occ detail-th-curr">OBJ 26 + <span style="font-size: 0.75rem; color: #c2410c;">REAL
                                     26</span></th>
-                            <th class="bg-group-occ border-sep detail-th-var" title="Variación Presupuesto Objetivo vs Año Anterior" style="font-size: 0.75rem;">Var %<br><span style="font-size:0.65rem; font-weight:normal; opacity:0.85;">Obj vs Ref</span></th>
+                            <th class="bg-group-occ border-sep detail-th-var" title="Variación Presupuesto Objetivo vs Año Anterior" style="font-size: 0.75rem;">Var %<br><span style="font-size:0.75rem; font-weight:normal; opacity:0.85;">Obj vs Ref</span></th>
 
-                            <th class="detail-th-prev" style="font-size: 0.7rem;">Real 25</th>
+                            <th class="detail-th-prev" style="font-size: 0.75rem;">Real 25</th>
                             <th class="detail-th-curr-only">OBJ 26</th>
                         </tr>
                     </thead>
@@ -1663,7 +1670,7 @@
                     <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 15px; margin-bottom: 16px;">
                         <div>
                             <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px;">
-                                <span style="background: #1e40af; color: #fff; font-size: 0.72rem; font-weight: 800; padding: 3px 10px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.05em;">
+                                <span style="background: #1e40af; color: #fff; font-size: 0.75rem; font-weight: 800; padding: 3px 10px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.05em;">
                                     🔒 OFICIAL CERRADO${is2026Official ? ' Y VIGENTE' : ''}
                                 </span>
                                 <h4 style="margin: 0; font-size: 1.15rem; color: #1e293b; font-weight: 800;">
@@ -1686,24 +1693,24 @@
                     <!-- KPIs Summary Bar for Official (closed) budget -->
                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; background: #fff; padding: 14px 18px; border-radius: 12px; border: 1px solid #dbeafe;">
                         <div>
-                            <div style="font-size: 0.7rem; color: #64748b; font-weight: 700; text-transform: uppercase;">Revenue Habitaciones ${currentYear}</div>
+                            <div style="font-size: 0.75rem; color: #64748b; font-weight: 700; text-transform: uppercase;">Revenue Habitaciones ${currentYear}</div>
                             <div style="font-size: 1.35rem; font-weight: 800; color: #1e40af; margin-top: 2px;">${formatMoney(offRevTot)}</div>
-                            <div style="font-size: 0.72rem; color: ${varVs25 >= 0 ? '#10b981' : '#ef4444'}; font-weight: 700;">${varVs25 >= 0 ? '+' : ''}${varVs25.toFixed(1)}% vs Real ${prevYear}</div>
+                            <div style="font-size: 0.75rem; color: ${varVs25 >= 0 ? '#10b981' : '#ef4444'}; font-weight: 700;">${varVs25 >= 0 ? '+' : ''}${varVs25.toFixed(1)}% vs Real ${prevYear}</div>
                         </div>
                         <div>
-                            <div style="font-size: 0.7rem; color: #64748b; font-weight: 700; text-transform: uppercase;">ADR Medio Oficial</div>
+                            <div style="font-size: 0.75rem; color: #64748b; font-weight: 700; text-transform: uppercase;">ADR Medio Oficial</div>
                             <div style="font-size: 1.35rem; font-weight: 800; color: #1e293b; margin-top: 2px;">${offAdr.toFixed(2)} €</div>
-                            <div style="font-size: 0.72rem; color: #64748b;">Precio medio presupuestado</div>
+                            <div style="font-size: 0.75rem; color: #64748b;">Precio medio presupuestado</div>
                         </div>
                         <div>
-                            <div style="font-size: 0.7rem; color: #64748b; font-weight: 700; text-transform: uppercase;">Habitaciones (RN)</div>
+                            <div style="font-size: 0.75rem; color: #64748b; font-weight: 700; text-transform: uppercase;">Habitaciones (RN)</div>
                             <div style="font-size: 1.35rem; font-weight: 800; color: #c2410c; margin-top: 2px;">${formatInt(offRnTot)}</div>
-                            <div style="font-size: 0.72rem; color: #64748b;">Noches presupuestadas</div>
+                            <div style="font-size: 0.75rem; color: #64748b;">Noches presupuestadas</div>
                         </div>
                         <div>
-                            <div style="font-size: 0.7rem; color: #64748b; font-weight: 700; text-transform: uppercase;">Ocupación Media</div>
+                            <div style="font-size: 0.75rem; color: #64748b; font-weight: 700; text-transform: uppercase;">Ocupación Media</div>
                             <div style="font-size: 1.35rem; font-weight: 800; color: #059669; margin-top: 2px;">${offOcc.toFixed(1)}%</div>
-                            <div style="font-size: 0.72rem; color: #64748b;">Sobre capacidad anual</div>
+                            <div style="font-size: 0.75rem; color: #64748b;">Sobre capacidad anual</div>
                         </div>
                     </div>
                 </div>
@@ -1732,7 +1739,7 @@
                 html += `
                 <div style="background: ${sc.accentBg}; border: ${sc.isRecommended ? '2px solid #6366f1' : '1px solid ' + sc.border}; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; position: relative; box-shadow: ${sc.isRecommended ? '0 10px 15px -3px rgba(99, 102, 241, 0.15)' : '0 1px 3px rgba(0,0,0,0.05)'};">
                     ${sc.isRecommended ? `
-                        <div style="position: absolute; top: -11px; right: 14px; background: linear-gradient(135deg, #6366f1, #4f46e5); color: #fff; font-size: 0.68rem; font-weight: 800; padding: 3px 10px; border-radius: 20px; box-shadow: 0 2px 5px rgba(79, 70, 229, 0.4); text-transform: uppercase; letter-spacing: 0.05em;">
+                        <div style="position: absolute; top: -11px; right: 14px; background: linear-gradient(135deg, #6366f1, #4f46e5); color: #fff; font-size: 0.75rem; font-weight: 800; padding: 3px 10px; border-radius: 20px; box-shadow: 0 2px 5px rgba(79, 70, 229, 0.4); text-transform: uppercase; letter-spacing: 0.05em;">
                             ⭐ Recomendado
                         </div>
                     ` : ''}
@@ -1744,16 +1751,16 @@
                                 ${scVar >= 0 ? '+' : ''}${scVar.toFixed(1)}% vs ${prevYear}
                             </span>
                         </div>
-                        <p style="margin: 0 0 12px 0; font-size: 0.72rem; color: #64748b; line-height: 1.35; min-height: 28px;">
+                        <p style="margin: 0 0 12px 0; font-size: 0.75rem; color: #64748b; line-height: 1.35; min-height: 28px;">
                             ${sc.desc}
                         </p>
 
                         <div style="background: #fff; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; border: 1px solid rgba(0,0,0,0.05);">
-                            <div style="font-size: 0.68rem; color: #64748b; font-weight: 600; text-transform: uppercase;">Rev. Habitaciones ${currentYear}</div>
+                            <div style="font-size: 0.75rem; color: #64748b; font-weight: 600; text-transform: uppercase;">Rev. Habitaciones ${currentYear}</div>
                             <div style="font-size: 1.35rem; font-weight: 800; color: ${sc.color}; margin: 2px 0 6px 0;">
                                 ${formatMoney(scTotRev)}
                             </div>
-                            <div style="display: flex; justify-content: space-between; font-size: 0.72rem; color: #475569; border-top: 1px dashed #e2e8f0; padding-top: 6px;">
+                            <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: #475569; border-top: 1px dashed #e2e8f0; padding-top: 6px;">
                                 <span>ADR: <b style="color: #1e293b;">${scAdr.toFixed(1)} €</b></span>
                                 <span>Ocup: <b style="color: #1e293b;">${scOcc.toFixed(1)}%</b></span>
                                 <span>RN: <b style="color: #1e293b;">${formatInt(scTotRn)}</b></span>
@@ -1768,12 +1775,12 @@
                         </button>
                         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
                             <button onclick="event.stopPropagation(); applyScenario('${sc.key}')" class="btn" 
-                                style="font-size: 0.72rem; padding: 6px 4px; background: ${isCurrentlyApplied ? '#e0e7ff' : '#f8fafc'}; color: #4f46e5; border: 1px solid ${isCurrentlyApplied ? '#6366f1' : '#cbd5e1'}; font-weight: 700; border-radius: 8px; cursor: pointer;"
+                                style="font-size: 0.75rem; padding: 6px 4px; background: ${isCurrentlyApplied ? '#e0e7ff' : '#f8fafc'}; color: #4f46e5; border: 1px solid ${isCurrentlyApplied ? '#6366f1' : '#cbd5e1'}; font-weight: 700; border-radius: 8px; cursor: pointer;"
                                 title="Cargar este escenario en la tabla para revisar o retocar">
                                 ${isCurrentlyApplied ? '👁️ En Pantalla' : '✏️ Aplicar'}
                             </button>
                             <button onclick="event.stopPropagation(); saveOfficialScenario('${sc.key}')" class="btn btn-primary" 
-                                style="font-size: 0.72rem; padding: 6px 4px; border-radius: 8px; font-weight: 700; background: ${sc.isRecommended ? '#4f46e5' : '#1e293b'}; border-color: ${sc.isRecommended ? '#4f46e5' : '#1e293b'}; cursor: pointer;"
+                                style="font-size: 0.75rem; padding: 6px 4px; border-radius: 8px; font-weight: 700; background: ${sc.isRecommended ? '#4f46e5' : '#1e293b'}; border-color: ${sc.isRecommended ? '#4f46e5' : '#1e293b'}; cursor: pointer;"
                                 title="Grabar como presupuesto oficial definitivo y proteger con clave">
                                 💾 Grabar
                             </button>
@@ -1868,28 +1875,28 @@
             if (kpisContainer) {
                 kpisContainer.innerHTML = `
                     <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:12px 14px;">
-                        <div style="font-size:0.7rem; color:#64748b; font-weight:700; text-transform:uppercase;">Revenue Habitaciones</div>
+                        <div style="font-size:0.75rem; color:#64748b; font-weight:700; text-transform:uppercase;">Revenue Habitaciones</div>
                         <div style="font-size:1.3rem; font-weight:800; color:${sc.color}; margin:3px 0;">${formatMoney(scTotRev)}</div>
                         <div style="font-size:0.75rem; font-weight:700; color:${varRevTot >= 0 ? '#10b981' : '#ef4444'};">
                             ${varRevTot >= 0 ? '+' : ''}${varRevTot.toFixed(1)}% vs Base ${prevYear}
                         </div>
                     </div>
                     <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:12px 14px;">
-                        <div style="font-size:0.7rem; color:#64748b; font-weight:700; text-transform:uppercase;">ADR Promedio</div>
+                        <div style="font-size:0.75rem; color:#64748b; font-weight:700; text-transform:uppercase;">ADR Promedio</div>
                         <div style="font-size:1.3rem; font-weight:800; color:#1e293b; margin:3px 0;">${scAdr.toFixed(2)} €</div>
                         <div style="font-size:0.75rem; font-weight:700; color:${varAdrTot >= 0 ? '#10b981' : '#ef4444'};">
                             ${varAdrTot >= 0 ? '+' : ''}${varAdrTot.toFixed(1)}% vs Base (${baseAdrAvg.toFixed(1)} €)
                         </div>
                     </div>
                     <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:12px 14px;">
-                        <div style="font-size:0.7rem; color:#64748b; font-weight:700; text-transform:uppercase;">Habitaciones (RN)</div>
+                        <div style="font-size:0.75rem; color:#64748b; font-weight:700; text-transform:uppercase;">Habitaciones (RN)</div>
                         <div style="font-size:1.3rem; font-weight:800; color:#c2410c; margin:3px 0;">${formatInt(scTotRn)}</div>
                         <div style="font-size:0.75rem; font-weight:700; color:${varRnTot >= 0 ? '#10b981' : '#ef4444'};">
                             ${varRnTot >= 0 ? '+' : ''}${varRnTot.toFixed(1)}% vs Base (${formatInt(baseRnTotal)})
                         </div>
                     </div>
                     <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:12px 14px;">
-                        <div style="font-size:0.7rem; color:#64748b; font-weight:700; text-transform:uppercase;">Ocupación Media</div>
+                        <div style="font-size:0.75rem; color:#64748b; font-weight:700; text-transform:uppercase;">Ocupación Media</div>
                         <div style="font-size:1.3rem; font-weight:800; color:#0284c7; margin:3px 0;">${scOcc.toFixed(1)}%</div>
                         <div style="font-size:0.75rem; color:#64748b;">
                             Capacidad: ${formatNum(totalCap)} habs
@@ -1968,7 +1975,7 @@
                     <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:10px; text-align:center;">
                         <div style="font-size:0.75rem; font-weight:700; color:#475569;">${ql}</div>
                         <div style="font-size:1.1rem; font-weight:800; color:#1e40af; margin:3px 0;">${formatMoney(qRev)}</div>
-                        <div style="font-size:0.72rem; color:#64748b;">${qPct.toFixed(1)}% del año | ADR: ${qAdr.toFixed(1)} €</div>
+                        <div style="font-size:0.75rem; color:#64748b;">${qPct.toFixed(1)}% del año | ADR: ${qAdr.toFixed(1)} €</div>
                     </div>`;
                 }).join('');
             }
@@ -2037,23 +2044,23 @@
                     <td style="text-align:left; padding:8px 12px; font-weight:700; color:#1e293b;">${months[i]}</td>
                     <td style="padding:8px 10px; color:#64748b; background:#fefafa;">
                         <div style="font-weight:700;">${formatInt(real.rev[i])} €</div>
-                        <div style="font-size:0.7rem; color:#94a3b8;">${real.adr[i].toFixed(1)} €</div>
+                        <div style="font-size:0.75rem; color:#94a3b8;">${real.adr[i].toFixed(1)} €</div>
                     </td>
                     <td style="padding:8px 10px; background:#f8fafc;">
                         <div style="font-weight:700; color:#334155;">${formatInt(scenarios[0].rev[i])} €</div>
-                        <div style="font-size:0.7rem; color:#64748b;">${scenarios[0].adr[i].toFixed(1)} €</div>
+                        <div style="font-size:0.75rem; color:#64748b;">${scenarios[0].adr[i].toFixed(1)} €</div>
                     </td>
                     <td style="padding:8px 10px; background:#eef2ff; border-left:2px solid #6366f1; border-right:2px solid #6366f1;">
                         <div style="font-weight:800; color:#4338ca;">${formatInt(scenarios[1].rev[i])} €</div>
-                        <div style="font-size:0.7rem; color:#6366f1; font-weight:600;">${scenarios[1].adr[i].toFixed(1)} €</div>
+                        <div style="font-size:0.75rem; color:#6366f1; font-weight:600;">${scenarios[1].adr[i].toFixed(1)} €</div>
                     </td>
                     <td style="padding:8px 10px; background:#f0f9ff;">
                         <div style="font-weight:700; color:#0369a1;">${formatInt(scenarios[2].rev[i])} €</div>
-                        <div style="font-size:0.7rem; color:#0284c7;">${scenarios[2].adr[i].toFixed(1)} €</div>
+                        <div style="font-size:0.75rem; color:#0284c7;">${scenarios[2].adr[i].toFixed(1)} €</div>
                     </td>
                     <td style="padding:8px 10px; background:#fff7ed;">
                         <div style="font-weight:700; color:#c2410c;">${formatInt(scenarios[3].rev[i])} €</div>
-                        <div style="font-size:0.7rem; color:#ea580c;">${scenarios[3].adr[i].toFixed(1)} €</div>
+                        <div style="font-size:0.75rem; color:#ea580c;">${scenarios[3].adr[i].toFixed(1)} €</div>
                     </td>
                 </tr>`;
             }
@@ -2078,23 +2085,23 @@
                     <td style="text-align:left; padding:10px 12px; font-weight:800;">TOTAL ANUAL</td>
                     <td style="padding:10px; color:#991b1b; background:#fef2f2;">
                         <div>${formatMoney(baseTot)}</div>
-                        <div style="font-size:0.7rem;">ADR: ${baseAdr.toFixed(1)} €</div>
+                        <div style="font-size:0.75rem;">ADR: ${baseAdr.toFixed(1)} €</div>
                     </td>
                     <td style="padding:10px; color:#334155;">
                         <div>${formatMoney(scTotals[0].revTot)}</div>
-                        <div style="font-size:0.7rem;">ADR: ${scTotals[0].adrTot.toFixed(1)} €</div>
+                        <div style="font-size:0.75rem;">ADR: ${scTotals[0].adrTot.toFixed(1)} €</div>
                     </td>
                     <td style="padding:10px; color:#4338ca; background:#e0e7ff; border-left:2px solid #6366f1; border-right:2px solid #6366f1;">
                         <div style="font-size:0.95rem;">${formatMoney(scTotals[1].revTot)}</div>
-                        <div style="font-size:0.7rem; font-weight:bold;">ADR: ${scTotals[1].adrTot.toFixed(1)} €</div>
+                        <div style="font-size:0.75rem; font-weight:bold;">ADR: ${scTotals[1].adrTot.toFixed(1)} €</div>
                     </td>
                     <td style="padding:10px; color:#0369a1; background:#e0f2fe;">
                         <div>${formatMoney(scTotals[2].revTot)}</div>
-                        <div style="font-size:0.7rem;">ADR: ${scTotals[2].adrTot.toFixed(1)} €</div>
+                        <div style="font-size:0.75rem;">ADR: ${scTotals[2].adrTot.toFixed(1)} €</div>
                     </td>
                     <td style="padding:10px; color:#c2410c; background:#ffedd5;">
                         <div>${formatMoney(scTotals[3].revTot)}</div>
-                        <div style="font-size:0.7rem;">ADR: ${scTotals[3].adrTot.toFixed(1)} €</div>
+                        <div style="font-size:0.75rem;">ADR: ${scTotals[3].adrTot.toFixed(1)} €</div>
                     </td>
                 </tr>`;
             }
@@ -2206,17 +2213,17 @@
             if (thHistRef) {
                 if (currentYear === '2026') {
                     // Para 2026: BASE 2025 es el BGT 2025 oficial exacto, sin blend
-                    thHistRef.innerHTML = `BASE ${prevYear} (Referencia)<br><span style="font-size:0.65rem; font-weight:normal; opacity:0.85;">(BGT ${prevYear} Oficial)</span>`;
+                    thHistRef.innerHTML = `BASE ${prevYear} (Referencia)<br><span style="font-size:0.75rem; font-weight:normal; opacity:0.85;">(BGT ${prevYear} Oficial)</span>`;
                 } else {
                     const histPct = Math.round(blendWeight * 100);
                     const prevPct = 100 - histPct;
-                    thHistRef.innerHTML = `BASE ${prevYear} (Referencia)<br><span style="font-size:0.65rem; font-weight:normal; opacity:0.85;">(Base Oficial Aprobada)</span>`;
+                    thHistRef.innerHTML = `BASE ${prevYear} (Referencia)<br><span style="font-size:0.75rem; font-weight:normal; opacity:0.85;">(Base Oficial Aprobada)</span>`;
                 }
             }
 
             const thObjTarget = document.getElementById('th-obj-target');
             if (thObjTarget) {
-                thObjTarget.innerHTML = `OBJETIVO ${currentYear} (Presupuesto)<br><span style="font-size:0.65rem; font-weight:normal; opacity:0.85;">(Clic en un mes para ver reparto por segmento)</span>`;
+                thObjTarget.innerHTML = `OBJETIVO ${currentYear} (Presupuesto)<br><span style="font-size:0.75rem; font-weight:normal; opacity:0.85;">(Clic en un mes para ver reparto por segmento)</span>`;
             }
 
             const detailInfoTip = document.getElementById('detailInfoTip');
@@ -2225,9 +2232,9 @@
             }
 
             document.querySelectorAll('.detail-th-prev').forEach(el => el.innerText = `Ref. ${prevYear.slice(-2)}`);
-            document.querySelectorAll('.detail-th-curr').forEach(el => el.innerHTML = `OBJ ${currentYear.slice(-2)} + <span style="font-size: 0.7rem; color: var(--primary);">REAL ${currentYear.slice(-2)}</span>`);
+            document.querySelectorAll('.detail-th-curr').forEach(el => el.innerHTML = `OBJ ${currentYear.slice(-2)} + <span style="font-size: 0.75rem; color: var(--primary);">REAL ${currentYear.slice(-2)}</span>`);
             document.querySelectorAll('.detail-th-curr-only').forEach(el => el.innerText = `OBJ ${currentYear.slice(-2)}`);
-            document.querySelectorAll('.detail-th-var').forEach(el => el.innerHTML = `Var %<br><span style="font-size:0.65rem; font-weight:normal; opacity:0.85;">Obj vs Ref</span>`);
+            document.querySelectorAll('.detail-th-var').forEach(el => el.innerHTML = `Var %<br><span style="font-size:0.75rem; font-weight:normal; opacity:0.85;">Obj vs Ref</span>`);
 
             const headerCurrYearSold = document.getElementById('header-curr-year-sold');
             if (headerCurrYearSold) headerCurrYearSold.innerText = `Vendido ${currentYear.slice(-2)}`;
@@ -2542,22 +2549,22 @@
                     const futMonthsNames = months.filter((_, idx) => idx > curM).join(', ');
                     editorSubtitle.innerHTML = `
                         <span style="display:inline-flex; align-items:center; gap:4px; margin-right:12px;">
-                            <span style="padding:1px 7px; border-radius:10px; background:#f1f5f9; color:#475569; font-weight:700; border:1px solid #cbd5e1; font-size:0.7rem;">🔒 Cerrados:</span>
+                            <span style="padding:1px 7px; border-radius:10px; background:#f1f5f9; color:#475569; font-weight:700; border:1px solid #cbd5e1; font-size:0.75rem;">🔒 Cerrados:</span>
                             <span style="font-weight:600; color:#334155;">${closedMonthsNames}</span>
                         </span>
                         <span style="display:inline-flex; align-items:center; gap:4px; margin-right:12px;">
-                            <span style="padding:1px 7px; border-radius:10px; background:#e0e7ff; color:#4338ca; font-weight:800; border:1px solid #c7d2fe; font-size:0.7rem;">⚡ En curso:</span>
+                            <span style="padding:1px 7px; border-radius:10px; background:#e0e7ff; color:#4338ca; font-weight:800; border:1px solid #c7d2fe; font-size:0.75rem;">⚡ En curso:</span>
                             <span style="font-weight:700; color:#4338ca;">${curMonthName}</span>
                         </span>
                         <span style="display:inline-flex; align-items:center; gap:4px;">
-                            <span style="padding:1px 7px; border-radius:10px; background:#f8fafc; color:#94a3b8; font-weight:600; border:1px solid #e2e8f0; font-size:0.7rem;">📅 Futuros:</span>
+                            <span style="padding:1px 7px; border-radius:10px; background:#f8fafc; color:#94a3b8; font-weight:600; border:1px solid #e2e8f0; font-size:0.75rem;">📅 Futuros:</span>
                             <span style="color:#64748b;">${futMonthsNames}</span>
                         </span>
                     `;
                 } else if (parseInt(currentYear) < curY) {
-                    editorSubtitle.innerHTML = `<span style="padding:1px 7px; border-radius:10px; background:#f1f5f9; color:#475569; font-weight:700; border:1px solid #cbd5e1; font-size:0.7rem;">🔒 Año Cerrado</span> Todos los meses corresponden a producción real consolidada.`;
+                    editorSubtitle.innerHTML = `<span style="padding:1px 7px; border-radius:10px; background:#f1f5f9; color:#475569; font-weight:700; border:1px solid #cbd5e1; font-size:0.75rem;">🔒 Año Cerrado</span> Todos los meses corresponden a producción real consolidada.`;
                 } else {
-                    editorSubtitle.innerHTML = `<span style="padding:1px 7px; border-radius:10px; background:#f8fafc; color:#94a3b8; font-weight:600; border:1px solid #e2e8f0; font-size:0.7rem;">📅 Año Futuro</span> Todos los meses corresponden a previsión presupuestaria y cartera OTB.`;
+                    editorSubtitle.innerHTML = `<span style="padding:1px 7px; border-radius:10px; background:#f8fafc; color:#94a3b8; font-weight:600; border:1px solid #e2e8f0; font-size:0.75rem;">📅 Año Futuro</span> Todos los meses corresponden a previsión presupuestaria y cartera OTB.`;
                 }
             }
 
@@ -2676,16 +2683,16 @@
                     <td onclick="openBudgetPacingModal(${i}, 'segments')" style="text-align: center; font-size: 0.8rem; font-weight: 700; background: ${cumplBg}; border-right: 1px solid #fef08a; padding: 6px 8px; cursor: pointer;"
                         title="💡 Clic para ver objetivos por segmento y plan de cumplimiento de ${months[i]} (${timing.label})">
                         <span class="pacing-clickable-badge" style="color: ${cumplColor};">${cumplPct >= 100 ? '✅' : (cumplPct >= 80 ? '🟡' : '🔴')} ${cumplPct.toFixed(1)}%</span>
-                        <span style="display: block; font-size: 0.62rem; color: #64748b; font-weight: 600; margin-top: 2px;">${cumplSub}</span>
+                        <span style="display: block; font-size: 0.75rem; color: #64748b; font-weight: 600; margin-top: 2px;">${cumplSub}</span>
                     </td>` : '';
 
                 let statusBadge = '';
                 if (timing.isClosed) {
-                    statusBadge = `<span class="month-status-pill closed" style="font-size: 0.67rem; padding: 2px 7px; border-radius: 12px; font-weight: 700; background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; display: inline-flex; align-items: center; gap: 3px;" title="Mes cerrado con producción real consolidada"><span>🔒</span> Cerrado</span>`;
+                    statusBadge = `<span class="month-status-pill closed" style="font-size: 0.75rem; padding: 2px 7px; border-radius: 12px; font-weight: 700; background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; display: inline-flex; align-items: center; gap: 3px;" title="Mes cerrado con producción real consolidada"><span>🔒</span> Cerrado</span>`;
                 } else if (timing.isCurrent) {
-                    statusBadge = `<span class="month-status-pill current" style="font-size: 0.67rem; padding: 2px 8px; border-radius: 12px; font-weight: 800; background: #e0e7ff; color: #4338ca; border: 1px solid #c7d2fe; display: inline-flex; align-items: center; gap: 3px; box-shadow: 0 1px 3px rgba(99,102,241,0.25);" title="Mes en curso: Producción a la fecha + cartera OTB en libros"><span>⚡</span> En curso</span>`;
+                    statusBadge = `<span class="month-status-pill current" style="font-size: 0.75rem; padding: 2px 8px; border-radius: 12px; font-weight: 800; background: #e0e7ff; color: #4338ca; border: 1px solid #c7d2fe; display: inline-flex; align-items: center; gap: 3px; box-shadow: 0 1px 3px rgba(99,102,241,0.25);" title="Mes en curso: Producción a la fecha + cartera OTB en libros"><span>⚡</span> En curso</span>`;
                 } else {
-                    statusBadge = `<span class="month-status-pill future" style="font-size: 0.67rem; padding: 2px 7px; border-radius: 12px; font-weight: 600; background: #f8fafc; color: #94a3b8; border: 1px solid #e2e8f0; display: inline-flex; align-items: center; gap: 3px;" title="Mes futuro: Cartera OTB en libros"><span>📅</span> Futuro</span>`;
+                    statusBadge = `<span class="month-status-pill future" style="font-size: 0.75rem; padding: 2px 7px; border-radius: 12px; font-weight: 600; background: #f8fafc; color: #94a3b8; border: 1px solid #e2e8f0; display: inline-flex; align-items: center; gap: 3px;" title="Mes futuro: Cartera OTB en libros"><span>📅</span> Futuro</span>`;
                 }
 
                 editorBody.innerHTML += `
@@ -2696,7 +2703,7 @@
                             ${statusBadge}
                         </div>
                         <div style="margin-top: 4px;">
-                            <span onclick="event.stopPropagation(); openBudgetPacingModal(${i}, 'segments');" style="display: inline-flex; align-items: center; gap: 4px; font-size: 0.65rem; font-weight: 700; color: #4338ca; background: #e0e7ff; border: 1px solid #c7d2fe; padding: 2px 7px; border-radius: 6px; cursor: pointer;" title="Ver objetivos del mes repartidos por segmento">
+                            <span onclick="event.stopPropagation(); openBudgetPacingModal(${i}, 'segments');" style="display: inline-flex; align-items: center; gap: 4px; font-size: 0.75rem; font-weight: 700; color: #4338ca; background: #e0e7ff; border: 1px solid #c7d2fe; padding: 2px 7px; border-radius: 6px; cursor: pointer;" title="Ver objetivos del mes repartidos por segmento">
                                 👥 Desglose Segmentos 🔍
                             </span>
                         </div>
@@ -2799,7 +2806,7 @@
                     <!-- Objetivo -->
                     <td style="text-align: center; white-space: nowrap; font-weight: 800; color: ${tVarRev >= 0 ? '#1e40af' : '#dc2626'}; background: #e0e7ff; padding: 6px 4px;" title="Subida total anual de ingresos: ${tVarRev >= 0 ? '+' : ''}${tVarRev.toFixed(1)}% | Media mensual aritmética: ${avgVarRev >= 0 ? '+' : ''}${avgVarRev.toFixed(1)}%">
                         <span style="font-size: 0.88rem;">${tVarRev >= 0 ? '+' : ''}${tVarRev.toFixed(1)}%</span>
-                        <div style="font-size: 0.65rem; font-weight: 600; color: #4b5563; line-height: 1.1;" title="Media mensual de subida">med. ${avgVarRev >= 0 ? '+' : ''}${avgVarRev.toFixed(1)}%</div>
+                        <div style="font-size: 0.75rem; font-weight: 600; color: #4b5563; line-height: 1.1;" title="Media mensual de subida">med. ${avgVarRev >= 0 ? '+' : ''}${avgVarRev.toFixed(1)}%</div>
                     </td>
                     <td style="text-align: right; white-space: nowrap; font-weight: 800; color: #4338ca; background: #e0e7ff; padding: 10px 10px; border-left: 1px solid #dbeafe;">${formatInt(t_rev26)} €</td>
                     <td style="text-align: right; white-space: nowrap; font-weight: 700; color: #4338ca; background: #e0e7ff; padding: 10px 10px;">${tAdr26.toFixed(1)} €</td>
@@ -3001,11 +3008,11 @@
 
                 let detailStatusBadge = '';
                 if (timing.isClosed) {
-                    detailStatusBadge = `<span style="margin-left: 6px; font-size: 0.65rem; padding: 1px 6px; border-radius: 8px; font-weight: 700; background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1;">🔒 Cerrado</span>`;
+                    detailStatusBadge = `<span style="margin-left: 6px; font-size: 0.75rem; padding: 1px 6px; border-radius: 8px; font-weight: 700; background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1;">🔒 Cerrado</span>`;
                 } else if (timing.isCurrent) {
-                    detailStatusBadge = `<span style="margin-left: 6px; font-size: 0.65rem; padding: 1px 6px; border-radius: 8px; font-weight: 800; background: #e0e7ff; color: #4338ca; border: 1px solid #c7d2fe;">⚡ En curso</span>`;
+                    detailStatusBadge = `<span style="margin-left: 6px; font-size: 0.75rem; padding: 1px 6px; border-radius: 8px; font-weight: 800; background: #e0e7ff; color: #4338ca; border: 1px solid #c7d2fe;">⚡ En curso</span>`;
                 } else {
-                    detailStatusBadge = `<span style="margin-left: 6px; font-size: 0.65rem; padding: 1px 6px; border-radius: 8px; font-weight: 600; background: #f8fafc; color: #94a3b8; border: 1px solid #e2e8f0;">📅 Futuro</span>`;
+                    detailStatusBadge = `<span style="margin-left: 6px; font-size: 0.75rem; padding: 1px 6px; border-radius: 8px; font-weight: 600; background: #f8fafc; color: #94a3b8; border: 1px solid #e2e8f0;">📅 Futuro</span>`;
                 }
 
                 // Variación Real (Vendido) vs Objetivo
@@ -3019,32 +3026,32 @@
                 
                 <td style="color:#94a3b8; font-size: 0.8rem;" class="bg-group-rev">${formatNum(h.real2025.rev[i])}€</td>
                 <td class="bg-group-rev">
-                    <div style="${isClosed ? 'font-size:0.7rem; color:#94a3b8;' : 'font-weight:600;'}">${formatNum(rev)}€</div>
-                    <div style="${isClosed ? 'font-size:1rem; color:var(--primary); font-weight:700;' : 'font-size:0.7rem; color:var(--primary); font-weight:700;'}">${formatNum(rev26Real)}€</div>
+                    <div style="${isClosed ? 'font-size:0.75rem; color:#94a3b8;' : 'font-weight:600;'}">${formatNum(rev)}€</div>
+                    <div style="${isClosed ? 'font-size:1rem; color:var(--primary); font-weight:700;' : 'font-size:0.75rem; color:var(--primary); font-weight:700;'}">${formatNum(rev26Real)}€</div>
                 </td>
                 <td class="bg-group-rev border-sep" style="font-size: 0.85rem; line-height: 1.25;">
                     <div class="${varRev >= 0 ? 'text-success' : 'text-danger'}" title="Objetivo vs Referencia anterior" style="font-weight:600;">${h.real2025.rev[i] > 0 ? (varRev > 0 ? '+' : '') + varRev.toFixed(1) + '%' : '-'}</div>
-                    ${varRevReal !== null ? `<div style="font-size: 0.7rem; color: ${varRevReal >= 0 ? '#16a34a' : '#ea580c'}; font-weight: 500;" title="Real Vendido vs Objetivo presupuestado">${varRevReal > 0 ? '+' : ''}${varRevReal.toFixed(1)}% <span style="font-size:0.6rem; opacity:0.8;">real</span></div>` : ''}
+                    ${varRevReal !== null ? `<div style="font-size: 0.75rem; color: ${varRevReal >= 0 ? '#16a34a' : '#ea580c'}; font-weight: 500;" title="Real Vendido vs Objetivo presupuestado">${varRevReal > 0 ? '+' : ''}${varRevReal.toFixed(1)}% <span style="font-size:0.75rem; opacity:0.8;">real</span></div>` : ''}
                 </td>
 
                 <td style="color:#94a3b8; font-size: 0.8rem;" class="bg-group-adr">${h.real2025.adr[i].toFixed(1)}€</td>
                 <td class="bg-group-adr">
-                    <div style="${isClosed ? 'font-size:0.7rem; color:#94a3b8;' : 'font-weight:600;'}">${adr.toFixed(2)}€</div>
-                    <div style="${isClosed ? 'font-size:1rem; color:var(--primary); font-weight:700;' : 'font-size:0.7rem; color:var(--primary);'}">${adr26Real.toFixed(1)}€</div>
+                    <div style="${isClosed ? 'font-size:0.75rem; color:#94a3b8;' : 'font-weight:600;'}">${adr.toFixed(2)}€</div>
+                    <div style="${isClosed ? 'font-size:1rem; color:var(--primary); font-weight:700;' : 'font-size:0.75rem; color:var(--primary);'}">${adr26Real.toFixed(1)}€</div>
                 </td>
                 <td class="bg-group-adr border-sep" style="font-size: 0.85rem; line-height: 1.25;">
                     <div class="${varAdr >= 0 ? 'text-success' : 'text-danger'}" title="Objetivo vs Referencia anterior" style="font-weight:600;">${h.real2025.adr[i] > 0 ? (varAdr > 0 ? '+' : '') + varAdr.toFixed(1) + '%' : '-'}</div>
-                    ${varAdrReal !== null ? `<div style="font-size: 0.7rem; color: ${varAdrReal >= 0 ? '#16a34a' : '#ea580c'}; font-weight: 500;" title="Real Vendido vs Objetivo presupuestado">${varAdrReal > 0 ? '+' : ''}${varAdrReal.toFixed(1)}% <span style="font-size:0.6rem; opacity:0.8;">real</span></div>` : ''}
+                    ${varAdrReal !== null ? `<div style="font-size: 0.75rem; color: ${varAdrReal >= 0 ? '#16a34a' : '#ea580c'}; font-weight: 500;" title="Real Vendido vs Objetivo presupuestado">${varAdrReal > 0 ? '+' : ''}${varAdrReal.toFixed(1)}% <span style="font-size:0.75rem; opacity:0.8;">real</span></div>` : ''}
                 </td>
 
                 <td style="color:#94a3b8; font-size: 0.8rem;" class="bg-group-occ">${formatNum(h.real2025.rn[i])}</td>
                 <td class="bg-group-occ">
-                    <div style="${isClosed ? 'font-size:0.7rem; color:#94a3b8;' : ''}">${formatNum(rn)}</div>
-                    <div style="${isClosed ? 'font-size:1rem; color:#c2410c; font-weight:700;' : 'font-size:0.7rem; color:#c2410c; font-weight:700;'}">${formatNum(rn26Real)}</div>
+                    <div style="${isClosed ? 'font-size:0.75rem; color:#94a3b8;' : ''}">${formatNum(rn)}</div>
+                    <div style="${isClosed ? 'font-size:1rem; color:#c2410c; font-weight:700;' : 'font-size:0.75rem; color:#c2410c; font-weight:700;'}">${formatNum(rn26Real)}</div>
                 </td>
                 <td class="bg-group-occ border-sep" style="font-size: 0.85rem; line-height: 1.25;">
                     <div class="${varRn >= 0 ? 'text-success' : 'text-danger'}" title="Objetivo vs Referencia anterior" style="font-weight:600;">${h.real2025.rn[i] > 0 ? (varRn > 0 ? '+' : '') + varRn.toFixed(1) + '%' : '-'}</div>
-                    ${varRnReal !== null ? `<div style="font-size: 0.7rem; color: ${varRnReal >= 0 ? '#16a34a' : '#ea580c'}; font-weight: 500;" title="Real Vendido vs Objetivo presupuestado">${varRnReal > 0 ? '+' : ''}${varRnReal.toFixed(1)}% <span style="font-size:0.6rem; opacity:0.8;">real</span></div>` : ''}
+                    ${varRnReal !== null ? `<div style="font-size: 0.75rem; color: ${varRnReal >= 0 ? '#16a34a' : '#ea580c'}; font-weight: 500;" title="Real Vendido vs Objetivo presupuestado">${varRnReal > 0 ? '+' : ''}${varRnReal.toFixed(1)}% <span style="font-size:0.75rem; opacity:0.8;">real</span></div>` : ''}
                 </td>
 
                 <td style="color:#94a3b8; font-size: 0.8rem;">${(h.real2025.rn[i] / h.capacity[i] * 100).toFixed(1)}%</td>
@@ -3135,22 +3142,22 @@
                     bonusSubtitle.innerHTML = `
                         <span style="color: var(--text-muted); margin-right: 4px;">Comparativa OTB (Vendido) vs Objetivo definido:</span>
                         <span style="display:inline-flex; align-items:center; gap:4px; margin-right:8px;">
-                            <span style="padding:1px 7px; border-radius:10px; background:#f1f5f9; color:#475569; font-weight:700; border:1px solid #cbd5e1; font-size:0.7rem;">🔒 Cerrados:</span>
+                            <span style="padding:1px 7px; border-radius:10px; background:#f1f5f9; color:#475569; font-weight:700; border:1px solid #cbd5e1; font-size:0.75rem;">🔒 Cerrados:</span>
                             <span style="font-weight:600; color:#334155; font-size:0.8rem;">${closedMonthsNames || 'Ninguno'}</span>
                         </span>
                         <span style="display:inline-flex; align-items:center; gap:4px; margin-right:8px;">
-                            <span style="padding:1px 7px; border-radius:10px; background:#e0e7ff; color:#4338ca; font-weight:800; border:1px solid #c7d2fe; font-size:0.7rem;">⚡ En curso:</span>
+                            <span style="padding:1px 7px; border-radius:10px; background:#e0e7ff; color:#4338ca; font-weight:800; border:1px solid #c7d2fe; font-size:0.75rem;">⚡ En curso:</span>
                             <span style="font-weight:700; color:#4338ca; font-size:0.8rem;">${curMonthName}</span>
                         </span>
                         <span style="display:inline-flex; align-items:center; gap:4px;">
-                            <span style="padding:1px 7px; border-radius:10px; background:#f8fafc; color:#94a3b8; font-weight:600; border:1px solid #e2e8f0; font-size:0.7rem;">📅 Futuros:</span>
+                            <span style="padding:1px 7px; border-radius:10px; background:#f8fafc; color:#94a3b8; font-weight:600; border:1px solid #e2e8f0; font-size:0.75rem;">📅 Futuros:</span>
                             <span style="font-weight:500; color:#64748b; font-size:0.8rem;">${months.slice(curM + 1).join(', ')}</span>
                         </span>
                     `;
                 } else if (parseInt(currentYear) < curY) {
-                    bonusSubtitle.innerHTML = `<span style="color: var(--text-muted); margin-right: 4px;">Comparativa OTB (Vendido) vs Objetivo definido:</span> <span style="padding:1px 7px; border-radius:10px; background:#f1f5f9; color:#475569; font-weight:700; border:1px solid #cbd5e1; font-size:0.7rem;">🔒 Año Cerrado</span> <span style="font-size:0.8rem; color:#475569;">Producción real consolidada de todos los meses.</span>`;
+                    bonusSubtitle.innerHTML = `<span style="color: var(--text-muted); margin-right: 4px;">Comparativa OTB (Vendido) vs Objetivo definido:</span> <span style="padding:1px 7px; border-radius:10px; background:#f1f5f9; color:#475569; font-weight:700; border:1px solid #cbd5e1; font-size:0.75rem;">🔒 Año Cerrado</span> <span style="font-size:0.8rem; color:#475569;">Producción real consolidada de todos los meses.</span>`;
                 } else {
-                    bonusSubtitle.innerHTML = `<span style="color: var(--text-muted); margin-right: 4px;">Comparativa OTB (Vendido) vs Objetivo definido:</span> <span style="padding:1px 7px; border-radius:10px; background:#f8fafc; color:#94a3b8; font-weight:600; border:1px solid #e2e8f0; font-size:0.7rem;">📅 Año Futuro</span> <span style="font-size:0.8rem; color:#64748b;">Previsión presupuestaria y cartera OTB.</span>`;
+                    bonusSubtitle.innerHTML = `<span style="color: var(--text-muted); margin-right: 4px;">Comparativa OTB (Vendido) vs Objetivo definido:</span> <span style="padding:1px 7px; border-radius:10px; background:#f8fafc; color:#94a3b8; font-weight:600; border:1px solid #e2e8f0; font-size:0.75rem;">📅 Año Futuro</span> <span style="font-size:0.8rem; color:#64748b;">Previsión presupuestaria y cartera OTB.</span>`;
                 }
             }
 
@@ -3185,14 +3192,14 @@
                 let timingBadge = '';
                 let soldSubtext = '';
                 if (timing.isClosed) {
-                    timingBadge = `<span class="month-status-pill closed" style="font-size: 0.68rem; padding: 2px 7px; border-radius: 12px; font-weight: 700; background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; display: inline-flex; align-items: center; gap: 3px;" title="Mes cerrado con producción real consolidada"><span>🔒</span> Cerrado</span>`;
-                    soldSubtext = `<div style="font-size: 0.68rem; color: #64748b; font-weight: 500;">Real Cerrado</div>`;
+                    timingBadge = `<span class="month-status-pill closed" style="font-size: 0.75rem; padding: 2px 7px; border-radius: 12px; font-weight: 700; background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; display: inline-flex; align-items: center; gap: 3px;" title="Mes cerrado con producción real consolidada"><span>🔒</span> Cerrado</span>`;
+                    soldSubtext = `<div style="font-size: 0.75rem; color: #64748b; font-weight: 500;">Real Cerrado</div>`;
                 } else if (timing.isCurrent) {
-                    timingBadge = `<span class="month-status-pill current" style="font-size: 0.68rem; padding: 2px 8px; border-radius: 12px; font-weight: 800; background: #e0e7ff; color: #4338ca; border: 1px solid #c7d2fe; display: inline-flex; align-items: center; gap: 3px; box-shadow: 0 1px 3px rgba(99,102,241,0.25);" title="Mes en curso: Producción a la fecha + cartera OTB en libros"><span>⚡</span> En curso</span>`;
-                    soldSubtext = `<div style="font-size: 0.68rem; color: #4338ca; font-weight: 700;">Real + OTB</div>`;
+                    timingBadge = `<span class="month-status-pill current" style="font-size: 0.75rem; padding: 2px 8px; border-radius: 12px; font-weight: 800; background: #e0e7ff; color: #4338ca; border: 1px solid #c7d2fe; display: inline-flex; align-items: center; gap: 3px; box-shadow: 0 1px 3px rgba(99,102,241,0.25);" title="Mes en curso: Producción a la fecha + cartera OTB en libros"><span>⚡</span> En curso</span>`;
+                    soldSubtext = `<div style="font-size: 0.75rem; color: #4338ca; font-weight: 700;">Real + OTB</div>`;
                 } else {
-                    timingBadge = `<span class="month-status-pill future" style="font-size: 0.68rem; padding: 2px 7px; border-radius: 12px; font-weight: 600; background: #f8fafc; color: #94a3b8; border: 1px solid #e2e8f0; display: inline-flex; align-items: center; gap: 3px;" title="Mes futuro: Cartera OTB en libros"><span>📅</span> Futuro</span>`;
-                    soldSubtext = `<div style="font-size: 0.68rem; color: #94a3b8; font-weight: 500;">Cartera OTB</div>`;
+                    timingBadge = `<span class="month-status-pill future" style="font-size: 0.75rem; padding: 2px 7px; border-radius: 12px; font-weight: 600; background: #f8fafc; color: #94a3b8; border: 1px solid #e2e8f0; display: inline-flex; align-items: center; gap: 3px;" title="Mes futuro: Cartera OTB en libros"><span>📅</span> Futuro</span>`;
+                    soldSubtext = `<div style="font-size: 0.75rem; color: #94a3b8; font-weight: 500;">Cartera OTB</div>`;
                 }
 
                 // Pickup HTML
@@ -3220,7 +3227,7 @@
                 </td>
                 <td style="text-align: center; padding: 10px 10px;">
                     <div class="otb-badge-mini" title="Rooms On-The-Books">
-                        <span style="font-size:0.6rem; opacity:0.7;">habs</span>
+                        <span style="font-size:0.75rem; opacity:0.7;">habs</span>
                         <span>${rnSold}</span>
                     </div>
                     ${pickupHTML}
@@ -3823,19 +3830,19 @@
                         </p>
                         <div style="display: flex; gap: 15px; justify-content: center; flex-wrap: wrap;">
                             <div style="background: #fff; padding: 10px 16px; border-radius: 10px; border: 1px solid #a7f3d0; text-align: center;">
-                                <div style="font-size: 0.7rem; color: #065f46; font-weight: 700; text-transform: uppercase;">ADR Actual</div>
+                                <div style="font-size: 0.75rem; color: #065f46; font-weight: 700; text-transform: uppercase;">ADR Actual</div>
                                 <div style="font-size: 1.1rem; font-weight: 800; color: #047857;">${soldAdr.toFixed(2)} €</div>
                             </div>
                             <div style="background: #fff; padding: 10px 16px; border-radius: 10px; border: 1px solid #a7f3d0; text-align: center;">
-                                <div style="font-size: 0.7rem; color: #065f46; font-weight: 700; text-transform: uppercase;">Habitaciones Vendidas</div>
+                                <div style="font-size: 0.75rem; color: #065f46; font-weight: 700; text-transform: uppercase;">Habitaciones Vendidas</div>
                                 <div style="font-size: 1.1rem; font-weight: 800; color: #047857;">${formatInt(soldRN)} habs</div>
                             </div>
                             <div style="background: #fff; padding: 10px 16px; border-radius: 10px; border: 1px solid #a7f3d0; text-align: center;">
-                                <div style="font-size: 0.7rem; color: #065f46; font-weight: 700; text-transform: uppercase;">Ocupación Total</div>
+                                <div style="font-size: 0.75rem; color: #065f46; font-weight: 700; text-transform: uppercase;">Ocupación Total</div>
                                 <div style="font-size: 1.1rem; font-weight: 800; color: #047857;">${soldOcc.toFixed(1)}%</div>
                             </div>
                             <div style="background: #fff; padding: 10px 16px; border-radius: 10px; border: 1px solid #a7f3d0; text-align: center;">
-                                <div style="font-size: 0.7rem; color: #065f46; font-weight: 700; text-transform: uppercase;">RevPAR Conseguido</div>
+                                <div style="font-size: 0.75rem; color: #065f46; font-weight: 700; text-transform: uppercase;">RevPAR Conseguido</div>
                                 <div style="font-size: 1.1rem; font-weight: 800; color: #047857;">${(totalCap > 0 ? (soldRev / totalCap) : 0).toFixed(2)} €</div>
                             </div>
                         </div>
@@ -3860,7 +3867,7 @@
                         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
                             <!-- Producción por día -->
                             <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.03);">
-                                <div style="font-size: 0.72rem; text-transform: uppercase; color: #64748b; font-weight: 700; display: flex; align-items: center; gap: 5px;">
+                                <div style="font-size: 0.75rem; text-transform: uppercase; color: #64748b; font-weight: 700; display: flex; align-items: center; gap: 5px;">
                                     <span>⚡</span> Producción Hab. / Día
                                 </div>
                                 <div style="font-size: 1.45rem; font-weight: 800; color: #4338ca; margin: 4px 0 2px 0;">
@@ -3873,7 +3880,7 @@
 
                             <!-- Habitaciones totales a vender -->
                             <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.03);">
-                                <div style="font-size: 0.72rem; text-transform: uppercase; color: #64748b; font-weight: 700; display: flex; align-items: center; gap: 5px;">
+                                <div style="font-size: 0.75rem; text-transform: uppercase; color: #64748b; font-weight: 700; display: flex; align-items: center; gap: 5px;">
                                     <span>🏨</span> Hab. Adicionales (Pick-up)
                                 </div>
                                 <div style="font-size: 1.45rem; font-weight: 800; color: #c2410c; margin: 4px 0 2px 0;">
@@ -3886,7 +3893,7 @@
 
                             <!-- % Ocupación en días restantes -->
                             <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.03);">
-                                <div style="font-size: 0.72rem; text-transform: uppercase; color: #64748b; font-weight: 700; display: flex; align-items: center; gap: 5px;">
+                                <div style="font-size: 0.75rem; text-transform: uppercase; color: #64748b; font-weight: 700; display: flex; align-items: center; gap: 5px;">
                                     <span>📊</span> % Ocup. Días Restantes
                                 </div>
                                 <div style="font-size: 1.45rem; font-weight: 800; color: ${finalRemainingDaysOcc > 100 ? '#ef4444' : (finalRemainingDaysOcc > 85 ? '#d97706' : '#10b981')}; margin: 4px 0 2px 0;">
@@ -3899,7 +3906,7 @@
 
                             <!-- Precio Medio necesario -->
                             <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.03);">
-                                <div style="font-size: 0.72rem; text-transform: uppercase; color: #64748b; font-weight: 700; display: flex; align-items: center; gap: 5px;">
+                                <div style="font-size: 0.75rem; text-transform: uppercase; color: #64748b; font-weight: 700; display: flex; align-items: center; gap: 5px;">
                                     <span>💰</span> Precio Medio Requerido (ADR)
                                 </div>
                                 <div style="font-size: 1.45rem; font-weight: 800; color: #0284c7; margin: 4px 0 2px 0;">
@@ -3930,13 +3937,13 @@
                     let statusBadge = '';
                     let tacticText = '';
                     if (d.free <= 10) {
-                        statusBadge = `<span style="background:#fee2e2; color:#dc2626; font-size:0.7rem; font-weight:800; padding:2px 6px; border-radius:4px;">🔴 Casi Completo</span>`;
+                        statusBadge = `<span style="background:#fee2e2; color:#dc2626; font-size:0.75rem; font-weight:800; padding:2px 6px; border-radius:4px;">🔴 Casi Completo</span>`;
                         tacticText = `<span style="color:#b91c1c; font-weight:700;">💎 Tarifa Premium ≥ <b>${d.minPrice} €</b> / Proteger últimas ${d.free} habs sin ceder precio</span>`;
                     } else if (d.free <= 20) {
-                        statusBadge = `<span style="background:#fef3c7; color:#d97706; font-size:0.7rem; font-weight:800; padding:2px 6px; border-radius:4px;">🟡 Alta Ocup.</span>`;
+                        statusBadge = `<span style="background:#fef3c7; color:#d97706; font-size:0.75rem; font-weight:800; padding:2px 6px; border-radius:4px;">🟡 Alta Ocup.</span>`;
                         tacticText = `<span style="color:#b45309; font-weight:700;">⚖️ Yielding Activo / Tarifa mín. <b>${d.minPrice} €</b></span>`;
                     } else {
-                        statusBadge = `<span style="background:#dcfce7; color:#15803d; font-size:0.7rem; font-weight:800; padding:2px 6px; border-radius:4px;">🟢 Disponible</span>`;
+                        statusBadge = `<span style="background:#dcfce7; color:#15803d; font-size:0.75rem; font-weight:800; padding:2px 6px; border-radius:4px;">🟢 Disponible</span>`;
                         tacticText = `<span style="color:#15803d; font-weight:700;">🏷️ Captar volumen a ≥ <b>${d.minPrice} €</b> (${d.free} habs libres)</span>`;
                     }
 
@@ -3944,12 +3951,12 @@
                     let priceComparisonBadge = '';
                     if (d.publishedPrice > 0) {
                         if (d.publishedPrice >= d.minPrice) {
-                            priceComparisonBadge = `<span style="color:#15803d; font-weight:700; font-size:0.7rem; display:block;" title="Tarifa actual cubre el precio mínimo">Tarifa: ${d.publishedPrice}€ ✅</span>`;
+                            priceComparisonBadge = `<span style="color:#15803d; font-weight:700; font-size:0.75rem; display:block;" title="Tarifa actual cubre el precio mínimo">Tarifa: ${d.publishedPrice}€ ✅</span>`;
                         } else {
-                            priceComparisonBadge = `<span style="color:#dc2626; font-weight:800; font-size:0.7rem; background:#fee2e2; padding:1px 5px; border-radius:4px; display:inline-block; margin-top:2px;" title="Tarifa actual inferior al mínimo requerido">⚠️ Subir (hoy ${d.publishedPrice}€)</span>`;
+                            priceComparisonBadge = `<span style="color:#dc2626; font-weight:800; font-size:0.75rem; background:#fee2e2; padding:1px 5px; border-radius:4px; display:inline-block; margin-top:2px;" title="Tarifa actual inferior al mínimo requerido">⚠️ Subir (hoy ${d.publishedPrice}€)</span>`;
                         }
                     } else {
-                        priceComparisonBadge = `<span style="color:#94a3b8; font-size:0.68rem; display:block;">mín. neto/día</span>`;
+                        priceComparisonBadge = `<span style="color:#94a3b8; font-size:0.75rem; display:block;">mín. neto/día</span>`;
                     }
 
                     return `
@@ -3958,8 +3965,8 @@
                                 ${d.dayNum} ${d.dayOfWeek}
                             </td>
                             <td style="padding: 8px 10px; text-align: center;">
-                                <span style="font-weight:700; color:#475569;">${d.booked}</span><span style="font-size:0.7rem; color:#94a3b8;">/${d.capDay}</span>
-                                <span style="font-size:0.72rem; color:#64748b; margin-left:4px;">(${d.occPct.toFixed(0)}%)</span>
+                                <span style="font-weight:700; color:#475569;">${d.booked}</span><span style="font-size:0.75rem; color:#94a3b8;">/${d.capDay}</span>
+                                <span style="font-size:0.75rem; color:#64748b; margin-left:4px;">(${d.occPct.toFixed(0)}%)</span>
                             </td>
                             <td style="padding: 8px 10px; text-align: center; font-weight: 800; color: ${d.free <= 10 ? '#dc2626' : (d.free <= 20 ? '#d97706' : '#15803d')}; background: ${d.free <= 10 ? '#fef2f2' : (d.free <= 20 ? '#fffbeb' : '#f0fdf4')};">
                                 ${d.free} libres
@@ -4006,7 +4013,7 @@
                         <div style="overflow-x: auto;">
                             <table style="width: 100%; border-collapse: collapse; font-size: 0.82rem;">
                                 <thead>
-                                    <tr style="background: #f8fafc; border-bottom: 2px solid #e2e8f0; color: #64748b; font-size: 0.72rem; text-transform: uppercase;">
+                                    <tr style="background: #f8fafc; border-bottom: 2px solid #e2e8f0; color: #64748b; font-size: 0.75rem; text-transform: uppercase;">
                                         <th style="padding: 8px 10px; text-align: left;">Fecha</th>
                                         <th style="padding: 8px 10px; text-align: center;">OTB Actual</th>
                                         <th style="padding: 8px 10px; text-align: center;">Hab. Libres</th>
@@ -4028,7 +4035,7 @@
                                         <td style="padding: 8px 10px; text-align: center; color: #4338ca;">${finalRemainingDaysOcc.toFixed(1)}% (${totalBookedInRemainingDays + Math.min(rnNeeded1, totalFreeRoomsInRemainingDays)}/${capRemaining})</td>
                                         <td style="padding: 8px 10px; text-align: center; color: #854d0e; background: #fef9c3; border-left: 1px dashed #fef08a; border-right: 1px dashed #fef08a;">
                                             <div style="font-size: 0.88rem; font-weight: 800;">${avgMinPrice.toFixed(2)} € / hab</div>
-                                            <div style="font-size: 0.7rem; color: #713f12; font-weight: 600;">(${formatMoney(totalProjectedPickupRev)})</div>
+                                            <div style="font-size: 0.75rem; color: #713f12; font-weight: 600;">(${formatMoney(totalProjectedPickupRev)})</div>
                                         </td>
                                         <td style="padding: 8px 10px; font-size: 0.75rem; color: #15803d; font-weight: 700;">
                                             ${totalProjectedPickupRev >= gapRev ? `✅ Cubre los ${formatMoney(gapRev)} pendientes` : `⚠️ Déficit de ${formatMoney(gapRev - totalProjectedPickupRev)}`}
@@ -4053,7 +4060,7 @@
                             <div>
                                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
                                     <span style="font-weight: 800; color: #4338ca; font-size: 0.9rem;">Vía Ocupación</span>
-                                    <span style="background: #eef2ff; color: #4338ca; font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 6px;">ADR Fijo: ${targetAdr.toFixed(1)}€</span>
+                                    <span style="background: #eef2ff; color: #4338ca; font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 6px;">ADR Fijo: ${targetAdr.toFixed(1)}€</span>
                                 </div>
                                 <p style="margin: 0 0 10px 0; font-size: 0.8rem; color: #64748b; line-height: 1.35;">
                                     Mantener el precio medio de presupuesto y concentrar esfuerzos en volumen de habitaciones en los días con inventario libre.
@@ -4074,7 +4081,7 @@
                             <div>
                                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
                                     <span style="font-weight: 800; color: #0369a1; font-size: 0.9rem;">Vía Tarifa / ADR</span>
-                                    <span style="background: #f0f9ff; color: #0284c7; font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 6px;">Volumen Fijo</span>
+                                    <span style="background: #f0f9ff; color: #0284c7; font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 6px;">Volumen Fijo</span>
                                 </div>
                                 <p style="margin: 0 0 10px 0; font-size: 0.8rem; color: #64748b; line-height: 1.35;">
                                     Vender solo las <b>${rnNeeded2} habitaciones</b> presupuestadas que faltan, elevando el ADR medio.
@@ -4095,7 +4102,7 @@
                             <div>
                                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
                                     <span style="font-weight: 800; color: #065f46; font-size: 0.9rem;">⭐ Mix Recomendado</span>
-                                    <span style="background: #ecfdf5; color: #059669; font-size: 0.7rem; font-weight: 800; padding: 2px 8px; border-radius: 6px;">Óptimo</span>
+                                    <span style="background: #ecfdf5; color: #059669; font-size: 0.75rem; font-weight: 800; padding: 2px 8px; border-radius: 6px;">Óptimo</span>
                                 </div>
                                 <p style="margin: 0 0 10px 0; font-size: 0.8rem; color: #64748b; line-height: 1.35;">
                                     ${recStrategyReason}
@@ -4149,7 +4156,7 @@
                                 <input type="range" id="simAdrSlider" min="30" max="250" step="1" value="${simDefaultAdr}"
                                     style="width: 100%; cursor: pointer;"
                                     oninput="recalcBudgetSimulator(true)">
-                                <div style="display: flex; justify-content: space-between; font-size: 0.7rem; color: #94a3b8;">
+                                <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: #94a3b8;">
                                     <span>30 €</span>
                                     <span>Obj: ${targetAdr.toFixed(1)} €</span>
                                     <span>250 €</span>
@@ -4169,7 +4176,7 @@
                                 <input type="range" id="simDailyRNSlider" min="0" max="${hotelRooms}" step="0.5" value="${simDefaultDailyRN}"
                                     style="width: 100%; cursor: pointer;"
                                     oninput="recalcBudgetSimulator(true)">
-                                <div style="display: flex; justify-content: space-between; font-size: 0.7rem; color: #94a3b8;">
+                                <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: #94a3b8;">
                                     <span>0 habs</span>
                                     <span>Capacidad máx: ${hotelRooms} habs/día</span>
                                 </div>
@@ -4239,21 +4246,21 @@
                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; flex-shrink: 0;">
                         <!-- Objetivo Card -->
                         <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 14px; padding: 14px;">
-                            <div style="font-size: 0.72rem; font-weight: 700; color: #1e40af; text-transform: uppercase;">Objetivo Presupuesto</div>
+                            <div style="font-size: 0.75rem; font-weight: 700; color: #1e40af; text-transform: uppercase;">Objetivo Presupuesto</div>
                             <div style="font-size: 1.35rem; font-weight: 800; color: #1e3a8a; margin: 4px 0 2px 0;">${formatMoney(targetRev)}</div>
                             <div style="font-size: 0.75rem; color: #3b82f6;">${formatInt(targetRN)} habs • ${targetAdr.toFixed(2)}€ • ${targetOcc.toFixed(1)}% occ</div>
                         </div>
 
                         <!-- Vendido Card -->
                         <div style="background: #faf5ff; border: 1px solid #e9d5ff; border-radius: 14px; padding: 14px;">
-                            <div style="font-size: 0.72rem; font-weight: 700; color: #7e22ce; text-transform: uppercase;">Vendido Actual (Real+OTB)</div>
+                            <div style="font-size: 0.75rem; font-weight: 700; color: #7e22ce; text-transform: uppercase;">Vendido Actual (Real+OTB)</div>
                             <div style="font-size: 1.35rem; font-weight: 800; color: #581c87; margin: 4px 0 2px 0;">${formatMoney(soldRev)}</div>
                             <div style="font-size: 0.75rem; color: #9333ea;">${cumplPct.toFixed(1)}% cumplido • ${formatInt(soldRN)} habs</div>
                         </div>
 
                         <!-- Falta / Gap Card -->
                         <div style="background: ${gapRev <= 0 ? '#f0fdf4' : '#fef2f2'}; border: 1px solid ${gapRev <= 0 ? '#bbf7d0' : '#fecaca'}; border-radius: 14px; padding: 14px;">
-                            <div style="font-size: 0.72rem; font-weight: 700; color: ${gapRev <= 0 ? '#166534' : '#991b1b'}; text-transform: uppercase;">
+                            <div style="font-size: 0.75rem; font-weight: 700; color: ${gapRev <= 0 ? '#166534' : '#991b1b'}; text-transform: uppercase;">
                                 ${gapRev <= 0 ? 'Superávit Actual' : 'Falta por Facturar (Gap)'}
                             </div>
                             <div style="font-size: 1.35rem; font-weight: 800; color: ${gapRev <= 0 ? '#15803d' : '#b91c1c'}; margin: 4px 0 2px 0;">
@@ -4266,7 +4273,7 @@
 
                         <!-- Tiempo y Capacidad Card -->
                         <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px;">
-                            <div style="font-size: 0.72rem; font-weight: 700; color: #64748b; text-transform: uppercase;">Tiempo y Capacidad</div>
+                            <div style="font-size: 0.75rem; font-weight: 700; color: #64748b; text-transform: uppercase;">Tiempo y Capacidad</div>
                             <div style="font-size: 1.35rem; font-weight: 800; color: #334155; margin: 4px 0 2px 0;">${daysRemaining} días rest.</div>
                             <div style="font-size: 0.75rem; color: #64748b;">Libres: ${formatInt(capFreeRemaining)} habs • Total: ${formatInt(totalCap)}</div>
                         </div>
@@ -4697,7 +4704,7 @@
                 const hasChannels = seg.channels && seg.channels.length > 1;
                 const isExpanded = expandedSegs.has(seg.name);
                 const expandBtn = hasChannels 
-                    ? `<button onclick="toggleBudgetSegmentChannels('${seg.name}')" style="background: rgba(99,102,241,0.1); border: 1px solid rgba(99,102,241,0.25); color: var(--primary); padding: 1px 6px; border-radius: 4px; font-size: 0.7rem; cursor: pointer; line-height: 1; margin-right: 6px;" title="Ver canales del segmento">${isExpanded ? '▼' : '▶'}</button>` 
+                    ? `<button onclick="toggleBudgetSegmentChannels('${seg.name}')" style="background: rgba(99,102,241,0.1); border: 1px solid rgba(99,102,241,0.25); color: var(--primary); padding: 1px 6px; border-radius: 4px; font-size: 0.75rem; cursor: pointer; line-height: 1; margin-right: 6px;" title="Ver canales del segmento">${isExpanded ? '▼' : '▶'}</button>` 
                     : '';
 
                 const dispTargetRev = isNetView ? seg.netTargetRev : seg.targetRev;
@@ -4710,15 +4717,15 @@
                                 ${expandBtn}
                                 <span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: ${seg.color};"></span>
                                 <span>${seg.name}</span>
-                                ${hasChannels ? `<span style="font-size:0.65rem; color:#64748b; font-weight:normal;">(${seg.channels.length} can.)</span>` : ''}
-                                ${seg.name === 'GRUPOS' ? '<span style="background: #e0e7ff; color: #3730a3; padding: 2px 7px; border-radius: 6px; font-size: 0.65rem; font-weight: 800; border: 1px solid #c7d2fe;" title="Este objetivo anual y mensual es la fuente oficial que se fija para Nexus Groups">🔗 Nexus Groups</span>' : ''}
+                                ${hasChannels ? `<span style="font-size:0.75rem; color:#64748b; font-weight:normal;">(${seg.channels.length} can.)</span>` : ''}
+                                ${seg.name === 'GRUPOS' ? '<span style="background: #e0e7ff; color: #3730a3; padding: 2px 7px; border-radius: 6px; font-size: 0.75rem; font-weight: 800; border: 1px solid #c7d2fe;" title="Este objetivo anual y mensual es la fuente oficial que se fija para Nexus Groups">🔗 Nexus Groups</span>' : ''}
                             </div>
                         </td>
 
                         <!-- Histórico Ref -->
                         <td style="padding: 10px 8px; text-align: right; color: #475569; font-size: 0.82rem; background: #f8fafc;">
                             <div style="font-weight: 700;">${formatMoney(seg.histRev)}</div>
-                            <div style="font-size: 0.72rem; color: #94a3b8;">${formatInt(seg.histRN)} habs • ${seg.histAdr.toFixed(1)}€</div>
+                            <div style="font-size: 0.75rem; color: #94a3b8;">${formatInt(seg.histRN)} habs • ${seg.histAdr.toFixed(1)}€</div>
                         </td>
                         <td style="padding: 10px 8px; text-align: center; color: #64748b; font-size: 0.78rem; background: #f8fafc; border-right: 1px solid #cbd5e1;">
                             ${shareHistPct}%
@@ -4757,7 +4764,7 @@
                         <!-- Comisiones y Margen Neto -->
                         <td style="padding: 10px 8px; text-align: center; font-size: 0.78rem; background: #fdf4ff; color: ${seg.commissionPct > 0 ? '#dc2626' : '#64748b'}; font-weight: 600;">
                             ${seg.commissionPct > 0 ? '-' + formatMoney(seg.commissionAmount) : '0 €'}
-                            <div style="font-size: 0.68rem; color: ${seg.netMarginPct < 85 ? '#dc2626' : '#059669'}; font-weight: 700;">${seg.netMarginPct.toFixed(1)}% mrg</div>
+                            <div style="font-size: 0.75rem; color: ${seg.netMarginPct < 85 ? '#dc2626' : '#059669'}; font-weight: 700;">${seg.netMarginPct.toFixed(1)}% mrg</div>
                         </td>
                         <td style="padding: 10px 8px; text-align: center; font-weight: 700; color: #6b21a8; background: #fdf4ff; white-space: nowrap;">
                             ${sharePct}%
@@ -4769,7 +4776,7 @@
                         <!-- Seguimiento Actual / OTB -->
                         <td style="padding: 10px 8px; text-align: right; color: #0f172a; font-size: 0.82rem; white-space: nowrap;">
                             <div style="font-weight: 800;">${seg.actualRev > 0 ? formatMoney(seg.actualRev) : '<span style="color:#94a3b8; font-weight:normal;">0 €</span>'}</div>
-                            <div style="font-size: 0.72rem; color: #64748b;">${seg.actualRN > 0 ? formatInt(seg.actualRN) + ' habs' : ''}</div>
+                            <div style="font-size: 0.75rem; color: #64748b;">${seg.actualRN > 0 ? formatInt(seg.actualRN) + ' habs' : ''}</div>
                         </td>
                         <td style="padding: 10px 8px; text-align: center; white-space: nowrap;">
                             <div style="display: flex; align-items: center; justify-content: center; gap: 6px;">
@@ -4795,11 +4802,11 @@
                                 <td style="padding: 6px 12px 6px 36px; border-left: 3px solid var(--primary); font-weight: 600; color: #334155;">
                                     <span style="color: var(--primary); margin-right: 4px;">↳</span>
                                     <span>${ch.name}</span>
-                                    <span style="font-size: 0.65rem; color: #64748b; margin-left: 4px;">(${ch.commissionPct}% com.)</span>
+                                    <span style="font-size: 0.75rem; color: #64748b; margin-left: 4px;">(${ch.commissionPct}% com.)</span>
                                 </td>
                                 <td style="padding: 6px 8px; text-align: right; color: #64748b;">
                                     ${formatMoney(ch.histRev)}
-                                    <div style="font-size: 0.68rem; color: #94a3b8;">${formatInt(ch.histRN)} RN • ${ch.histAdr.toFixed(1)}€</div>
+                                    <div style="font-size: 0.75rem; color: #94a3b8;">${formatInt(ch.histRN)} RN • ${ch.histAdr.toFixed(1)}€</div>
                                 </td>
                                 <td style="padding: 6px 8px; text-align: center; color: #94a3b8; border-right: 1px solid #cbd5e1;">—</td>
                                 <td style="padding: 6px 8px; text-align: right; font-weight: 700; color: ${isNetView ? '#059669' : '#6b21a8'};">
@@ -4813,7 +4820,7 @@
                                 </td>
                                 <td style="padding: 6px 8px; text-align: center; color: ${ch.commissionAmount > 0 ? '#dc2626' : '#64748b'};">
                                     ${ch.commissionAmount > 0 ? '-' + formatMoney(ch.commissionAmount) : '0 €'}
-                                    <div style="font-size: 0.65rem; color: ${ch.netMarginPct < 85 ? '#dc2626' : '#059669'}; font-weight: 700;">${ch.netMarginPct.toFixed(1)}% mrg</div>
+                                    <div style="font-size: 0.75rem; color: ${ch.netMarginPct < 85 ? '#dc2626' : '#059669'}; font-weight: 700;">${ch.netMarginPct.toFixed(1)}% mrg</div>
                                 </td>
                                 <td style="padding: 6px 8px; text-align: center; color: #64748b;">
                                     ${seg.targetRev > 0 ? ((ch.targetRev / seg.targetRev) * 100).toFixed(0) + '%' : '—'}
@@ -4845,10 +4852,10 @@
                                     <span style="background: ${hotel.toLowerCase().includes('cumbria') ? '#ecfdf5' : '#eef2ff'}; color: ${hotel.toLowerCase().includes('cumbria') ? '#047857' : '#3730a3'}; border: 1px solid ${hotel.toLowerCase().includes('cumbria') ? '#a7f3d0' : '#c7d2fe'}; padding: 2px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 800;">🏨 ${hotel}</span>
                                 </h3>
                                 <div style="display: inline-flex; background: #f1f5f9; padding: 2px; border-radius: 8px; border: 1px solid #cbd5e1; margin-left: 6px;">
-                                    <button onclick="setBudgetNetMode(false)" style="background: ${!isNetView ? '#ffffff' : 'transparent'}; color: ${!isNetView ? '#4338ca' : '#64748b'}; border: none; padding: 3px 10px; border-radius: 6px; font-size: 0.72rem; font-weight: 700; cursor: pointer; box-shadow: ${!isNetView ? '0 1px 3px rgba(0,0,0,0.1)' : 'none'};">
+                                    <button onclick="setBudgetNetMode(false)" style="background: ${!isNetView ? '#ffffff' : 'transparent'}; color: ${!isNetView ? '#4338ca' : '#64748b'}; border: none; padding: 3px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; cursor: pointer; box-shadow: ${!isNetView ? '0 1px 3px rgba(0,0,0,0.1)' : 'none'};">
                                         Bruto
                                     </button>
-                                    <button onclick="setBudgetNetMode(true)" style="background: ${isNetView ? '#ffffff' : 'transparent'}; color: ${isNetView ? '#059669' : '#64748b'}; border: none; padding: 3px 10px; border-radius: 6px; font-size: 0.72rem; font-weight: 700; cursor: pointer; box-shadow: ${isNetView ? '0 1px 3px rgba(0,0,0,0.1)' : 'none'};">
+                                    <button onclick="setBudgetNetMode(true)" style="background: ${isNetView ? '#ffffff' : 'transparent'}; color: ${isNetView ? '#059669' : '#64748b'}; border: none; padding: 3px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; cursor: pointer; box-shadow: ${isNetView ? '0 1px 3px rgba(0,0,0,0.1)' : 'none'};">
                                         💎 Neto
                                     </button>
                                 </div>
@@ -4906,7 +4913,7 @@
                     <div style="overflow-x: auto;">
                         <table style="width: 100%; border-collapse: collapse; font-size: 0.82rem;">
                             <thead>
-                                <tr style="background: #f8fafc; border-bottom: 2px solid #e2e8f0; color: #475569; font-size: 0.72rem; text-transform: uppercase;">
+                                <tr style="background: #f8fafc; border-bottom: 2px solid #e2e8f0; color: #475569; font-size: 0.75rem; text-transform: uppercase;">
                                     <th style="padding: 10px 12px; text-align: left;">Segmento / Canal</th>
                                     <th colspan="2" style="padding: 8px 10px; text-align: center; background: #f1f5f9; border-right: 1px solid #cbd5e1; color: #334155;">
                                         Histórico Base (${histYear})
@@ -4918,7 +4925,7 @@
                                         📊 Seguimiento Actual (Real + OTB)
                                     </th>
                                 </tr>
-                                <tr style="background: #f8fafc; border-bottom: 1px solid #cbd5e1; font-size: 0.7rem; color: #64748b;">
+                                <tr style="background: #f8fafc; border-bottom: 1px solid #cbd5e1; font-size: 0.75rem; color: #64748b;">
                                     <th style="padding: 6px 12px; text-align: left;">Nombre Canal</th>
                                     <th style="padding: 6px 8px; text-align: right; background: #f1f5f9;">Producción</th>
                                     <th style="padding: 6px 8px; text-align: center; background: #f1f5f9; border-right: 1px solid #cbd5e1;">Cuota</th>
@@ -4940,7 +4947,7 @@
                                 <tr>
                                     <td style="padding: 10px 12px; text-align: left; color: #0f172a;">
                                         <div>TOTAL SEGMENTOS</div>
-                                        <div style="font-size: 0.7rem; font-weight: 600; color: #64748b;">(Objetivo Mes: ${formatMoney(targetRev)})</div>
+                                        <div style="font-size: 0.75rem; font-weight: 600; color: #64748b;">(Objetivo Mes: ${formatMoney(targetRev)})</div>
                                     </td>
                                     <td style="padding: 10px 8px; text-align: right; color: #475569; background: #f1f5f9;">
                                         ${formatMoney(segments.reduce((s, x) => s + x.histRev, 0))}
@@ -4959,7 +4966,7 @@
                                     </td>
                                     <td style="padding: 10px 8px; text-align: center; color: #dc2626; background: #fdf4ff; font-size: 0.82rem;">
                                         -${formatMoney(sumCommissions)}
-                                        <div style="font-size: 0.68rem; color: #059669; font-weight: 700;">${totalAvgMarginPct.toFixed(1)}% mrg</div>
+                                        <div style="font-size: 0.75rem; color: #059669; font-weight: 700;">${totalAvgMarginPct.toFixed(1)}% mrg</div>
                                     </td>
                                     <td style="padding: 10px 8px; text-align: center; color: #6b21a8; background: #fdf4ff;">
                                         100%
@@ -5617,7 +5624,7 @@ Generado con CapaSuite Presupuestos.`;
                 <div>
                     <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                         <h2 id="scDetailTitle" style="margin:0; font-size:1.35rem; color:#0f172a; font-weight:800;">Opción B: Lógica de Mercado</h2>
-                        <span id="scDetailBadge" style="background:#6366f1; color:#fff; font-size:0.7rem; font-weight:800; padding:3px 10px; border-radius:20px; text-transform:uppercase;">⭐ Recomendado</span>
+                        <span id="scDetailBadge" style="background:#6366f1; color:#fff; font-size:0.75rem; font-weight:800; padding:3px 10px; border-radius:20px; text-transform:uppercase;">⭐ Recomendado</span>
                         <span id="scDetailYear" style="background:rgba(99,102,241,0.1); color:var(--primary); font-size:0.8rem; font-weight:800; padding:2px 8px; border-radius:6px;">2027</span>
                     </div>
                     <p id="scDetailDesc" style="margin: 6px 0 0 0; font-size: 0.85rem; color: #64748b;">
@@ -5700,19 +5707,19 @@ Generado con CapaSuite Presupuestos.`;
                             <th id="matrixThBase" style="padding:10px; background:#fefafa; color:#991b1b; text-align:right;">Base Ref</th>
                             <th style="padding:10px; background:#f8fafc; color:#334155; text-align:right;">
                                 <div style="font-weight:700;">Opción A (Conservador)</div>
-                                <span style="font-size:0.65rem; color:#64748b; font-weight:normal;">+4.5% Rev</span>
+                                <span style="font-size:0.75rem; color:#64748b; font-weight:normal;">+4.5% Rev</span>
                             </th>
                             <th style="padding:10px; background:#eef2ff; color:#4338ca; border-left:2px solid #6366f1; border-right:2px solid #6366f1; text-align:right;">
                                 <div style="font-weight:800;">⭐ Opción B (Lógica)</div>
-                                <span style="font-size:0.65rem; color:#6366f1; font-weight:bold;">+7.5% Rev (Recomendado)</span>
+                                <span style="font-size:0.75rem; color:#6366f1; font-weight:bold;">+7.5% Rev (Recomendado)</span>
                             </th>
                             <th style="padding:10px; background:#f0f9ff; color:#0369a1; text-align:right;">
                                 <div style="font-weight:700;">Opción C (Maximizar)</div>
-                                <span style="font-size:0.65rem; color:#0284c7; font-weight:normal;">+12.0% Rev</span>
+                                <span style="font-size:0.75rem; color:#0284c7; font-weight:normal;">+12.0% Rev</span>
                             </th>
                             <th style="padding:10px; background:#fff7ed; color:#c2410c; text-align:right;">
                                 <div style="font-weight:700;">Opción D (Yield)</div>
-                                <span style="font-size:0.65rem; color:#ea580c; font-weight:normal;">+15.0% Rev</span>
+                                <span style="font-size:0.75rem; color:#ea580c; font-weight:normal;">+15.0% Rev</span>
                             </th>
                         </tr>
                     </thead>

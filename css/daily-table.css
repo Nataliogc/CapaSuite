@@ -38,11 +38,11 @@
 #viewContainerDaily #dataTable th.th-date          { width: 118px; }
 #viewContainerDaily #dataTable th.th-active-hotel,
 #viewContainerDaily #dataTable th.th-sibling-hotel { width: 104px; white-space: normal !important; }
-#viewContainerDaily #dataTable th.th-occ           { width: 66px; }
-#viewContainerDaily #dataTable th.th-pickup        { width: 58px; }
+#viewContainerDaily #dataTable th.th-occ           { width: 74px; }
+#viewContainerDaily #dataTable th.th-pickup        { width: 56px; }
 #viewContainerDaily #dataTable th.th-days-out      { width: 72px; }
-#viewContainerDaily #dataTable th.th-market        { width: 58px; }
-#viewContainerDaily #dataTable th.th-gap           { width: 66px; }
+#viewContainerDaily #dataTable th.th-market        { width: 64px; }
+#viewContainerDaily #dataTable th.th-gap           { width: 62px; }
 #viewContainerDaily #dataTable th.th-action        { width: 224px; }
 #viewContainerDaily #dataTable th.th-comp          { width: 65px; }
 
@@ -74,7 +74,7 @@
 #viewContainerDaily #dataTable thead th {
     background: var(--dt-head);
     color: var(--text-muted);
-    font-size: 0.6rem;
+    font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.05em;
     padding: 10px 4px;
@@ -96,7 +96,7 @@
 }
 
 #viewContainerDaily #dataTable thead th.th-comp {
-    font-size: 0.6rem;
+    font-size: 0.75rem;
     font-weight: 600;
     letter-spacing: 0.02em;
     white-space: normal !important; /* el <style> de la página fuerza nowrap */
@@ -170,7 +170,7 @@
     margin-left: 4px;
     padding: 0 4px;
     border-radius: 4px;
-    font-size: 0.6rem;
+    font-size: 0.75rem;
     font-weight: 700;
     line-height: 1.55;
     vertical-align: middle;
@@ -203,7 +203,7 @@
     text-align: left;
 }
 #viewContainerDaily .occ-val small {
-    font-size: 0.65rem;
+    font-size: 0.75rem;
     font-weight: 700;
     color: var(--text-muted);
     margin-left: 1px;
@@ -233,7 +233,7 @@
     min-width: 40px;
     padding: 3px 2px;
     border-radius: 99px;
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     line-height: 1.2;
@@ -264,7 +264,7 @@
     color: var(--text-main);
 }
 #viewContainerDaily #dataTable .gap-badge {
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     font-weight: 800;
     padding: 3px 6px;
     min-width: 44px;
@@ -297,24 +297,26 @@
     font-size: 1rem;
 }
 #viewContainerDaily .yield-pill-badge {
-    font-size: 0.6rem;
+    font-size: 0.75rem;
     letter-spacing: 0.06em;
     padding: 3px 7px;
     border-radius: 99px;
 }
 #viewContainerDaily .yield-pill-sub {
-    font-size: 0.66rem;
+    font-size: 0.75rem;
 }
 #viewContainerDaily .yield-pill-trigger {
     flex: 1 1 auto;
     min-width: 0;
     max-width: none;
+    white-space: normal !important; /* los avisos largos pasan a dos líneas en vez de cortarse */
+    line-height: 1.25;
     text-align: left;
     font-weight: 600;
     color: var(--text-muted);
 }
 #viewContainerDaily .yield-pill-calc {
-    font-size: 0.58rem;
+    font-size: 0.75rem;
     opacity: 0.85;
     border-top-style: solid;
     border-top-color: color-mix(in srgb, var(--text-muted) 18%, transparent);
@@ -331,14 +333,14 @@
     font-weight: 700;
 }
 #viewContainerDaily .comp-rooms {
-    font-size: 0.58rem;
+    font-size: 0.75rem;
     font-weight: 700;
     color: var(--purple);
     margin-top: 2px;
     opacity: 0.85;
 }
 #viewContainerDaily #dataTable .price-sold {
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     padding: 2px 7px;
     border-radius: 99px;
 }

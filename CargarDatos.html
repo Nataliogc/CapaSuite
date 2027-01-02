@@ -9,19 +9,19 @@
     <script src="js/chart.js"></script>
     <script src="js/xlsx.full.min.js"></script>
     <script src="js/state.js"></script>
-    <script src="js/storage.js?v=20270102-1618"></script>
+    <script src="js/storage.js?v=20270102-1630"></script>
     <script src="js/revenue-history.js?v=20261016-2"></script>
     <script src="js/daily-pickup.js"></script>
-    <script src="js/segment-analysis.js?v=20270102-1618"></script>
-    <script src="js/segment-review.js?v=20270102-1618"></script>
+    <script src="js/segment-analysis.js?v=20270102-1630"></script>
+    <script src="js/segment-review.js?v=20270102-1630"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-    <script src="js/version.js?v=20270102-1618"></script>
-    <script src="js/nav.js?v=20270102-1618"></script>
+    <script src="js/version.js?v=20270102-1630"></script>
+    <script src="js/nav.js?v=20270102-1630"></script>
     <script src="js/pricing-intelligence.js"></script>
     <script src="js/fflate.js"></script>
-    <script src="js/firebase-auth.js?v=20270102-1618"></script>
+    <script src="js/firebase-auth.js?v=20270102-1630"></script>
     <script src="js/theme-manager.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
     <style>
@@ -280,7 +280,7 @@
         }
         .logout-btn {
             color: #ef4444;
-            font-size: 0.7rem;
+            font-size: 0.75rem;
             font-weight: 800;
             text-transform: uppercase;
             cursor: pointer;
@@ -512,7 +512,7 @@
         .top-nav a {
             color: #94a3b8;
             text-decoration: none;
-            font-size: 11px;
+            font-size: 12px;
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.8px;
@@ -550,7 +550,7 @@
             color: #ef4444;
             cursor: pointer;
             text-decoration: underline;
-            font-size: 0.7rem;
+            font-size: 0.75rem;
             font-weight: 700;
         }
 
@@ -662,8 +662,15 @@
                 transform: rotate(360deg);
             }
         }
+        /* Estos paneles son blancos también en modo oscuro: usan la paleta clara para que el texto se lea */
+        [data-theme="dark"] :is(.modal-content, .upload-zone, .hotel-selector, select, #db-summary-container, .history, .toast, [style*="background:#fff;"], [style*="background:white;"], [style*="background:#f8fafc;"], [style*="background:#f1f5f9;"], [style*="background:#f0fdf4;"], [style*="background:#fffbeb;"], [style*="background:#f5f7ff;"], [style*="background:#fffafb;"], [style*="background:#f0f9ff;"], [style*="background:linear-gradient(135deg, #f8fafc"], [style*="background: #fff;"], [style*="background: white;"], [style*="background: #f8fafc;"], [style*="background: #f1f5f9;"], [style*="background: #f0fdf4;"], [style*="background: #fffbeb;"], [style*="background: #f5f7ff;"], [style*="background: #fffafb;"], [style*="background: #f0f9ff;"], [style*="background: linear-gradient(135deg, #f8fafc"], [style*="background-color: #fff;"], [style*="background-color: white;"], [style*="background-color: #f8fafc;"], [style*="background-color: #f1f5f9;"], [style*="background-color: #f0fdf4;"], [style*="background-color: #fffbeb;"], [style*="background-color: #f5f7ff;"], [style*="background-color: #fffafb;"], [style*="background-color: #f0f9ff;"], [style*="background-color: linear-gradient(135deg, #f8fafc"]) {
+            --primary: #4f46e5; --secondary: #047857; --success: #047857; --danger: #b91c1c; --warning: #b45309;
+            --text-main: #1e293b; --text-muted: #64748b; --border: #e2e8f0;
+            --bg-surface: #ffffff; --bg-card: #ffffff; --table-header: #f1f5f9; --table-row: #ffffff; --table-row-hover: #f8fafc;
+            color: var(--text-main);
+        }
     </style>
-    <link rel="stylesheet" href="css/nav.css?v=20270102-1618">
+    <link rel="stylesheet" href="css/nav.css?v=20270102-1630">
 </head>
 
 <body style="padding: 0;">
@@ -686,7 +693,7 @@
         </div>
         <div class="nav-user">
             <div class="user-chip">
-                <div class="app-version-badge" style="padding:2px 8px; font-size:0.72rem;" title="CapaSuite v2.7.68">
+                <div class="app-version-badge" style="padding:2px 8px; font-size:0.75rem;" title="CapaSuite v2.7.68">
                     <span class="version-dot" style="width:6px; height:6px;"></span>
                     <span>v2.7.68</span>
                 </div>
@@ -1067,13 +1074,13 @@
                         habitaciones para el cálculo de ocupación.</p>
                     <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
                         <div>
-                            <label style="font-size:0.7rem; font-weight:600;">Guadiana</label>
+                            <label style="font-size:0.75rem; font-weight:600;">Guadiana</label>
                             <input type="number" id="roomsGuadiana" value="108"
                                 style="width:100%; padding:5px; border-radius:5px; border:1px solid #cbd5e1;"
                                 onchange="saveOptions()">
                         </div>
                         <div>
-                            <label style="font-size:0.7rem; font-weight:600;">Cumbria</label>
+                            <label style="font-size:0.75rem; font-weight:600;">Cumbria</label>
                             <input type="number" id="roomsCumbria" value="59"
                                 style="width:100%; padding:5px; border-radius:5px; border:1px solid #cbd5e1;"
                                 onchange="saveOptions()">
@@ -1132,7 +1139,7 @@
                 </button>
             </div>
             <p id="cloud-status-text"
-                style="font-size: 0.7rem; color: var(--secondary); margin-top: 10px; font-weight: 500;">
+                style="font-size: 0.75rem; color: var(--secondary); margin-top: 10px; font-weight: 500;">
                 Conectado como: Cargando...
             </p>
             <script>
@@ -1174,7 +1181,7 @@
                         ⚠️ Borrar TODO
                     </button>
                 </div>
-                <p style="font-size: 0.7rem; color: var(--text-muted); margin-top: 10px;">
+                <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 10px;">
                     * Esto NO afectará a tus datos de Análisis de Competencia ni a los Presupuestos.
                 </p>
             </div>
@@ -1617,7 +1624,7 @@
                     <div style="display:flex; align-items:center; gap:8px;">
                         <span style="font-size:1.25rem; line-height:1;">✅</span>
                         <div style="text-align:left; line-height:1.2;">
-                            <div style="font-size:0.65rem; font-weight:800; color:#047857; letter-spacing:0.6px;">HOTEL RECONOCIDO AUTOMÁTICAMENTE</div>
+                            <div style="font-size:0.75rem; font-weight:800; color:#047857; letter-spacing:0.6px;">HOTEL RECONOCIDO AUTOMÁTICAMENTE</div>
                             <div style="font-size:1rem; font-weight:900; color:#064e3b;">${fullHotelName}</div>
                         </div>
                     </div>
@@ -3816,7 +3823,7 @@
                     Archivo: -</div>
                 <div style="display: flex; flex-direction: column; gap: 10px;">
                     <div>
-                        <label style="font-size: 0.7rem; font-weight: 800; color: #0369a1; text-transform: uppercase; display: block; margin-bottom: 4px;">Tipo de Informe (Verifica o cámbialo aquí):</label>
+                        <label style="font-size: 0.75rem; font-weight: 800; color: #0369a1; text-transform: uppercase; display: block; margin-bottom: 4px;">Tipo de Informe (Verifica o cámbialo aquí):</label>
                         <select id="modalTypeSelector" onchange="onModalTypeChange(this.value)"
                             style="width: 100%; padding: 8px 10px; border-radius: 8px; border: 1.5px solid #7dd3fc; font-weight: 700; color: #0284c7; background: white; font-family: 'Outfit', sans-serif; font-size: 0.85rem; cursor: pointer;">
                             <option value="Prod">📈 Producción Real (Cierre diario/mensual)</option>
@@ -3835,27 +3842,27 @@
             <div
                 style="margin-top: 10px; padding: 12px; background: #f8fafc; border-radius: 12px; border: 1.5px solid #e2e8f0; text-align: left; margin-bottom: 25px;">
                 <label id="manualPeriodLabel"
-                    style="font-size: 0.7rem; font-weight: 800; color: var(--primary); display: block; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px;">📅
+                    style="font-size: 0.75rem; font-weight: 800; color: var(--primary); display: block; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px;">📅
                     Periodo Detectado (Puedes corregirlo):</label>
                 <div style="display: flex; gap: 8px; align-items: center;">
                     <input type="text" id="manualPeriodInput" placeholder="DD-MM-YYYY"
                         style="flex: 1; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; font-family: 'Outfit', sans-serif; font-weight: 600; color: var(--text-main);">
                 </div>
-                <small id="manualPeriodHelp" style="color: var(--text-muted); font-size: 0.65rem; margin-top: 4px; display: block;">Si el
+                <small id="manualPeriodHelp" style="color: var(--text-muted); font-size: 0.75rem; margin-top: 4px; display: block;">Si el
                     archivo es un rango, pon la fecha final o deseada.</small>
             </div>
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 25px; align-items: stretch;">
                 <button id="btnConfirmGuadiana" class="btn" onclick="confirmHotelUpload('Guadiana')"
                     style="padding: 14px 10px; height: auto; flex-direction: column; gap: 8px; display: flex; align-items: center; justify-content: center; transition: all 0.3s ease; position: relative; border-radius: 14px;">
-                    <span id="badgeConfirmGuadiana" style="display: none; background: #ffffff; color: #047857; font-size: 0.65rem; font-weight: 900; padding: 3px 8px; border-radius: 999px; letter-spacing: 0.4px; box-shadow: 0 2px 5px rgba(0,0,0,0.12);">✓ RECONOCIDO</span>
+                    <span id="badgeConfirmGuadiana" style="display: none; background: #ffffff; color: #047857; font-size: 0.75rem; font-weight: 900; padding: 3px 8px; border-radius: 999px; letter-spacing: 0.4px; box-shadow: 0 2px 5px rgba(0,0,0,0.12);">✓ RECONOCIDO</span>
                     <img src="Imagen/logo-guadiana.svg" style="height: 42px; width: auto; max-width: 115px; object-fit: contain; background: #ffffff; padding: 5px 10px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.08);"
                         alt="Guadiana">
                     <span style="font-size: 0.9rem; font-weight: 800;">Hotel Guadiana</span>
                 </button>
                 <button id="btnConfirmCumbria" class="btn" onclick="confirmHotelUpload('Cumbria')"
                     style="padding: 14px 10px; height: auto; flex-direction: column; gap: 8px; display: flex; align-items: center; justify-content: center; background: #6366f1; transition: all 0.3s ease; position: relative; border-radius: 14px;">
-                    <span id="badgeConfirmCumbria" style="display: none; background: #ffffff; color: #047857; font-size: 0.65rem; font-weight: 900; padding: 3px 8px; border-radius: 999px; letter-spacing: 0.4px; box-shadow: 0 2px 5px rgba(0,0,0,0.12);">✓ RECONOCIDO</span>
+                    <span id="badgeConfirmCumbria" style="display: none; background: #ffffff; color: #047857; font-size: 0.75rem; font-weight: 900; padding: 3px 8px; border-radius: 999px; letter-spacing: 0.4px; box-shadow: 0 2px 5px rgba(0,0,0,0.12);">✓ RECONOCIDO</span>
                     <img src="Imagen/logo-cumbria.svg" style="height: 42px; width: auto; max-width: 115px; object-fit: contain; background: #ffffff; padding: 5px 10px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.08);"
                         alt="Cumbria">
                     <span style="font-size: 0.9rem; font-weight: 800;">Hotel Cumbria</span>

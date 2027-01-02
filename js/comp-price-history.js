@@ -196,11 +196,11 @@
         if (lastCapture) {
             const newest = list.length ? list[0][0] : null;
             const same = newest !== null && newest !== undefined && Math.abs(lastCapture - newest) < 60000;
-            foot += `<div style="margin-top:6px;padding-top:6px;border-top:1px dashed var(--border,#e2e8f0);font-size:11px;color:var(--text-muted,#64748b);">` +
+            foot += `<div style="margin-top:6px;padding-top:6px;border-top:1px dashed var(--border,#e2e8f0);font-size:12px;color:var(--text-muted,#64748b);">` +
                 `Última captura de tarifas: <b>${esc(fmtTs(lastCapture))}</b>${(list.length && !same && newest && lastCapture > newest) ? ' · sin cambios desde entonces' : ''}</div>`;
         }
         if (tableVal !== undefined && list.length && tableVal !== list[0][1]) {
-            foot += `<div style="margin-top:4px;font-size:11px;font-weight:700;color:var(--danger,#ef4444);">⚠ La tabla muestra ${esc(tableVal === null ? 'sin dato' : fmtVal(tableVal))}: el historial de este equipo no coincide.</div>`;
+            foot += `<div style="margin-top:4px;font-size:12px;font-weight:700;color:var(--danger,#ef4444);">⚠ La tabla muestra ${esc(tableVal === null ? 'sin dato' : fmtVal(tableVal))}: el historial de este equipo no coincide.</div>`;
         }
 
         pop = document.createElement('div');
@@ -210,7 +210,7 @@
             'box-shadow:0 10px 30px rgba(0,0,0,.18);font:13px system-ui,sans-serif;';
         pop.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:4px;">
                 <div><div style="font-weight:800;">${esc(hotel)}</div>
-                <div style="font-size:11px;color:var(--text-muted,#64748b);">${esc(fmtDay(dateISO))} · últimos cambios de tarifa</div></div>
+                <div style="font-size:12px;color:var(--text-muted,#64748b);">${esc(fmtDay(dateISO))} · últimos cambios de tarifa</div></div>
                 <button type="button" aria-label="Cerrar" style="border:none;background:none;font-size:18px;cursor:pointer;color:inherit;">×</button>
             </div>${rows}${foot}`;
         pop.querySelector('button').onclick = closePop;

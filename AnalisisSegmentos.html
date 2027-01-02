@@ -15,16 +15,16 @@
     <script src="js/xlsx.full.min.js"></script>
     <script src="js/chart.js"></script>
     <script src="js/state.js"></script>
-    <script src="js/storage.js?v=20270102-1618"></script>
+    <script src="js/storage.js?v=20270102-1630"></script>
     <script src="js/revenue-history.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-    <script src="js/version.js?v=20270102-1618"></script>
-    <script src="js/nav.js?v=20270102-1618"></script>
+    <script src="js/version.js?v=20270102-1630"></script>
+    <script src="js/nav.js?v=20270102-1630"></script>
     <script src="js/pricing-intelligence.js"></script>
     <script src="js/fflate.js"></script>
-    <script src="js/firebase-auth.js?v=20270102-1618"></script>
+    <script src="js/firebase-auth.js?v=20270102-1630"></script>
     <script src="js/theme-manager.js"></script>
 
     <style>
@@ -142,7 +142,7 @@
         }
         .logout-btn {
             color: #ef4444;
-            font-size: 0.7rem;
+            font-size: 0.75rem;
             font-weight: 800;
             text-transform: uppercase;
             cursor: pointer;
@@ -196,7 +196,7 @@
             font-size: 1.5rem;
             font-weight: 700;
             margin: 0;
-            color: var(--primary-dark);
+            color: var(--text-main);
         }
 
         .title p {
@@ -575,7 +575,7 @@
             border: 1px solid rgba(239, 68, 68, 0.35);
             padding: 2px 7px;
             border-radius: 6px;
-            font-size: 0.72rem;
+            font-size: 0.75rem;
             font-weight: 700;
             margin-left: 6px;
             line-height: 1.2;
@@ -589,7 +589,7 @@
         }
 
     </style>
-    <link rel="stylesheet" href="css/nav.css?v=20270102-1618">
+    <link rel="stylesheet" href="css/nav.css?v=20270102-1630">
 </head>
 
 <body style="padding: 0;">
@@ -608,7 +608,7 @@
         </div>
         <div class="nav-user">
             <div class="user-chip">
-                <div class="app-version-badge" style="padding:2px 8px; font-size:0.72rem;" title="CapaSuite v2.7.68">
+                <div class="app-version-badge" style="padding:2px 8px; font-size:0.75rem;" title="CapaSuite v2.7.68">
                     <span class="version-dot" style="width:6px; height:6px;"></span>
                     <span>v2.7.68</span>
                 </div>
@@ -837,9 +837,9 @@
     </div>
 
 
-    <script src="js/segment-analysis.js?v=20270102-1618"></script>
-    <script src="js/segment-review.js?v=20270102-1618"></script>
-    <script src="js/production-groups.js?v=20270102-1618"></script>
+    <script src="js/segment-analysis.js?v=20270102-1630"></script>
+    <script src="js/segment-review.js?v=20270102-1630"></script>
+    <script src="js/production-groups.js?v=20270102-1630"></script>
     <script src="js/segment-dashboard.js?v=20261105-1830"></script>
 
     <!-- MODAL CONFIRMAR SUBIDA DE SEGMENTACIÓN -->
@@ -865,7 +865,7 @@
                     Archivo: -</div>
                 <div style="display: flex; flex-direction: column; gap: 10px;">
                     <div>
-                        <label style="font-size: 0.7rem; font-weight: 800; color: var(--primary); text-transform: uppercase; display: block; margin-bottom: 4px;">
+                        <label style="font-size: 0.75rem; font-weight: 800; color: var(--primary); text-transform: uppercase; display: block; margin-bottom: 4px;">
                             Tipo de Informe de Segmentación:
                         </label>
                         <select id="segModalTypeSelector" onchange="onSegModalTypeChange(this.value)"
@@ -881,12 +881,12 @@
             <div
                 style="margin-top: 10px; padding: 12px; background: rgba(0, 0, 0, 0.02); border-radius: 12px; border: 1.5px solid var(--border); text-align: left; margin-bottom: 20px;">
                 <label id="segPeriodLabel"
-                    style="font-size: 0.7rem; font-weight: 800; color: var(--primary); display: block; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px;">
+                    style="font-size: 0.75rem; font-weight: 800; color: var(--primary); display: block; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px;">
                     📅 Periodo Detectado (Puedes ajustarlo si lo deseas):
                 </label>
                 <input type="text" id="segManualPeriodInput" placeholder="DD-MM-YYYY o DD-MM-YYYY al DD-MM-YYYY"
                     style="width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem; font-weight: 600; color: var(--text-main); background: var(--bg-surface);">
-                <small id="segPeriodHelp" style="color: var(--text-muted); font-size: 0.7rem; margin-top: 4px; display: block;">
+                <small id="segPeriodHelp" style="color: var(--text-muted); font-size: 0.75rem; margin-top: 4px; display: block;">
                     Rango o fecha de corte detectada automáticamente desde el archivo.
                 </small>
             </div>
@@ -898,14 +898,14 @@
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; align-items: stretch;">
                 <button id="btnSegGuadiana" class="btn" onclick="confirmSegUpload('Guadiana')"
                     style="padding: 14px 10px; height: auto; flex-direction: column; gap: 8px; display: flex; align-items: center; justify-content: center; transition: all 0.3s ease; background: #4f46e5; position: relative; border-radius: 14px;">
-                    <span id="badgeSegGuadiana" style="display: none; background: #ffffff; color: #047857; font-size: 0.65rem; font-weight: 900; padding: 3px 8px; border-radius: 999px; letter-spacing: 0.4px; box-shadow: 0 2px 5px rgba(0,0,0,0.12);">✓ RECONOCIDO</span>
+                    <span id="badgeSegGuadiana" style="display: none; background: #ffffff; color: #047857; font-size: 0.75rem; font-weight: 900; padding: 3px 8px; border-radius: 999px; letter-spacing: 0.4px; box-shadow: 0 2px 5px rgba(0,0,0,0.12);">✓ RECONOCIDO</span>
                     <img src="Imagen/logo-guadiana.svg" style="height: 42px; width: auto; max-width: 115px; object-fit: contain; background: #ffffff; padding: 5px 10px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.08);"
                         alt="Guadiana">
                     <span style="font-size: 0.9rem; font-weight: 800;">Hotel Guadiana</span>
                 </button>
                 <button id="btnSegCumbria" class="btn" onclick="confirmSegUpload('Cumbria')"
                     style="padding: 14px 10px; height: auto; flex-direction: column; gap: 8px; display: flex; align-items: center; justify-content: center; background: #6366f1; transition: all 0.3s ease; position: relative; border-radius: 14px;">
-                    <span id="badgeSegCumbria" style="display: none; background: #ffffff; color: #047857; font-size: 0.65rem; font-weight: 900; padding: 3px 8px; border-radius: 999px; letter-spacing: 0.4px; box-shadow: 0 2px 5px rgba(0,0,0,0.12);">✓ RECONOCIDO</span>
+                    <span id="badgeSegCumbria" style="display: none; background: #ffffff; color: #047857; font-size: 0.75rem; font-weight: 900; padding: 3px 8px; border-radius: 999px; letter-spacing: 0.4px; box-shadow: 0 2px 5px rgba(0,0,0,0.12);">✓ RECONOCIDO</span>
                     <img src="Imagen/logo-cumbria.svg" style="height: 42px; width: auto; max-width: 115px; object-fit: contain; background: #ffffff; padding: 5px 10px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.08);"
                         alt="Cumbria">
                     <span style="font-size: 0.9rem; font-weight: 800;">Hotel Cumbria</span>

@@ -11,21 +11,21 @@
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <script src="js/theme-manager.js?v=20261001-ia-theme"></script>
     <script src="js/state.js"></script>
-    <script src="js/storage.js?v=20270102-1618"></script>
+    <script src="js/storage.js?v=20270102-1630"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-    <script src="js/version.js?v=20270102-1618"></script>
-    <script src="js/nav.js?v=20270102-1618"></script>
+    <script src="js/version.js?v=20270102-1630"></script>
+    <script src="js/nav.js?v=20270102-1630"></script>
     <script src="js/fflate.js"></script>
-    <script src="js/price-outliers.js?v=20270102-1618"></script>
-    <script src="js/firebase-auth.js?v=20270102-1618"></script>
-    <script src="js/pricing-intelligence.js?v=20270102-1618"></script>
-    <script src="js/production-groups.js?v=20270102-1618"></script>
-    <script src="js/segment-analysis.js?v=20270102-1618"></script>
+    <script src="js/price-outliers.js?v=20270102-1630"></script>
+    <script src="js/firebase-auth.js?v=20270102-1630"></script>
+    <script src="js/pricing-intelligence.js?v=20270102-1630"></script>
+    <script src="js/production-groups.js?v=20270102-1630"></script>
+    <script src="js/segment-analysis.js?v=20270102-1630"></script>
 
     <link rel="stylesheet" href="css/tokens.css">
-    <link rel="stylesheet" href="css/nav.css?v=20270102-1618">
+    <link rel="stylesheet" href="css/nav.css?v=20270102-1630">
     <style>
         :root {
             /* Page-specific variables not in tokens.css */
@@ -124,7 +124,7 @@
         }
         .logout-btn {
             color: #ef4444;
-            font-size: 0.7rem;
+            font-size: 0.75rem;
             font-weight: 800;
             text-transform: uppercase;
             cursor: pointer;
@@ -384,7 +384,7 @@
             gap: 5px;
             padding: 4px 10px;
             border-radius: 8px;
-            font-size: 0.72rem;
+            font-size: 0.75rem;
             font-weight: 800;
             text-transform: uppercase;
             letter-spacing: 0.5px;
@@ -565,7 +565,7 @@
         </div>
         <div class="nav-user">
             <div class="user-chip">
-                <div class="app-version-badge" style="padding:2px 8px; font-size:0.72rem;" title="CapaSuite v2.7.71">
+                <div class="app-version-badge" style="padding:2px 8px; font-size:0.75rem;" title="CapaSuite v2.7.71">
                     <span class="version-dot" style="width:6px; height:6px;"></span>
                     <span>v2.7.71</span>
                 </div>
@@ -2345,7 +2345,7 @@
                     <!-- Card 1: Revenue Health Score -->
                     <div class="scorecard-card">
                         <div>
-                            <div style="font-size:0.72rem; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Índice de Salud de Revenue</div>
+                            <div style="font-size:0.75rem; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Índice de Salud de Revenue</div>
                             <div style="display:flex; align-items:baseline; gap:8px; margin:6px 0 2px 0;">
                                 <span style="font-size:1.85rem; font-weight:800; color:${scoreColor};">${healthScore}</span>
                                 <span style="font-size:0.9rem; color:var(--text-muted);">/ 100</span>
@@ -2359,8 +2359,8 @@
                     <!-- Card 2: ADR Capture Opportunity -->
                     <div class="scorecard-card">
                         <div>
-                            <div style="font-size:0.72rem; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Oportunidad de Captura de ADR</div>
-                            <div style="font-size:1.55rem; font-weight:800; color:#4338ca; margin:6px 0 2px 0;">${fmtEuro(totalOpportunityEuros)}</div>
+                            <div style="font-size:0.75rem; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Oportunidad de Captura de ADR</div>
+                            <div style="font-size:1.55rem; font-weight:800; color:var(--text-main); margin:6px 0 2px 0;">${fmtEuro(totalOpportunityEuros)}</div>
                         </div>
                         <div style="font-size:0.75rem; color:var(--text-muted); margin-top:8px;">
                             Estimado en fechas desalineadas y compresión de mercado
@@ -2370,8 +2370,8 @@
                     <!-- Card 3: Critical Dates -->
                     <div class="scorecard-card">
                         <div>
-                            <div style="font-size:0.72rem; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Fechas con Acción Requerida</div>
-                            <div style="font-size:1.55rem; font-weight:800; color:#c2410c; margin:6px 0 2px 0;">${underpricedDates.length + highDemandYieldDates.length} días</div>
+                            <div style="font-size:0.75rem; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Fechas con Acción Requerida</div>
+                            <div style="font-size:1.55rem; font-weight:800; color:var(--warning); margin:6px 0 2px 0;">${underpricedDates.length + highDemandYieldDates.length} días</div>
                         </div>
                         <div style="font-size:0.75rem; color:var(--text-muted); margin-top:8px;">
                             ${underpricedDates.length} sub-pricing • ${highDemandYieldDates.length} compresión alta
@@ -2381,7 +2381,7 @@
                     <!-- Card 4: Channel Health & Net Margin -->
                     <div class="scorecard-card">
                         <div>
-                            <div style="font-size:0.72rem; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Margen Neto & Comisiones</div>
+                            <div style="font-size:0.75rem; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Margen Neto & Comisiones</div>
                             <div style="font-size:1.55rem; font-weight:800; color:${netMarginPct >= 85 ? '#059669' : '#d97706'}; margin:6px 0 2px 0;">${netMarginPct.toFixed(1)}% Neto</div>
                         </div>
                         <div style="font-size:0.75rem; color:var(--text-muted); margin-top:8px;">
@@ -2568,7 +2568,7 @@
                 if (isBelowBase) {
                     headerHtml = `
                     <thead>
-                        <tr style="background: rgba(0,0,0,0.03); border-bottom: 2px solid var(--border); font-size: 0.74rem; text-transform: uppercase; color: var(--text-muted);">
+                        <tr style="background: rgba(0,0,0,0.03); border-bottom: 2px solid var(--border); font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted);">
                             <th style="padding: 12px 14px; width: 110px; white-space: nowrap;">Fecha</th>
                             <th style="padding: 12px 14px; width: 110px; text-align: center; white-space: nowrap;">Día</th>
                             <th style="padding: 12px 14px; width: 120px; text-align: right; white-space: nowrap;">Tarifa publicada</th>
@@ -2582,7 +2582,7 @@
                 } else if (isSoldOut) {
                     headerHtml = `
                     <thead>
-                        <tr style="background: rgba(0,0,0,0.03); border-bottom: 2px solid var(--border); font-size: 0.74rem; text-transform: uppercase; color: var(--text-muted);">
+                        <tr style="background: rgba(0,0,0,0.03); border-bottom: 2px solid var(--border); font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted);">
                             <th style="padding: 12px 14px; width: 110px; white-space: nowrap;">Fecha</th>
                             <th style="padding: 12px 14px; width: 110px; text-align: center; white-space: nowrap;">Día</th>
                             <th style="padding: 12px 14px; min-width: 180px;">Rival(es) en Sold Out</th>
@@ -2597,7 +2597,7 @@
                 } else if (isCompAnomalies) {
                     headerHtml = `
                     <thead>
-                        <tr style="background: rgba(0,0,0,0.03); border-bottom: 2px solid var(--border); font-size: 0.72rem; text-transform: uppercase; color: var(--text-muted);">
+                        <tr style="background: rgba(0,0,0,0.03); border-bottom: 2px solid var(--border); font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted);">
                             <th style="padding: 10px 12px;">Fecha</th>
                             <th style="padding: 10px 12px; text-align: center;">Día</th>
                             <th style="padding: 10px 12px;">Rival CompSet</th>
@@ -2612,7 +2612,7 @@
                 } else if (isCompChanges) {
                     headerHtml = `
                     <thead>
-                        <tr style="background: rgba(0,0,0,0.03); border-bottom: 2px solid var(--border); font-size: 0.72rem; text-transform: uppercase; color: var(--text-muted);">
+                        <tr style="background: rgba(0,0,0,0.03); border-bottom: 2px solid var(--border); font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted);">
                             <th style="padding: 10px 12px;">Fecha</th>
                             <th style="padding: 10px 12px; text-align: center;">Día</th>
                             <th style="padding: 10px 12px;">Rival CompSet</th>
@@ -2627,7 +2627,7 @@
                 } else if (isCompProfiles) {
                     headerHtml = `
                     <thead>
-                        <tr style="background: rgba(0,0,0,0.03); border-bottom: 2px solid var(--border); font-size: 0.72rem; text-transform: uppercase; color: var(--text-muted);">
+                        <tr style="background: rgba(0,0,0,0.03); border-bottom: 2px solid var(--border); font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted);">
                             <th style="padding: 10px 12px;">Competidor CompSet</th>
                             <th style="padding: 10px 12px; text-align: right;">Tarifa Media</th>
                             <th style="padding: 10px 12px; text-align: right;">Laboral</th>
@@ -2640,7 +2640,7 @@
                 } else if (isPickup) {
                     headerHtml = `
                     <thead>
-                        <tr style="background: rgba(0,0,0,0.03); border-bottom: 2px solid var(--border); font-size: 0.72rem; text-transform: uppercase; color: var(--text-muted);">
+                        <tr style="background: rgba(0,0,0,0.03); border-bottom: 2px solid var(--border); font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted);">
                             <th style="padding: 10px 12px;">Mes / Periodo</th>
                             <th style="padding: 10px 12px; text-align: right;">Cartera Previa</th>
                             <th style="padding: 10px 12px; text-align: right;">Cartera Actual</th>
@@ -2653,7 +2653,7 @@
                 } else if (isDistribution) {
                     headerHtml = `
                     <thead>
-                        <tr style="background: rgba(0,0,0,0.03); border-bottom: 2px solid var(--border); font-size: 0.72rem; text-transform: uppercase; color: var(--text-muted);">
+                        <tr style="background: rgba(0,0,0,0.03); border-bottom: 2px solid var(--border); font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted);">
                             <th style="padding: 10px 12px;">Canal / Segmento</th>
                             <th style="padding: 10px 12px; text-align: right;">Producción Cartera</th>
                             <th style="padding: 10px 12px; text-align: center;">Habitaciones</th>
@@ -2665,7 +2665,7 @@
                 } else if (isCompliance) {
                     headerHtml = `
                     <thead>
-                        <tr style="background: rgba(0,0,0,0.03); border-bottom: 2px solid var(--border); font-size: 0.72rem; text-transform: uppercase; color: var(--text-muted);">
+                        <tr style="background: rgba(0,0,0,0.03); border-bottom: 2px solid var(--border); font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted);">
                             <th style="padding: 10px 12px;">Periodo / Fecha</th>
                             <th style="padding: 10px 12px; text-align: center;">Estado Auditoría</th>
                             <th style="padding: 10px 12px; text-align: right;">Cifras / Rendimiento</th>
@@ -2676,7 +2676,7 @@
                 } else {
                     headerHtml = `
                     <thead>
-                        <tr style="background: rgba(0,0,0,0.03); border-bottom: 2px solid var(--border); font-size: 0.74rem; text-transform: uppercase; color: var(--text-muted);">
+                        <tr style="background: rgba(0,0,0,0.03); border-bottom: 2px solid var(--border); font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted);">
                             <th style="padding: 12px 14px; width: 110px; white-space: nowrap;">Fecha</th>
                             <th style="padding: 12px 14px; width: 110px; text-align: center; white-space: nowrap;">Día</th>
                             <th style="padding: 12px 14px; width: 140px; text-align: center; white-space: nowrap;">Disponibilidad / Ocup.</th>
@@ -2692,7 +2692,7 @@
                 const renderDateRow = d => {
                     const displayDate = formatSpanishDate(d.dateISO || d.date);
                     const dayBadge = `
-                        <span style="background: ${d.isWeekend ? '#fef3c7' : '#f1f5f9'}; color: ${d.isWeekend ? '#b45309' : '#475569'}; padding: 3px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 700; white-space: nowrap;">
+                        <span style="background: ${d.isWeekend ? '#fef3c7' : '#f1f5f9'}; color: ${d.isWeekend ? '#b45309' : '#475569'}; padding: 3px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; white-space: nowrap;">
                             ${d.dayOfWeek || (d.isWeekend ? 'Sáb' : 'Laboral')} ${d.isWeekend ? '(Fin Sem)' : '(Laboral)'}
                         </span>
                     `;
@@ -2752,7 +2752,7 @@
                                     ${compBadges}
                                 </td>
                                 <td style="padding: 12px 14px; text-align: center; white-space: nowrap;">
-                                    <span style="display:inline-block; padding: 3px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 800; background: ${d.occBadgeBg || '#f1f5f9'}; color: ${d.occBadgeColor || '#475569'}; border: 1px solid ${d.occBadgeBorder || '#cbd5e1'};">
+                                    <span style="display:inline-block; padding: 3px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 800; background: ${d.occBadgeBg || '#f1f5f9'}; color: ${d.occBadgeColor || '#475569'}; border: 1px solid ${d.occBadgeBorder || '#cbd5e1'};">
                                         ${d.availRooms !== undefined ? `${d.availRooms} libres (${d.occPct}%)` : '-'}
                                     </span>
                                 </td>
@@ -2764,7 +2764,7 @@
                                 </td>
                                 <td style="padding: 12px 14px; text-align: right; font-weight: 800; color: ${d.diff && d.diff > 0 ? '#dc2626' : (d.diff && d.diff < 0 ? '#16a34a' : '#64748b')};">
                                     ${d.diff !== null && d.diff !== undefined ? (d.diff > 0 ? '-' : '+') + Math.abs(d.diff) + ' €' : '-'}
-                                    ${d.diffPct ? ` <span style="font-size:0.7rem; font-weight:600;">(${d.diffPct}%)</span>` : ''}
+                                    ${d.diffPct ? ` <span style="font-size:0.75rem; font-weight:600;">(${d.diffPct}%)</span>` : ''}
                                 </td>
                                 <td style="padding: 12px 14px; font-size: 0.82rem; line-height: 1.45; color: #0f172a;">
                                     ${d.tactic}
@@ -2786,7 +2786,7 @@
                                     🏨 ${d.competitor}
                                 </td>
                                 <td style="padding: 10px 12px; text-align: center; white-space: nowrap;">
-                                    <span style="background:${d.isCityWide ? '#f3e8ff' : (d.type === 'spike' ? '#fff7ed' : '#f0f9ff')}; color:${d.badgeColor}; border: 1px solid ${d.isCityWide ? '#d8b4fe' : (d.type === 'spike' ? '#fed7aa' : '#bae6fd')}; padding:3px 8px; border-radius:6px; font-size:0.71rem; font-weight:800;">
+                                    <span style="background:${d.isCityWide ? '#f3e8ff' : (d.type === 'spike' ? '#fff7ed' : '#f0f9ff')}; color:${d.badgeColor}; border: 1px solid ${d.isCityWide ? '#d8b4fe' : (d.type === 'spike' ? '#fed7aa' : '#bae6fd')}; padding:3px 8px; border-radius:6px; font-size:0.75rem; font-weight:800;">
                                         ${d.badgeText}
                                     </span>
                                 </td>
@@ -2820,7 +2820,7 @@
                                     🏨 ${d.competitor}
                                 </td>
                                 <td style="padding: 10px 12px; text-align: center;">
-                                    <span style="background:${isUp ? '#dcfce7' : '#fee2e2'}; color:${isUp ? '#15803d' : '#b91c1c'}; padding:3px 8px; border-radius:6px; font-size:0.72rem; font-weight:800;">
+                                    <span style="background:${isUp ? '#dcfce7' : '#fee2e2'}; color:${isUp ? '#15803d' : '#b91c1c'}; padding:3px 8px; border-radius:6px; font-size:0.75rem; font-weight:800;">
                                         ${isUp ? '📈 Subida +' + d.diff + '€' : '📉 Bajada ' + d.diff + '€'}
                                     </span>
                                 </td>
@@ -2859,7 +2859,7 @@
                                     ${d.range}
                                 </td>
                                 <td style="padding: 10px 12px; font-size: 0.78rem; color: #0f172a;">
-                                    <span style="display:inline-block; background:#e0e7ff; color:#3730a3; padding:2px 8px; border-radius:6px; font-weight:700; font-size:0.72rem; margin-bottom:3px;">${d.profile}</span><br>
+                                    <span style="display:inline-block; background:#e0e7ff; color:#3730a3; padding:2px 8px; border-radius:6px; font-weight:700; font-size:0.75rem; margin-bottom:3px;">${d.profile}</span><br>
                                     ${d.tactic}
                                 </td>
                             </tr>
@@ -2883,7 +2883,7 @@
                                     ${d.pickupEuro}
                                 </td>
                                 <td style="padding: 10px 12px; text-align: center;">
-                                    <span style="background:${isGain ? 'rgba(16,185,129,0.12)' : 'rgba(239,68,68,0.12)'}; color:${isGain ? '#059669' : '#dc2626'}; padding:3px 8px; border-radius:6px; font-size:0.72rem; font-weight:700; white-space:nowrap;">
+                                    <span style="background:${isGain ? 'rgba(16,185,129,0.12)' : 'rgba(239,68,68,0.12)'}; color:${isGain ? '#059669' : '#dc2626'}; padding:3px 8px; border-radius:6px; font-size:0.75rem; font-weight:700; white-space:nowrap;">
                                         ${d.status}
                                     </span>
                                 </td>
@@ -2926,7 +2926,7 @@
                                     ${d.dayLabel || displayDate}
                                 </td>
                                 <td style="padding: 10px 12px; text-align: center;">
-                                    <span style="background: ${statusBg}; color: ${statusColor}; padding: 3px 10px; border-radius: 6px; font-size: 0.74rem; font-weight: 800; white-space: nowrap;">
+                                    <span style="background: ${statusBg}; color: ${statusColor}; padding: 3px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 800; white-space: nowrap;">
                                         ${d.status || (isGood ? 'Cumpliendo' : 'En Riesgo')}
                                     </span>
                                 </td>
@@ -2949,7 +2949,7 @@
                                 ${dayBadge}
                             </td>
                             <td style="padding: 12px 14px; text-align: center; white-space: nowrap;">
-                                <span style="display:inline-block; padding: 3px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 800; background: ${d.occBadgeBg || '#f1f5f9'}; color: ${d.occBadgeColor || '#475569'}; border: 1px solid ${d.occBadgeBorder || '#cbd5e1'};">
+                                <span style="display:inline-block; padding: 3px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 800; background: ${d.occBadgeBg || '#f1f5f9'}; color: ${d.occBadgeColor || '#475569'}; border: 1px solid ${d.occBadgeBorder || '#cbd5e1'};">
                                     ${d.availRooms !== undefined ? `${d.availRooms} libres (${d.occPct}%)` : '-'}
                                 </span>
                             </td>
@@ -2961,7 +2961,7 @@
                             </td>
                             <td style="padding: 12px 14px; text-align: right; font-weight: 800; color: ${d.diff > 0 ? '#dc2626' : '#16a34a'};">
                                 ${d.diff !== null && d.diff !== undefined ? (d.diff > 0 ? '-' : '+') + Math.abs(d.diff) + ' €' : '-'}
-                                ${d.diffPct ? ` <span style="font-size:0.7rem; font-weight:600;">(${d.diffPct}%)</span>` : ''}
+                                ${d.diffPct ? ` <span style="font-size:0.75rem; font-weight:600;">(${d.diffPct}%)</span>` : ''}
                             </td>
                             <td style="padding: 12px 14px; font-size: 0.82rem; line-height: 1.45; color: #0f172a;">
                                 ${d.tactic}

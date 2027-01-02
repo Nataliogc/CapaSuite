@@ -13,17 +13,17 @@
     <script src="js/chart.js"></script>
     <script src="js/theme-manager.js"></script>
     <script src="js/state.js"></script>
-    <script src="js/storage.js?v=20270102-1618"></script>
-    <script src="js/version.js?v=20270102-1618"></script>
-    <script src="js/nav.js?v=20270102-1618"></script>
+    <script src="js/storage.js?v=20270102-1630"></script>
+    <script src="js/version.js?v=20270102-1630"></script>
+    <script src="js/nav.js?v=20270102-1630"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
     <script src="js/fflate.js"></script>
-    <script src="js/firebase-auth.js?v=20270102-1618"></script>
+    <script src="js/firebase-auth.js?v=20270102-1630"></script>
 
     <link rel="stylesheet" href="css/tokens.css">
-    <link rel="stylesheet" href="css/nav.css?v=20270102-1618">
+    <link rel="stylesheet" href="css/nav.css?v=20270102-1630">
     <style>
         #subMixModal {
             display: none;
@@ -135,7 +135,7 @@
         }
         .logout-btn {
             color: #ef4444;
-            font-size: 0.7rem;
+            font-size: 0.75rem;
             font-weight: 800;
             text-transform: uppercase;
             cursor: pointer;
@@ -245,19 +245,19 @@
 
         .header-subtitle-row p {
             margin: 0;
-            font-size: 0.74rem;
+            font-size: 0.75rem;
             line-height: 1.2;
             color: var(--text-muted);
         }
 
         #updateBadge {
-            font-size: 0.68rem !important;
+            font-size: 0.75rem !important;
             padding: 1px 7px !important;
             line-height: 1.35;
         }
 
         .day-counter-badge {
-            font-size: 0.68rem !important;
+            font-size: 0.75rem !important;
             padding: 1px 7px !important;
             line-height: 1.35;
         }
@@ -278,7 +278,7 @@
             color: white;
             text-decoration: none;
             font-weight: 700;
-            font-size: 0.74rem;
+            font-size: 0.75rem;
             display: inline-flex;
             align-items: center;
             gap: 5px;
@@ -333,7 +333,7 @@
         }
 
         .kpi-label {
-            font-size: 0.7rem;
+            font-size: 0.75rem;
             color: var(--text-muted);
             text-transform: uppercase;
             font-weight: 800;
@@ -426,7 +426,7 @@
             color: var(--text-muted);
             font-weight: 800;
             text-transform: uppercase;
-            font-size: 0.7rem;
+            font-size: 0.75rem;
             letter-spacing: 1px;
             position: sticky;
             top: 0;
@@ -476,11 +476,11 @@
         }
 
         .heatmap-cell .day-name {
-            font-size: 0.7rem;
+            font-size: 0.75rem;
             font-weight: 800;
             text-transform: uppercase;
             margin-bottom: 5px;
-            color: #94a3b8;
+            color: var(--text-main);
         }
 
         .heatmap-cell .day-value {
@@ -489,7 +489,7 @@
         }
 
         .heatmap-cell .day-sub {
-            font-size: 0.65rem;
+            font-size: 0.75rem;
             opacity: 0.7;
         }
 
@@ -510,7 +510,7 @@
         }
 
         .kpi-target-label {
-            font-size: 0.6rem;
+            font-size: 0.75rem;
             color: var(--text-muted);
             margin-top: 4px;
             display: none;
@@ -528,7 +528,7 @@
             color: var(--text-muted);
             font-weight: 800;
             text-transform: uppercase;
-            font-size: 0.7rem;
+            font-size: 0.75rem;
             letter-spacing: 0.5px;
             padding: 10px 14px;
             border-bottom: 2px solid var(--border);
@@ -602,7 +602,7 @@
             gap: 6px;
         }
         .weekday-tranche-badge {
-            font-size: 0.65rem;
+            font-size: 0.75rem;
             font-weight: 700;
             padding: 2px 7px;
             border-radius: 6px;
@@ -617,7 +617,7 @@
             margin-bottom: 6px;
         }
         .weekday-tranche-sub {
-            font-size: 0.72rem;
+            font-size: 0.75rem;
             color: var(--text-muted);
             line-height: 1.35;
         }
@@ -640,7 +640,7 @@
         </div>
         <div class="nav-user">
             <div class="user-chip">
-                <div class="app-version-badge" style="padding:2px 8px; font-size:0.72rem;" title="CapaSuite v2.7.68">
+                <div class="app-version-badge" style="padding:2px 8px; font-size:0.75rem;" title="CapaSuite v2.7.68">
                     <span class="version-dot" style="width:6px; height:6px;"></span>
                     <span>v2.7.68</span>
                 </div>
@@ -800,7 +800,7 @@
                 <div style="margin-top: 10px;">
                     <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px; letter-spacing: 0.5px;">
                         Distribución Visual Semanal (Mapa de Calor)
-                        <span id="heatmap-period-label" style="font-size: 0.7rem; color: #94a3b8; margin-left: 8px; font-weight: 500;"></span>
+                        <span id="heatmap-period-label" style="font-size: 0.75rem; color: #94a3b8; margin-left: 8px; font-weight: 500;"></span>
                     </div>
                     <div id="weekday-heatmap" class="heatmap-grid">
                         <!-- Dynamic -->
@@ -839,7 +839,7 @@
                     <h3 style="margin: 0;">Detalle de Producción por Categorías Hoteleras</h3>
                     <div style="display: flex; align-items: center; gap: 15px;">
                         <span id="lastUpdateDetail"
-                            style="font-size: 0.8rem; color: var(--text-muted); background: #f1f5f9; padding: 4px 12px; border-radius: 20px; font-weight: 600;">Actualizado:
+                            style="font-size: 0.8rem; color: var(--text-muted); background: var(--table-header); padding: 4px 12px; border-radius: 20px; font-weight: 600;">Actualizado:
                             --</span>
                         <img id="hotelLogoDetail" src="Imagen/logo-guadiana.svg" alt="Logo Hotel"
                             style="height: 40px; border: 1px solid #e2e8f0; padding: 4px; border-radius: 6px; background: white;">
@@ -871,7 +871,7 @@
         </div>
     </div>
 
-    <script src="js/production-groups.js?v=20270102-1618"></script>
+    <script src="js/production-groups.js?v=20270102-1630"></script>
     <script>
         const MONTH_ORDER = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
         const SHORT_MONTHS = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
@@ -1175,7 +1175,7 @@
                 const diffTime = Math.abs(today - lastUpdateDate);
                 const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
                 if (diffDays > 3 && currentYear == today.getFullYear()) {
-                    insights.push({ icon: '⚠️', text: `Datos de hace ${diffDays} días. Actualiza para mejores decisiones.`, color: '#f59e0b', bg: '#fffbeb' });
+                    insights.push({ icon: '⚠️', text: `Datos de hace ${diffDays} días. Actualiza para mejores decisiones.`, color: '#b45309', bg: '#fffbeb' });
                 }
             }
 
@@ -1188,9 +1188,9 @@
             // Only show pickup insight if data is fresh (< 2 days)
             if (lastUpdateDate && (Math.abs(today - lastUpdateDate) / (36e5 * 24)) < 2) {
                 if (totalPickup > 500) {
-                    insights.push({ icon: '🚀', text: `Gran momento de ventas: +${fmtNum(totalPickup)}€ desde ayer.`, color: '#10b981', bg: '#ecfdf5' });
+                    insights.push({ icon: '🚀', text: `Gran momento de ventas: +${fmtNum(totalPickup)}€ desde ayer.`, color: '#047857', bg: '#ecfdf5' });
                 } else if (totalPickup < -500) {
-                    insights.push({ icon: '📉', text: `Alerta de cancelaciones: ${fmtNum(totalPickup)}€ bajada en previsiones.`, color: '#ef4444', bg: '#fef2f2' });
+                    insights.push({ icon: '📉', text: `Alerta de cancelaciones: ${fmtNum(totalPickup)}€ bajada en previsiones.`, color: '#b91c1c', bg: '#fef2f2' });
                 }
             }
 
@@ -1490,7 +1490,7 @@
                 const dLabel = refDatePickup ? ` (Ref: ${refDatePickup.split(' ')[0]})` : '';
 
                 if (val === 0) {
-                    return `<div style="font-size:0.68rem; color:var(--text-muted); font-weight:700; margin-top:3px;" title="Sin cambios respecto a la última actualización${dLabel}">
+                    return `<div style="font-size:0.75rem; color:var(--text-muted); font-weight:700; margin-top:3px;" title="Sin cambios respecto a la última actualización${dLabel}">
                         <span style="opacity:0.75;">= 0 ${unit} vs últ. act.</span>
                     </div>`;
                 }
@@ -1512,7 +1512,7 @@
                     }
                 } else text = `${sign}${val.toFixed(2).replace('.', ',')} ${unit}`;
 
-                return `<div style="font-size:0.7rem; color:${color}; font-weight:800; margin-top:3px; display:inline-block; padding:1px 6px; border-radius:4px; background:${bg}; cursor:help;" title="Variación vs última actualización${dLabel}: ${text}">
+                return `<div style="font-size:0.75rem; color:${color}; font-weight:800; margin-top:3px; display:inline-block; padding:1px 6px; border-radius:4px; background:${bg}; cursor:help;" title="Variación vs última actualización${dLabel}: ${text}">
                     ${icon} ${text} vs últ. act.
                 </div>`;
             }
@@ -1552,7 +1552,7 @@
 
                 if (lm !== undefined && lm !== 0 && midx !== -1) {
                     const p = ((ty - lm) / lm * 100).toFixed(1);
-                    res += `<span style="font-size:0.7rem; color:var(--text-muted); display:block;">${p >= 0 ? '▲' : '▼'} ${Math.abs(p)}% vs Mes Ant.</span>`;
+                    res += `<span style="font-size:0.75rem; color:var(--text-muted); display:block;">${p >= 0 ? '▲' : '▼'} ${Math.abs(p)}% vs Mes Ant.</span>`;
                 }
                 return res || '--';
             }
@@ -1593,7 +1593,7 @@
                     const projTooltip = `Cálculo Proyección:\nReal (Cerrado): ${fmt(realPart)}\nPrevisión (Futuro): ${fmt(otbPart)}\nTotal Estimado: ${fmt(projectedRev)}`;
                     const diffSpan = projDiff !== null ? ` <span style="opacity:0.8;">(${projDiff}% vs Año ${String(prevYear).slice(-2)})</span>` : '';
 
-                    totalTrendHTML += `<div style="margin-top:4px; font-size:0.7rem; color:${col}; border-top:1px solid #e2e8f0; padding-top:2px; cursor:help;" title="${projTooltip}">
+                    totalTrendHTML += `<div style="margin-top:4px; font-size:0.75rem; color:${col}; border-top:1px solid #e2e8f0; padding-top:2px; cursor:help;" title="${projTooltip}">
                         <span style="font-weight:700;">Proy. Cierre: ${fmtNum(projectedRev)}€</span>${diffSpan}
                      </div>`;
                 }
@@ -1618,7 +1618,7 @@
                 if (projHab > 0) {
                     const projDiff = fullLY > 0 ? ((projHab - fullLY) / fullLY * 100).toFixed(1) : null;
                     const diffTxt = projDiff !== null ? ` (${projDiff}% vs Año ${String(prevYear).slice(-2)})` : '';
-                    habTrendHTML += `<div style="margin-top:4px; font-size:0.65rem; color:#64748b; border-top:1px solid #e2e8f0; padding-top:2px;">
+                    habTrendHTML += `<div style="margin-top:4px; font-size:0.75rem; color:#64748b; border-top:1px solid #e2e8f0; padding-top:2px;">
                         <span style="font-weight:600;">Proy: ${fmtNum(projHab)}€</span>${diffTxt}${missingHab ? ' · incompleta: falta el desglose de habitaciones' : ''}
                      </div>`;
                 }
@@ -1664,7 +1664,7 @@
 
                 const subtitleEl = document.getElementById('mainSubtitle');
                 subtitleEl.querySelectorAll('.day-counter-badge').forEach(el => el.remove());
-                const dayCounterHTML = `<span class="day-counter-badge" style="font-size: 0.73rem; color: var(--primary); font-weight: 800; margin-left: 6px; background: #eef2ff; display: inline-block; padding: 2px 10px; border-radius: 20px; border: 1px solid #c7d2fe; white-space: nowrap;">🗓️ Día ${Math.floor(elapsedDays)} de 365</span>`;
+                const dayCounterHTML = `<span class="day-counter-badge" style="font-size: 0.75rem; color: var(--primary); font-weight: 800; margin-left: 6px; background: #eef2ff; display: inline-block; padding: 2px 10px; border-radius: 20px; border: 1px solid #c7d2fe; white-space: nowrap;">🗓️ Día ${Math.floor(elapsedDays)} de 365</span>`;
                 subtitleEl.insertAdjacentHTML('beforeend', dayCounterHTML);
             } else {
                 let daysInM = monthDaysRecorded[midx];
@@ -1878,12 +1878,12 @@
                         }
                     }
 
-                    const daysTag = daysToShow > 0 ? `<span style="font-size:0.65rem; color:var(--success); font-weight:800; margin-right:4px;">${daysToShow}</span>` : '';
+                    const daysTag = daysToShow > 0 ? `<span style="font-size:0.75rem; color:var(--success); font-weight:800; margin-right:4px;">${daysToShow}</span>` : '';
                     return `<th style="text-align:center;">${daysTag}${m}</th>`;
-                }).join('') + `<th style="text-align:center; cursor:help;" title="Ingresos Reales (Hasta hoy) + OTB (Previsión Futura)">Total Proyectado <span style="font-size:0.7rem; color:var(--primary);">(365)</span></th><th style="text-align:center;">% Mix Total</th></tr>`;
+                }).join('') + `<th style="text-align:center; cursor:help;" title="Ingresos Reales (Hasta hoy) + OTB (Previsión Futura)">Total Proyectado <span style="font-size:0.75rem; color:var(--primary);">(365)</span></th><th style="text-align:center;">% Mix Total</th></tr>`;
             } else {
                 const days = monthDays[midx];
-                const daysTag = days > 0 ? `<span style="font-size:0.65rem; color:var(--success); font-weight:700;"> (${days} DÍAS)</span>` : '';
+                const daysTag = days > 0 ? `<span style="font-size:0.75rem; color:var(--success); font-weight:700;"> (${days} DÍAS)</span>` : '';
                 thead.innerHTML = `<tr><th>Categoría / Concepto${daysTag}</th><th style="text-align:center;">Valor Ingreso</th><th style="text-align:center;">% Mix Total</th><th style="text-align:center;">% Contrib. Grupo</th></tr>`;
             }
 
@@ -1992,7 +1992,7 @@
 
                         // COMPLEX CELL CONTENT: Real + OTB - COMPACT VERSION
                         let cellContent = "";
-                        const fontSize = "0.7rem"; // Smaller font to fit 12 months
+                        const fontSize = "0.75rem"; // Smaller font to fit 12 months
 
                         // (f is defined at function level)
 
@@ -2008,9 +2008,9 @@
                             if (realVal > 0 && otbVal > 0) {
                                 cellContent = `
                                     <div style="display:flex; flex-direction:column; align-items:center; line-height:1.1;">
-                                        <span style="color:var(--text-main); font-size:0.65rem; border-bottom:1px dashed #ccc;">${f(realVal)}</span>
-                                        <span style="color:#8b5cf6; font-size:0.65rem; font-weight:600;">${f(otbVal)}</span>
-                                        <span style="color:var(--primary); font-size:0.7rem; font-weight:700; margin-top:1px;">${f(totalVal)}</span>
+                                        <span style="color:var(--text-main); font-size:0.75rem; border-bottom:1px dashed #ccc;">${f(realVal)}</span>
+                                        <span style="color:#8b5cf6; font-size:0.75rem; font-weight:600;">${f(otbVal)}</span>
+                                        <span style="color:var(--primary); font-size:0.75rem; font-weight:700; margin-top:1px;">${f(totalVal)}</span>
                                     </div>
                                 `;
                             }
@@ -2022,11 +2022,11 @@
 
                                 cellContent = `
                                     <div style="display:flex; flex-direction:column; align-items:center;">
-                                        <div style="font-size:0.7rem; color:#8b5cf6; font-weight:600; white-space:nowrap;">
+                                        <div style="font-size:0.75rem; color:#8b5cf6; font-weight:600; white-space:nowrap;">
                                             <span style="opacity:0.7">📈</span> ${f(otbVal)}
                                         </div>
-                                        ${otbRms > 0 ? `<div style="font-size:0.6rem; color:#64748b; margin-top:-2px;">${new Intl.NumberFormat('es-ES').format(otbRms)} RN</div>` : ''}
-                                        <div style="font-size:0.7rem; color:#10b981; font-weight:700; margin-top:1px;">= ${f(otbVal)}</div>
+                                        ${otbRms > 0 ? `<div style="font-size:0.75rem; color:#64748b; margin-top:-2px;">${new Intl.NumberFormat('es-ES').format(otbRms)} RN</div>` : ''}
+                                        <div style="font-size:0.75rem; color:#10b981; font-weight:700; margin-top:1px;">= ${f(otbVal)}</div>
                                     </div>
                                 `;
                             }
@@ -2066,7 +2066,7 @@
                         txt = realVal > 0 ? fmt(realVal) : `<span style="opacity:0.3;">-</span>`;
                     } else {
                         if (realVal > 0 && otbVal > 0) {
-                            txt = `${fmt(totalCell)} <span style="font-size:0.6rem; color:var(--primary); font-weight:normal;">(OTB: ${fmt(otbVal)})</span>`;
+                            txt = `${fmt(totalCell)} <span style="font-size:0.75rem; color:var(--primary); font-weight:normal;">(OTB: ${fmt(otbVal)})</span>`;
                         } else if (otbVal > 0) {
                             txt = `<span style="color:var(--primary);">${fmt(otbVal)}</span>`;
                         } else if (realVal > 0) {
@@ -2099,7 +2099,7 @@
                             const isClosed = isMonthClosedRow(i);
                             const txt = (!isClosed && val === 0) ? `<span style="opacity:0.3;">-</span>` : f(val);
                             // Detail rows: Smaller font
-                            row += `<td style="text-align:center; font-size:0.7rem; padding:2px;">${txt}</td>`;
+                            row += `<td style="text-align:center; font-size:0.75rem; padding:2px;">${txt}</td>`;
                         }
                         const dTotal = d.revenue.reduce((a, b) => a + b, 0);
                         row += `<td style="font-weight:600; text-align:center;">${f(dTotal)}</td><td></td></tr>`;
@@ -2116,7 +2116,7 @@
 
 
             // 1.5 Add Real (Master) Row ONLY (Requested by User)
-            let realRow = `<tr style="background: #f1f5f9; border-top: 2px solid #cbd5e1;"><td style="font-weight:700; color:#475569; white-space:nowrap;">DATOS REALES (Sin OTB)</td>`;
+            let realRow = `<tr style="background: var(--table-header); border-top: 2px solid var(--border);"><td style="font-weight:700; color:var(--text-muted); white-space:nowrap;">DATOS REALES (Sin OTB)</td>`;
             if (midx === -1) {
                 // Annual View
                 let grRev = 0;
@@ -2127,14 +2127,14 @@
                     grRev += r;
                     grRms += rms;
                     const txt = r > 0 ? fmt(r) : `<span style="color:#cbd5e1">-</span>`;
-                    realRow += `<td style="text-align:center; font-size:0.8rem; color:#475569; white-space:nowrap; padding:6px 4px;">${txt}</td>`;
+                    realRow += `<td style="text-align:center; font-size:0.8rem; color:var(--text-muted); white-space:nowrap; padding:6px 4px;">${txt}</td>`;
                 }
-                realRow += `<td style="text-align:center; font-weight:700; color:#475569; white-space:nowrap; padding:6px 4px;"><div style="white-space:nowrap;">${fmt(grRev)}</div><div style="font-size:0.7rem; margin-top:2px;">${grRms} RN</div></td><td style="text-align:center; color:var(--text-muted);">-</td>`;
+                realRow += `<td style="text-align:center; font-weight:700; color:var(--text-muted); white-space:nowrap; padding:6px 4px;"><div style="white-space:nowrap;">${fmt(grRev)}</div><div style="font-size:0.75rem; margin-top:2px;">${grRms} RN</div></td><td style="text-align:center; color:var(--text-muted);">-</td>`;
             } else {
                 // Month View
                 const r = masterTY.revenue[midx] || 0;
                 const rms = masterTY.rooms[midx] || 0;
-                realRow += `<td style="text-align:center; font-weight:700; color:#475569; white-space:nowrap; padding:6px 4px;"><div style="white-space:nowrap;">${fmt(r)}</div><div style="font-size:0.7rem; margin-top:2px;">${rms} RN</div></td><td style="text-align:center; color:var(--text-muted);">-</td><td style="text-align:center; color:var(--text-muted);">-</td>`;
+                realRow += `<td style="text-align:center; font-weight:700; color:var(--text-muted); white-space:nowrap; padding:6px 4px;"><div style="white-space:nowrap;">${fmt(r)}</div><div style="font-size:0.75rem; margin-top:2px;">${rms} RN</div></td><td style="text-align:center; color:var(--text-muted);">-</td><td style="text-align:center; color:var(--text-muted);">-</td>`;
             }
             realRow += `</tr>`;
             tbody.innerHTML += realRow;
@@ -2183,12 +2183,12 @@
                     if (isFreshData && !isClosed && Math.abs(pickup) > 1) {
                         const color = pickup > 0 ? '#16a34a' : '#dc2626';
                         const icon = pickup > 0 ? '▲' : '▼';
-                        pickupHtml = `<div style="font-size:0.7rem; color:${color}; margin-top:2px; white-space:nowrap;">${icon} ${fmt(Math.abs(pickup))} (Pick-up)</div>`;
+                        pickupHtml = `<div style="font-size:0.75rem; color:${color}; margin-top:2px; white-space:nowrap;">${icon} ${fmt(Math.abs(pickup))} (Pick-up)</div>`;
                     }
 
-                    totalProjRow += `<td style="text-align:center; font-weight:800; font-size:0.85rem; color:#166534; vertical-align:middle; white-space:nowrap; padding:8px 4px;">
+                    totalProjRow += `<td style="text-align:center; font-weight:800; font-size:0.85rem; color:var(--success); vertical-align:middle; white-space:nowrap; padding:8px 4px;">
                         <div style="white-space:nowrap;">${fmt(rev)}</div>
-                        <div style="font-size:0.7rem; color:var(--text-muted); font-weight:600; white-space:nowrap; margin-top:2px;">${rms} RN</div>
+                        <div style="font-size:0.75rem; color:var(--text-muted); font-weight:600; white-space:nowrap; margin-top:2px;">${rms} RN</div>
                         ${pickupHtml}
                     </td>`;
                 }
@@ -2233,7 +2233,7 @@
                 if (isFreshData && !isClosed && Math.abs(pickup) > 1) {
                     const color = pickup > 0 ? '#16a34a' : '#dc2626';
                     const icon = pickup > 0 ? '▲' : '▼';
-                    pickupHtml = `<div style="font-size:0.7rem; color:${color}; margin-top:2px; white-space:nowrap;">${icon} ${fmt(Math.abs(pickup))} (Pick-up)</div>`;
+                    pickupHtml = `<div style="font-size:0.75rem; color:${color}; margin-top:2px; white-space:nowrap;">${icon} ${fmt(Math.abs(pickup))} (Pick-up)</div>`;
                 }
 
                 totalProjRow += `<td style="text-align:center; font-weight:800; font-size:1rem; color:var(--success); vertical-align:middle; white-space:nowrap; padding:8px 6px;">
@@ -2769,7 +2769,7 @@
             if (cur.tot.missing > 0) warn += `<div style="color:#b45309; font-size:0.75rem; margin-top:6px;">⚠️ ${cur.tot.missing} noche(s) sin datos: el % se calcula solo con las noches que sí tienen datos.</div>`;
             if (cur.tot.otbDays > 0) warn += `<div style="color:#7c3aed; font-size:0.75rem; margin-top:6px;">🔮 ${cur.tot.otbDays} noche(s) usan previsión (OTB) porque aún no hay producción real cargada.</div>`;
 
-            const card = (label, value, sub, color) => `<div class="weekday-tranche-card"><div style="font-size:0.7rem; font-weight:700; text-transform:uppercase; color:${color || 'var(--text-muted)'};">${label}</div><div style="font-size:1.6rem; font-weight:800; color:${color || 'var(--text-main)'};">${value}</div><div style="font-size:0.72rem; color:var(--text-muted);">${sub}</div></div>`;
+            const card = (label, value, sub, color) => `<div class="weekday-tranche-card"><div style="font-size:0.75rem; font-weight:700; text-transform:uppercase; color:${color || 'var(--text-muted)'};">${label}</div><div style="font-size:1.6rem; font-weight:800; color:${color || 'var(--text-main)'};">${value}</div><div style="font-size:0.75rem; color:var(--text-muted);">${sub}</div></div>`;
 
             const rows = cur.days.map((d, i) => {
                 const l = ly.days[i];
@@ -3061,10 +3061,10 @@
                     <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                         <span style="font-size: 1.15rem;">🔒</span>
                         <span><b>Producción Real Consumida:</b> Corte al <b>${prodCutoffDate}</b> · Cobertura: <b>${trancheTotal.realDays} de ${trancheTotal.totalCalDays} días</b> (${coveragePct}% del periodo).</span>
-                        ${trancheTotal.missingDays > 0 ? `<span style="background: rgba(245, 158, 11, 0.12); color: #d97706; border: 1px solid rgba(245, 158, 11, 0.3); padding: 2px 7px; border-radius: 6px; font-weight: 700; font-size: 0.73rem;">⚠️ ${trancheTotal.missingDays} días sin datos excluidos</span>` : ''}
+                        ${trancheTotal.missingDays > 0 ? `<span style="background: rgba(245, 158, 11, 0.12); color: #d97706; border: 1px solid rgba(245, 158, 11, 0.3); padding: 2px 7px; border-radius: 6px; font-weight: 700; font-size: 0.75rem;">⚠️ ${trancheTotal.missingDays} días sin datos excluidos</span>` : ''}
                     </div>
                     <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                        <span style="background: var(--bg-surface); border: 1px solid var(--border); padding: 3px 9px; border-radius: 6px; font-weight: 700; color: #4338ca;">
+                        <span style="background: var(--bg-surface); border: 1px solid var(--border); padding: 3px 9px; border-radius: 6px; font-weight: 700; color: var(--text-main);">
                             🏨 ${hotelDisplayName} (${hasInventoryConfigured ? `${baseCap} hab./día` : 'Sin inventario'})
                         </span>
                         <span style="background: var(--bg-surface); border: 1px solid var(--border); padding: 3px 9px; border-radius: 6px; font-weight: 600; color: var(--text-muted);" title="La previsión OTB de reservas futuras se procesa por separado en el calendario">
@@ -3109,7 +3109,7 @@
                         ? `<span style="color: #d97706; font-weight: 700;">${d.missingDays} excluidos</span>`
                         : `<span style="color: var(--text-muted);">0</span>`;
                     const realDaysDetail = d.zeroSalesDays > 0 
-                        ? `${d.realDays} <span style="font-size:0.7rem; color:var(--text-muted);" title="${d.zeroSalesDays} días cargados con 0 ventas">(${d.zeroSalesDays} con 0 vtas)</span>`
+                        ? `${d.realDays} <span style="font-size:0.75rem; color:var(--text-muted);" title="${d.zeroSalesDays} días cargados con 0 ventas">(${d.zeroSalesDays} con 0 vtas)</span>`
                         : `${d.realDays}`;
 
                     return `

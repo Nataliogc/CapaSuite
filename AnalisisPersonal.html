@@ -14,18 +14,18 @@
     
     <script src="js/chart.js"></script>
     <script src="js/state.js"></script>
-    <script src="js/storage.js?v=20270102-1618"></script>
+    <script src="js/storage.js?v=20270102-1630"></script>
 
     <!-- Firebase SDKs -->
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-    <script src="js/version.js?v=20270102-1618"></script>
-    <script src="js/nav.js?v=20270102-1618"></script>
+    <script src="js/version.js?v=20270102-1630"></script>
+    <script src="js/nav.js?v=20270102-1630"></script>
     <script src="js/fflate.js"></script>
-    <script src="js/firebase-auth.js?v=20270102-1618"></script>
+    <script src="js/firebase-auth.js?v=20270102-1630"></script>
     <script src="js/theme-manager.js"></script>
-    <script src="js/production-groups.js?v=20270102-1618"></script>
+    <script src="js/production-groups.js?v=20270102-1630"></script>
 
     <style>
         :root {
@@ -161,7 +161,7 @@
 
         .logout-btn {
             color: #ef4444;
-            font-size: 0.7rem;
+            font-size: 0.75rem;
             font-weight: 800;
             text-transform: uppercase;
             cursor: pointer;
@@ -261,7 +261,7 @@
             color: var(--text-muted);
             padding: 5px 11px;
             border-radius: 6px;
-            font-size: 0.72rem;
+            font-size: 0.75rem;
             font-weight: 700;
             cursor: pointer;
             transition: var(--transition);
@@ -315,7 +315,7 @@
         }
 
         .hk-badge {
-            font-size: 0.74rem;
+            font-size: 0.75rem;
             font-weight: 700;
             padding: 5px 12px;
             border-radius: 8px;
@@ -331,7 +331,7 @@
             background: var(--bg-surface);
             border: 1px solid var(--border);
             color: var(--text-main);
-            font-size: 0.74rem;
+            font-size: 0.75rem;
             font-weight: 800;
             padding: 6px 14px;
             border-radius: 8px;
@@ -347,7 +347,7 @@
         }
 
         .hk-tag-ideal {
-            font-size: 0.65rem;
+            font-size: 0.75rem;
             font-weight: 800;
             padding: 2px 7px;
             border-radius: 6px;
@@ -362,7 +362,7 @@
         }
 
         .hk-tag-real {
-            font-size: 0.65rem;
+            font-size: 0.75rem;
             font-weight: 800;
             padding: 2px 7px;
             border-radius: 6px;
@@ -414,7 +414,7 @@
         }
 
         .hk-card-label {
-            font-size: 0.7rem;
+            font-size: 0.75rem;
             font-weight: 800;
             text-transform: uppercase;
             letter-spacing: 0.5px;
@@ -430,7 +430,7 @@
         }
 
         .hk-card-sub {
-            font-size: 0.74rem;
+            font-size: 0.75rem;
             color: var(--text-muted);
             margin-top: 5px;
         }
@@ -479,7 +479,7 @@
             padding: 11px 14px;
             border-bottom: 1px solid var(--border);
             text-transform: uppercase;
-            font-size: 0.68rem;
+            font-size: 0.75rem;
             letter-spacing: 0.5px;
         }
         [data-theme="light"] .hk-table th {
@@ -615,7 +615,7 @@
         }
 
         .cost-range {
-            font-size: 0.68rem;
+            font-size: 0.75rem;
             color: var(--text-muted);
             font-weight: 400;
         }
@@ -659,7 +659,7 @@
             border-color: var(--primary);
         }
     </style>
-    <link rel="stylesheet" href="css/nav.css?v=20270102-1618">
+    <link rel="stylesheet" href="css/nav.css?v=20270102-1630">
 </head>
 
 <body>
@@ -681,7 +681,7 @@
         </div>
         <div class="nav-user">
             <div class="user-chip">
-                <div class="app-version-badge" style="padding:2px 8px; font-size:0.72rem;" title="CapaSuite v2.7.68">
+                <div class="app-version-badge" style="padding:2px 8px; font-size:0.75rem;" title="CapaSuite v2.7.68">
                     <span class="version-dot" style="width:6px; height:6px;"></span>
                     <span>v2.7.68</span>
                 </div>
@@ -784,7 +784,7 @@
                     </div>
                     <div class="hk-card-value" id="hk-val-daily-total" style="color: #a78bfa;">0 pers/día</div>
                     <div class="hk-card-sub" id="hk-sub-daily-total">0 camareras + 2 supervisión</div>
-                    <div style="margin-top:6px; font-size:0.72rem; color:var(--text-muted);">
+                    <div style="margin-top:6px; font-size:0.75rem; color:var(--text-muted);">
                         <span class="hk-tag-ideal">🎯 Ideal 100%</span> <span id="hk-foot-daily-ideal">10 pers/día (8 cam + 2 sup)</span>
                     </div>
                 </div>
@@ -796,7 +796,7 @@
                     </div>
                     <div class="hk-card-value" id="hk-val-contracted-total" style="color: #10b981;">0 personas</div>
                     <div class="hk-card-sub" id="hk-sub-contracted-total">Cubre descansos, vacaciones y bajas (×1,4)</div>
-                    <div style="margin-top:6px; font-size:0.72rem; color:var(--text-muted);">
+                    <div style="margin-top:6px; font-size:0.75rem; color:var(--text-muted);">
                         <span class="hk-tag-ideal">🎯 Total Grupo</span> <span id="hk-foot-contracted-group">22 personas fijas (14 Guadiana + 8 Cumbria)</span>
                     </div>
                 </div>
@@ -808,7 +808,7 @@
                     </div>
                     <div class="hk-card-value" id="hk-val-rooms-per-hk" style="color: #f59e0b;">0 hab/día</div>
                     <div class="hk-card-sub" id="hk-sub-rooms-per-hk">Con plantilla base en turno</div>
-                    <div style="margin-top:6px; font-size:0.72rem; color:var(--text-muted);">
+                    <div style="margin-top:6px; font-size:0.75rem; color:var(--text-muted);">
                         <span class="hk-tag-ideal">🎯 Objetivo Ideal</span> <span id="hk-foot-rooms-ideal">14,0 hab/jornada (Capacidad 112 UT)</span>
                     </div>
                 </div>
@@ -820,7 +820,7 @@
                     </div>
                     <div class="hk-card-value" id="hk-val-total-ut" style="color: #06b6d4;">0 UT</div>
                     <div class="hk-card-sub" id="hk-sub-total-ut">0 salidas (1,5 UT) · 0 estancias (1,0 UT)</div>
-                    <div style="margin-top:6px; font-size:0.72rem; color:var(--text-muted);">
+                    <div style="margin-top:6px; font-size:0.75rem; color:var(--text-muted);">
                         Media diaria real: <strong id="hk-sub-daily-ut" style="color:var(--text-main);">0 UT / día</strong>
                     </div>
                 </div>
@@ -832,7 +832,7 @@
                     </div>
                     <div class="hk-card-value" id="hk-val-utilization" style="color: #ec4899;">0%</div>
                     <div class="hk-card-sub" id="hk-sub-utilization">0 jor. necesarias / 0 contratadas</div>
-                    <div style="margin-top:6px; font-size:0.72rem; color:var(--text-muted);">
+                    <div style="margin-top:6px; font-size:0.75rem; color:var(--text-muted);">
                         Capacidad consumida: <strong id="hk-sub-cap-consumed" style="color:var(--text-main);">0 de 0 UT</strong>
                     </div>
                 </div>
@@ -852,10 +852,10 @@
             <!-- CUADRO COMPARATIVO INTEGRAL -->
             <div style="margin-top: 6px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px;">
-                    <span style="font-size: 0.74rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.5px;">
+                    <span style="font-size: 0.75rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.5px;">
                         📊 Cuadro Comparativo Integral: Modelo Ideal de Referencia frente a la Media Real
                     </span>
-                    <span style="font-size: 0.72rem; color: var(--text-muted);">Ratio estándar: 14 hab/persona · Cobertura descansos/bajas: ×1,4</span>
+                    <span style="font-size: 0.75rem; color: var(--text-muted);">Ratio estándar: 14 hab/persona · Cobertura descansos/bajas: ×1,4</span>
                 </div>
                 <div class="hk-table-wrapper">
                     <table class="hk-table">

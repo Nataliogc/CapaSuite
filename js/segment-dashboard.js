@@ -175,7 +175,7 @@ function openCommissionModal() {
         return `<tr data-ch="${escapeHTML(chName)}" style="${isPresent ? 'background: rgba(99,102,241,0.03);' : ''}">
             <td style="padding: 10px 14px;">
                 <strong>${escapeHTML(chName)}</strong>
-                ${isPresent ? '<span style="font-size:0.7rem; color:var(--primary); margin-left:6px; font-weight:600;">(En uso)</span>' : ''}
+                ${isPresent ? '<span style="font-size:0.75rem; color:var(--primary); margin-left:6px; font-weight:600;">(En uso)</span>' : ''}
             </td>
             <td style="padding: 10px 14px; text-align: right;">
                 <input type="number" step="0.5" min="0" max="100" class="commission-pct-input form-select" value="${Number(item.pct) || 0}"
@@ -670,7 +670,7 @@ async function handleFiles(files) {
                 <div style="display:flex; align-items:center; gap:8px;">
                     <span style="font-size:1.25rem; line-height:1;">✅</span>
                     <div style="text-align:left; line-height:1.2;">
-                        <div style="font-size:0.65rem; font-weight:800; color:#047857; letter-spacing:0.6px;">HOTEL RECONOCIDO AUTOMÁTICAMENTE</div>
+                        <div style="font-size:0.75rem; font-weight:800; color:#047857; letter-spacing:0.6px;">HOTEL RECONOCIDO AUTOMÁTICAMENTE</div>
                         <div style="font-size:1rem; font-weight:900; color:#064e3b;">${fullHotelName}</div>
                     </div>
                 </div>
@@ -1131,8 +1131,8 @@ function renderDashboard() {
         const oldMix = priorMixTotal ? (currentMetric === 'rooms' ? row.before : row.oldAccommodation) / priorMixTotal : null;
         const difference = row.before != null && row.value != null ? row.value - row.before : null;
 
-        const expandIcon = hasMultipleChannels ? `<button class="toggle-btn" data-toggle-seg="${escapeHTML(row.name)}" style="padding: 2px 6px; font-size: 0.7rem; margin-right: 6px; border-radius: 4px; line-height: 1;" title="${isExpanded ? 'Colapsar canales' : 'Ver canales de este segmento'}">${isExpanded ? '▼' : '▶'}</button>` : '';
-        const channelCountBadge = hasMultipleChannels ? `<span style="font-size: 0.72rem; color: var(--text-muted); font-weight: normal; margin-left: 6px;">(${segChannels.length} can.)</span>` : '';
+        const expandIcon = hasMultipleChannels ? `<button class="toggle-btn" data-toggle-seg="${escapeHTML(row.name)}" style="padding: 2px 6px; font-size: 0.75rem; margin-right: 6px; border-radius: 4px; line-height: 1;" title="${isExpanded ? 'Colapsar canales' : 'Ver canales de este segmento'}">${isExpanded ? '▼' : '▶'}</button>` : '';
+        const channelCountBadge = hasMultipleChannels ? `<span style="font-size: 0.75rem; color: var(--text-muted); font-weight: normal; margin-left: 6px;">(${segChannels.length} can.)</span>` : '';
 
         const isTanteoRow = SegmentAnalysis && SegmentAnalysis.canonical && SegmentAnalysis.canonical(row.name) === 'GRTANTEO';
         const tanteoBadge = (isTanteoRow && grtanteoAlerts.hasAlert)
@@ -1158,7 +1158,7 @@ function renderDashboard() {
                 const chBefore = oldCh ? (currentMetric === 'adr' ? oldChAdr : currentMetric === 'rooms' ? oldChRooms : oldChAcc) : null;
                 const chDiff = chBefore != null && chVal != null ? chVal - chBefore : null;
                 const chMix = mixTotal ? (currentMetric === 'rooms' ? ch.rooms : chAcc) / mixTotal : null;
-                const commissionNote = isNetRevenueMode ? ` <span style="font-size:0.7rem; color:var(--text-muted); font-weight:normal;">(${ch.commissionPct}% com.)</span>` : '';
+                const commissionNote = isNetRevenueMode ? ` <span style="font-size:0.75rem; color:var(--text-muted); font-weight:normal;">(${ch.commissionPct}% com.)</span>` : '';
                 return `<tr class="channel-subrow" style="background: rgba(99, 102, 241, 0.04); font-size: 0.82rem;">
                     <td style="padding-left: 36px; border-left: 3px solid var(--primary);">
                         <span style="color: var(--primary); font-weight: 700; margin-right: 6px;">↳</span>
@@ -1472,7 +1472,7 @@ function renderChannelsSection(hotelData, hotelPrevious, currentSegment, months,
                 <td style="padding: 10px 14px;">
                     <div>
                         <strong style="color: var(--text-main); font-size: 0.92rem;">${escapeHTML(seg.name)}</strong>
-                        <div style="font-size: 0.73rem; color: #4f46e5; margin-top: 3px; font-weight: 500;">
+                        <div style="font-size: 0.75rem; color: #4f46e5; margin-top: 3px; font-weight: 500;">
                             <span style="color: var(--text-muted); font-weight: 600;">Canales incluidos:</span> ${channelsDesc}
                         </div>
                     </div>

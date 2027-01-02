@@ -255,11 +255,11 @@
                         <td class="dow-name-cell" style="white-space:nowrap; min-width:135px;">
                             <span class="dow-chevron ${isOpen ? 'open' : ''}" id="dowChevron_${row.dow}">${isOpen ? '▼' : '▶'}</span>
                             <span style="font-weight:700;">${row.name}</span>
-                            <span style="font-size:0.7rem; color:var(--text-muted); font-weight:600;">(${row.count} días)</span>
+                            <span style="font-size:0.75rem; color:var(--text-muted); font-weight:600;">(${row.count} días)</span>
                         </td>
                         <td style="font-weight:700; color:var(--text-muted);">${row.baseBar} €</td>
                         <td style="font-weight:800; color:var(--text-main); font-size:0.95rem;">${row.avgCurrentPrice > 0 ? row.avgCurrentPrice + ' €' : '-'}</td>
-                        <td style="font-weight:700;">${row.avgOccupancyPct.toFixed(1)}% <span style="font-size:0.72rem; color:var(--text-muted);">(${row.avgOtbRooms} habs)</span></td>
+                        <td style="font-weight:700;">${row.avgOccupancyPct.toFixed(1)}% <span style="font-size:0.75rem; color:var(--text-muted);">(${row.avgOtbRooms} habs)</span></td>
                         <td>${p24}</td>
                         <td>${p7}</td>
                         <td>${p14}</td>
@@ -282,7 +282,7 @@
                                         <span style="font-size:0.85rem; font-weight:800; color:var(--text-main);">
                                             📅 Fechas Concretas: <span style="color:var(--primary);">${row.name} de ${monthSummary.monthName} ${currentYear}</span>
                                         </span>
-                                        <span style="font-size:0.72rem; font-weight:700; background:rgba(99,102,241,0.1); color:var(--primary); padding:2px 8px; border-radius:10px;">
+                                        <span style="font-size:0.75rem; font-weight:700; background:rgba(99,102,241,0.1); color:var(--primary); padding:2px 8px; border-radius:10px;">
                                             ${row.count} fechas
                                         </span>
                                     </div>
@@ -290,7 +290,7 @@
                                         <span style="font-size:0.75rem; color:var(--text-muted); font-weight:500;">
                                             💡 Clic en cualquier fila para abrir la Ficha Diaria de Yield
                                         </span>
-                                        <button type="button" class="btn btn-sm" onclick="CompetenciaIntelUI.toggleDowSubrow(${row.dow});" style="font-size:0.72rem; padding:3px 10px; border-radius:6px; background:var(--bg-surface); border:1px solid var(--border); cursor:pointer; color:var(--text-muted); font-weight:600;">
+                                        <button type="button" class="btn btn-sm" onclick="CompetenciaIntelUI.toggleDowSubrow(${row.dow});" style="font-size:0.75rem; padding:3px 10px; border-radius:6px; background:var(--bg-surface); border:1px solid var(--border); cursor:pointer; color:var(--text-muted); font-weight:600;">
                                             ✕ Plegar
                                         </button>
                                     </div>
@@ -298,7 +298,7 @@
                                 <div style="overflow-x:auto;">
                                     <table class="dow-subtable" style="width:100%; border-collapse:collapse; background:var(--bg-surface); border-radius:8px; overflow:hidden;">
                                         <thead>
-                                            <tr style="border-bottom:1px solid var(--border); font-size:0.72rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.3px;">
+                                            <tr style="border-bottom:1px solid var(--border); font-size:0.75rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.3px;">
                                                 <th style="padding:8px 12px; text-align:left;">Fecha</th>
                                                 <th style="padding:8px 10px;">Ocupación PMS</th>
                                                 <th style="padding:8px 10px;">Pickup (24h / 7d)</th>
@@ -323,7 +323,7 @@
                                                 const pickupDualHtml = `
                                                     <div style="display:inline-flex; gap:4px; align-items:center; justify-content:center;">
                                                         <span class="pickup-chip ${p24Cls}" title="Pickup 24 horas: ${p24Val} RN">${p24Val}</span>
-                                                        <span style="color:var(--text-muted); font-size:0.72rem; opacity:0.6;">/</span>
+                                                        <span style="color:var(--text-muted); font-size:0.75rem; opacity:0.6;">/</span>
                                                         <span class="pickup-chip ${p7Cls}" title="Pickup 7 días: ${p7Val} RN">${p7Val}</span>
                                                     </div>
                                                 `;
@@ -375,24 +375,24 @@
                                                             </a>
                                                         </td>
                                                         <td style="padding:9px 10px; white-space:nowrap;">
-                                                            <strong>${dItem.occPct.toFixed(0)}%</strong> <span style="font-size:0.72rem; color:var(--text-muted);">(${dItem.rooms} habs)</span>
+                                                            <strong>${dItem.occPct.toFixed(0)}%</strong> <span style="font-size:0.75rem; color:var(--text-muted);">(${dItem.rooms} habs)</span>
                                                         </td>
                                                         <td style="padding:9px 10px; white-space:nowrap;">
                                                             ${pickupDualHtml}
                                                         </td>
-                                                        <td style="font-weight:700; padding:9px 10px; white-space:nowrap;">${dItem.price} €${r.belowBase ? `<div style="color:#b91c1c; font-size:0.72rem;" title="${r.baseWarning}">⚠ Bajo base (${r.baseBar} €)</div>` : ''}</td>
+                                                        <td style="font-weight:700; padding:9px 10px; white-space:nowrap;">${dItem.price} €${r.belowBase ? `<div style="color:#b91c1c; font-size:0.75rem;" title="${r.baseWarning}">⚠ Bajo base (${r.baseBar} €)</div>` : ''}</td>
                                                         <td style="padding:9px 10px; color:var(--text-muted); white-space:nowrap;">${mktSingle}</td>
                                                         <td style="padding:9px 10px; font-size:0.75rem; color:var(--text-muted); font-weight:700; white-space:nowrap;" title="${r.rangeCalculation || ''}">${cleanRange}</td>
                                                         <td style="padding:9px 10px; white-space:nowrap;">
                                                             <span style="font-weight:800; color:#10b981; font-size:0.95rem; background:rgba(16,185,129,0.08); padding:3px 8px; border-radius:6px; border:1px solid rgba(16,185,129,0.2);">${r.proposedPrice} €</span>
                                                         </td>
                                                         <td style="padding:9px 10px; white-space:nowrap;">
-                                                            <span class="action-pill ${actCls}" style="font-size:0.72rem; padding:4px 8px; border-radius:6px; font-weight:700; display:inline-flex; align-items:center; gap:4px;" title="${r.fullReasonText || ''}">
+                                                            <span class="action-pill ${actCls}" style="font-size:0.75rem; padding:4px 8px; border-radius:6px; font-weight:700; display:inline-flex; align-items:center; gap:4px;" title="${r.fullReasonText || ''}">
                                                                 <span>${actIcon}</span><span>${actLabel}</span>
                                                             </span>
                                                         </td>
                                                         <td style="padding:9px 10px; text-align:center; white-space:nowrap;">
-                                                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="event.stopPropagation(); CompetenciaIntelUI.openDayDetailModal('${dItem.dateISO}')" style="font-size:0.72rem; padding:3px 9px; border-radius:6px; font-weight:700; cursor:pointer;">
+                                                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="event.stopPropagation(); CompetenciaIntelUI.openDayDetailModal('${dItem.dateISO}')" style="font-size:0.75rem; padding:3px 9px; border-radius:6px; font-weight:700; cursor:pointer;">
                                                                 📊 Ficha
                                                             </button>
                                                         </td>
@@ -693,8 +693,8 @@
             const gapText = gapPct === null ? 'Sin comparativa'
                 : (gapPct === 0 ? 'En línea con el mercado' : `Estamos un ${Math.abs(gapPct)} % ${gapPct < 0 ? 'por debajo' : 'por encima'}`);
             const baseNote = rec.belowBase
-                ? `<div role="alert" style="color:#dc2626; font-size:0.74rem; font-weight:600;">⚠ ${rec.baseWarning}</div>`
-                : (rec.isException ? `<div style="color:var(--primary); font-size:0.74rem; font-weight:600;">Excepción activa: ${rec.eventName || 'Tarifa especial'}</div>` : '');
+                ? `<div role="alert" style="color:#dc2626; font-size:0.75rem; font-weight:600;">⚠ ${rec.baseWarning}</div>`
+                : (rec.isException ? `<div style="color:var(--primary); font-size:0.75rem; font-weight:600;">Excepción activa: ${rec.eventName || 'Tarifa especial'}</div>` : '');
 
             kpiGrid.innerHTML = `
                 <div class="day-detail-box">
@@ -1160,7 +1160,7 @@
             }
             if (statsBox) {
                 statsBox.innerHTML = `
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; font-size:0.73rem; color:var(--text-muted); background:var(--bg-surface); padding:6px 12px; border-radius:6px; border:1px solid var(--border);">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; font-size:0.75rem; color:var(--text-muted); background:var(--bg-surface); padding:6px 12px; border-radius:6px; border:1px solid var(--border);">
                         <span>Última observación: <b>${obsDate}</b></span>
                         <span>Confirmadas: <b>${singleSnap.rooms} habs</b> (${((singleSnap.rooms / capacity) * 100).toFixed(1)}%)</span>
                         <span>Disponibles: <b>${Math.max(0, capacity - singleSnap.rooms)} habs libres</b></span>
@@ -1270,7 +1270,7 @@
                 </div>
             `;
         } else {
-            movementsHtml = `<div style="font-size:0.71rem; color:var(--text-muted); padding:4px 2px;">Sin variaciones de habitaciones ni de tarifa BAR registradas.</div>`;
+            movementsHtml = `<div style="font-size:0.75rem; color:var(--text-muted); padding:4px 2px;">Sin variaciones de habitaciones ni de tarifa BAR registradas.</div>`;
         }
 
         let zeroSummaryHtml = '';
@@ -1278,7 +1278,7 @@
             const zeroPills = zeroItems.map(z => {
                 const safeTip = String(z.tooltip || '').replace(/"/g, '&quot;');
                 const dLabel = z.dateDisplay || formatDateShortES(z.date);
-                return `<span title="${safeTip}" style="font-size:0.68rem; background:var(--bg-deep); padding:1px 6px; border-radius:4px; border:1px solid var(--border); color:var(--text-muted);">${dLabel}: <b>0 RN</b></span>`;
+                return `<span title="${safeTip}" style="font-size:0.75rem; background:var(--bg-deep); padding:1px 6px; border-radius:4px; border:1px solid var(--border); color:var(--text-muted);">${dLabel}: <b>0 RN</b></span>`;
             }).join('');
             zeroSummaryHtml = `
                 <div style="margin-top:6px;">
@@ -1297,18 +1297,18 @@
             statsBox.innerHTML = `
                 <div style="margin-top:14px; font-size:0.78rem; font-variant-numeric:tabular-nums;">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px; padding:12px 0; border-top:1px solid var(--border); border-bottom:1px solid var(--border);">
-                        <span>Evolución${firstDateES ? ` (${firstDateES} → Hoy)` : ''}: <b style="color:${netGrowth >= 0 ? '#10b981' : '#ef4444'}; font-size:0.84rem;">${netGrowth >= 0 ? '+' : ''}${netGrowth} RN</b>${firstOtbSnap ? ` <span style="color:var(--text-muted); font-size:0.7rem;">(${firstOtbSnap.rooms}→${effectiveCurrentRooms} habs)</span>` : ''}</span>
-                        <span>Disponibles: <b>${availDisplay} libres</b> <span style="color:var(--text-muted); font-size:0.7rem;">(${effectiveCurrentRooms}/${capacity})</span></span>
+                        <span>Evolución${firstDateES ? ` (${firstDateES} → Hoy)` : ''}: <b style="color:${netGrowth >= 0 ? '#10b981' : '#ef4444'}; font-size:0.84rem;">${netGrowth >= 0 ? '+' : ''}${netGrowth} RN</b>${firstOtbSnap ? ` <span style="color:var(--text-muted); font-size:0.75rem;">(${firstOtbSnap.rooms}→${effectiveCurrentRooms} habs)</span>` : ''}</span>
+                        <span>Disponibles: <b>${availDisplay} libres</b> <span style="color:var(--text-muted); font-size:0.75rem;">(${effectiveCurrentRooms}/${capacity})</span></span>
                         <span>Última captura: <b>${lastUpdateStr}</b></span>
                     </div>
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
                         <span style="color:var(--text-main); font-size:0.82rem; font-weight:700;">Movimientos de reservas y tarifa</span>
-                        <span style="font-size:0.68rem; color:var(--text-muted);">${activeItems.length} cambio${activeItems.length !== 1 ? 's' : ''} detectado${activeItems.length !== 1 ? 's' : ''}</span>
+                        <span style="font-size:0.75rem; color:var(--text-muted);">${activeItems.length} cambio${activeItems.length !== 1 ? 's' : ''} detectado${activeItems.length !== 1 ? 's' : ''}</span>
                     </div>
                     ${movementsHtml}
                     ${zeroSummaryHtml}
                     ${!hasEconomicData ? `
-                        <div style="margin-top:6px; font-size:0.7rem; color:var(--text-muted); border-top:1px dashed var(--border); padding-top:4px;">
+                        <div style="margin-top:6px; font-size:0.75rem; color:var(--text-muted); border-top:1px dashed var(--border); padding-top:4px;">
                             ℹ️ <b>Métricas de Tarifas:</b> Se muestra la evolución del <b>Precio Medio de la Competencia</b> y de <b>Tu Tarifa BAR</b> registrada. El <b>ADR propio</b> requiere informe PMS con desglose de facturación (Revenue); en fechas con 0 habs vendidas no existe ADR.
                         </div>
                     ` : ''}
@@ -1729,7 +1729,7 @@
         if (tiersCont) {
             tiersCont.innerHTML = tiers.map((t, idx) => `
                 <div style="background:var(--bg-card); padding:8px 10px; border-radius:10px; border:1px solid var(--border); text-align:center;">
-                    <div style="font-size:0.7rem; color:var(--text-muted); font-weight:700;">${t.minOcc} - ${t.maxOcc}%</div>
+                    <div style="font-size:0.75rem; color:var(--text-muted); font-weight:700;">${t.minOcc} - ${t.maxOcc}%</div>
                     <div style="display:flex; align-items:center; justify-content:center; gap:2px; margin-top:4px;">
                         <input type="number" id="tier_input_${idx}" value="${t.incPct}" min="0" step="0.01" aria-label="Incremento porcentual sobre la base" class="matrix-input" style="width:52px; font-weight:800; font-size:0.85rem;">
                         <span style="font-size:0.75rem; color:var(--text-muted); font-weight:700;">%</span>

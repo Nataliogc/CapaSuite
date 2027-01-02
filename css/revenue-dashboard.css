@@ -32,7 +32,7 @@ main {
     backdrop-filter: blur(20px);
 }
 .eyebrow {
-    font-size: .72rem;
+    font-size: 0.75rem;
     font-weight: 800;
     letter-spacing: .12em;
     color: var(--primary);
@@ -162,7 +162,7 @@ button:disabled { opacity: .5; cursor: wait; transform: none; box-shadow: none; 
 .metrics article:nth-child(3) { border-left: 4px solid #0284c7; }
 .metrics span {
     display: block;
-    font-size: .74rem;
+    font-size: 0.75rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.5px;
@@ -195,7 +195,7 @@ th, td {
 th {
     background: var(--bg-surface);
     color: var(--text-muted);
-    font-size: .72rem;
+    font-size: 0.75rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.6px;
