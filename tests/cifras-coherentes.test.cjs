@@ -1,0 +1,123 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const market = require('../js/price-outliers.js');
+const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/\r\n/g, '\n');
+const fn = (html, name) => {
+    const from = html.indexOf(`        function ${name}(`);
+    assert.ok(from >= 0, `No existe ${name}`);
+    return html.slice(from, html.indexOf('\n        }\n', from) + 11);
+};
+const plain = value => JSON.parse(JSON.stringify(value));
+
+const rivals = ['Hotel A', 'Hotel B', 'Hotel Barato', 'Hotel Ignorado', 'Líbere', 'Hotel Cerrado'];
+const competitors = rivals.map(name => ({ name }));
+const sampleData = () => Array.from({ length: 10 }, (_, i) => ({
+    dateISO: `2027-03-${String(i + 1).padStart(2, '0')}`, compAvg: 999, hotels: {
+        Guadiana: { price: 70 }, Cumbria: { price: 65 }, 'Hotel A': { price: 80 }, 'Hotel B': { price: 90, sold: i === 0 },
+        'Hotel Barato': { price: 50 }, 'Hotel Ignorado': { price: 120 }, 'Líbere': { price: 110 }, 'Hotel Cerrado': { price: 0, sold: true, status: 'sold' }
+    }
+}));
+const stored = {
+    ignored_competitors: JSON.stringify(['Hotel Ignorado']),
+    capasuite_hotel_min_prices: JSON.stringify({ 'Hotel Barato': 55 }),
+    capasuite_ignore_below_min: 'true'
+};
+
+test('Competencia, Calendario e IA obtienen la misma media en ambos hoteles', () => {
+    global.CapaStorage = { getItem: key => stored[key] ?? null };
+    try {
+        const competencia = read('AnalisisCompetencia.html'), calendario = read('AnalisisCalendario.html');
+        const settings = market.readMarketSettings();
+        for (const [hotel, own, expected] of [['Guadiana', 70, (65 + 80 + 90) / 3], ['Cumbria', 65, (70 + 80 + 90) / 3]]) {
+            const screen = sampleData();
+            vm.runInNewContext(fn(competencia, 'getHotelMinPrice') + fn(competencia, 'recalcMarketAverages') + 'recalcMarketAverages(data);', {
+                ...market, data: screen, activeHotel: hotel, competitorsList: competitors, ignoredCompetitors: settings.ignored,
+                ignoreCompetitorsBelowMin: true, hotelMinPrices: { 'Hotel Barato': 55 }
+            });
+            const shared = market.applyMarketAverages(sampleData(), hotel, competitors);
+            assert.deepEqual(plain(screen), plain(shared));
+            assert.equal(shared[1].compAvg, expected);
+            assert.equal(shared[0].activeSoldComps, 1, 'el cerrado todo el mes no cuenta como completo');
+            const metrics = vm.runInNewContext(fn(calendario, 'getDayPriceMetrics') + 'getDayPriceMetrics("2027-03-02", day, hotel)', { day: shared[1], hotel });
+            assert.equal(metrics.compAvg, Math.round(expected));
+            assert.equal(metrics.diffVsComp, own - Math.round(expected));
+        }
+    } finally { delete global.CapaStorage; }
+});
+
+test('IA y 360 recalculan la media para el hotel en pantalla en lugar de usar la guardada', () => {
+    const ia = read('AnalisisIA.html'), p360 = read('Analisis360.html');
+    assert.equal(ia.split('applyMarketAverages(').length - 1, 2);
+    assert.match(p360, /applyMarketAverages\(compData\.data, hotel, compData\.competitors\)/);
+    for (const html of [ia, p360]) assert.match(html, /js\/price-outliers\.js/);
+});
+
+test('los datos antiguos sin lista de competidores siguen teniendo media', () => {
+    const data = [{ dateISO: '2027-03-01', hotels: { Guadiana: { price: 70 }, Cumbria: { price: 60 }, 'Hotel A': { price: 80 } } }];
+    const settings = { ignored: new Set(), ignoreBelowMin: false, getMinPrice: () => 0 };
+    assert.equal(market.applyMarketAverages(data, 'Guadiana', undefined, settings)[0].compAvg, 70);
+});
+
+const pro = vm.createContext({ Date, Math, Array, parseInt, String });
+vm.runInContext(['getPeriodDays', 'getMonthComparison', 'getOtbPickup'].map(n => fn(read('AnalisisProduccion.html'), n)).join('\n'), pro);
+
+test('el año y el mes anteriores usan sus días reales, también en bisiesto', () => {
+    const now = new Date(2027, 5, 15);
+    const feb = plain(pro.getMonthComparison('2027', 1, '2027', 4, 31, now));
+    assert.deepEqual([feb.partial, feb.daysLY, feb.daysLM, feb.fractionLY, feb.fractionLM], [false, 28, 31, 1, 1]);
+    assert.equal(pro.getMonthComparison('2025', 1, '2025', 11, 31, now).daysLY, 29);
+    assert.equal(pro.getPeriodDays('2028', -1), 366);
+    assert.equal(pro.getPeriodDays('2027', -1), 365);
+});
+
+test('un mes a medias se compara con los mismos días', () => {
+    const c = pro.getMonthComparison('2027', 2, '2027', 2, 10, new Date(2027, 2, 11));
+    assert.equal(c.partial, true);
+    assert.equal(c.daysLY, 10);
+    assert.ok(Math.abs(c.fractionLY - 10 / 31) < 1e-9 && Math.abs(c.fractionLM - 10 / 28) < 1e-9);
+    assert.equal(pro.getMonthComparison('2027', 2, '2027', 2, 31, new Date(2027, 3, 1)).partial, false);
+    assert.equal(pro.getMonthComparison('2026', 2, '2026', 2, 10, new Date(2027, 2, 11)).partial, false);
+});
+
+test('sin carga anterior no hay pick-up y con ella se usa el ingreso de habitación', () => {
+    const year = v => Array(12).fill(v);
+    const otb = { rooms: year(100), revenue: year(9000), breakdown: { habitacion: year(7000) } };
+    const empty = { rev: null, roomRev: null, rooms: null };
+    assert.deepEqual(plain(pro.getOtbPickup(otb, undefined, -1)), empty);
+    assert.deepEqual(plain(pro.getOtbPickup(otb, { rooms: year(0), revenue: year(0) }, 0)), empty);
+    const prev = { rooms: year(90), revenue: year(8500), breakdown: { habitacion: year(6600) } };
+    assert.deepEqual(plain(pro.getOtbPickup(otb, prev, 3)), { rev: 500, roomRev: 400, rooms: 10 });
+    assert.deepEqual(plain(pro.getOtbPickup(otb, otb, -1)), { rev: 0, roomRev: 0, rooms: 0 });
+    assert.equal(pro.getOtbPickup(otb, { rooms: year(90), revenue: year(8500) }, 3).roomRev, null);
+});
+
+test('Personal ofrece los años con datos y elige el actual o el más reciente', () => {
+    const select = { value: '', innerHTML: '' };
+    const run = (db, currentYear) => {
+        const ctx = vm.createContext({ db, currentHotel: 'Cumbria', currentYear, document: { getElementById: () => select } });
+        vm.runInContext(fn(read('AnalisisPersonal.html'), 'refreshYearOptions') + 'refreshYearOptions();', ctx);
+        return ctx.currentYear;
+    };
+    assert.equal(run({ Cumbria: { 2026: {}, 2027: {}, custom_budget_2028: {} } }, '2027'), '2027');
+    assert.doesNotMatch(select.innerHTML, /2028/);
+    assert.equal(run({ Cumbria: { 2025: {}, 2026: {} } }, '2027'), '2026');
+    assert.equal(run({}, '2027'), '2027');
+});
+
+test('Calendario no inventa pick-up al volver a calcular sin carga anterior', () => {
+    for (const hotel of ['Guadiana', 'Cumbria']) {
+        const year = String(new Date().getFullYear()), iso = `${year}-03-02`;
+        const ctx = vm.createContext({
+            ...market, revenueData: {}, marketCompetitors: [], db: { [hotel]: { [year]: { daily_otb: { [iso]: { rooms: 30, revenue: 2100 } } } } },
+            CapaStorage: { getItem: () => null }, document: { getElementById: () => ({ value: hotel }) }
+        });
+        vm.runInContext(fn(read('AnalisisCalendario.html'), 'enrichRevenueData'), ctx);
+        vm.runInContext('enrichRevenueData(); enrichRevenueData();', ctx);
+        const day = ctx.revenueData[iso].occupancyData[hotel];
+        assert.equal(day.otb, 30);
+        assert.equal(day.otb_prev, null);
+    }
+});

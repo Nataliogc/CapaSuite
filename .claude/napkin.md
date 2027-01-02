@@ -18,7 +18,7 @@
    Do instead: probar cada cambio de datos también como usuario no administrador y de solo lectura (`isReadOnlyUser()`). Recepción no sube datos de competencia.
 
 ## Execution & Validation
-1. **[2027-01-02] La batería ya tiene fallos previos (v2.7.165: 239 pasan, 14 fallan)**
+1. **[2027-01-02] La batería ya tiene fallos previos (v2.7.166: 248 pasan, 13 fallan)**
    Do instead: ejecutar `node --test tests/*.test.cjs` antes y después, y comparar los nombres de los fallos; solo los nuevos son regresiones. Actualizar esta cifra al arreglarlos.
 2. **[2026-12-31] Los tests recortan código de los HTML buscando comentarios y firmas de función**
    Do instead: antes de renombrar o mover una función o un comentario marcador, buscarlo en `tests/` y ajustar el test a la vez.

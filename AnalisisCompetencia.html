@@ -15,24 +15,24 @@
     <script src="js/xlsx.full.min.js"></script>
     <script src="js/chart.js"></script>
     <script src="js/state.js"></script>
-    <script src="js/storage.js?v=20270102-1501"></script>
+    <script src="js/storage.js?v=20270102-1513"></script>
     <script src="js/revenue-history.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-    <script src="js/nav.js?v=20270102-1501"></script>
+    <script src="js/nav.js?v=20270102-1513"></script>
     <script src="js/theme-manager.js"></script>
     <script src="js/fflate.js"></script>
-    <script src="js/firebase-auth.js?v=20270102-1501"></script>
-    <script src="js/version.js?v=20270102-1501"></script>
+    <script src="js/firebase-auth.js?v=20270102-1513"></script>
+    <script src="js/version.js?v=20270102-1513"></script>
     <script src="js/expedia-inbox.js?v=20261215-1445"></script>
     <script src="js/comp-price-history.js?v=20261212-1700"></script>
-    <script src="js/price-outliers.js?v=20261209-1800"></script>
-    <script src="js/pricing-intelligence.js?v=20270102-1501"></script>
-    <script src="js/competencia-intelligence-ui.js?v=20270102-1501"></script>
+    <script src="js/price-outliers.js?v=20270102-1513"></script>
+    <script src="js/pricing-intelligence.js?v=20270102-1513"></script>
+    <script src="js/competencia-intelligence-ui.js?v=20270102-1513"></script>
 
     <link rel="stylesheet" href="css/tokens.css">
-    <link rel="stylesheet" href="css/nav.css?v=20270102-1501">
+    <link rel="stylesheet" href="css/nav.css?v=20270102-1513">
     <style>
         :root {
             /* Page-specific variables not in tokens.css */
@@ -1851,7 +1851,7 @@
         }
 
     </style>
-    <link rel="stylesheet" href="css/daily-table.css?v=20270102-1501">
+    <link rel="stylesheet" href="css/daily-table.css?v=20270102-1513">
 </head>
 
 <body style="padding: 0;">
@@ -2230,25 +2230,7 @@
         loadHotelMinPrices();
 
         function getHotelMinPrice(hotelName) {
-            if (!hotelName) return 0;
-            // 1. Coincidencia directa exacta
-            if (hotelMinPrices[hotelName] !== undefined && hotelMinPrices[hotelName] !== null && hotelMinPrices[hotelName] !== '') {
-                const val = Number(hotelMinPrices[hotelName]);
-                return isNaN(val) ? 0 : val;
-            }
-            // 2. Coincidencia flexible (sin tildes/palabras de relleno)
-            const cleanTarget = hotelName.toLowerCase().replace(/hotel|sercotel|villa|spa/g, '').trim();
-            for (const [k, v] of Object.entries(hotelMinPrices)) {
-                const cleanK = k.toLowerCase().replace(/hotel|sercotel|villa|spa/g, '').trim();
-                if (cleanK && cleanTarget && (cleanK === cleanTarget || cleanTarget.includes(cleanK) || cleanK.includes(cleanTarget))) {
-                    const val = Number(v);
-                    return isNaN(val) ? 0 : val;
-                }
-            }
-            // 3. Fallbacks iniciales por defecto para nuestros hoteles
-            if (cleanTarget.includes('cumbria')) return DEFAULT_HOTEL_MIN_PRICES["Cumbria"];
-            if (cleanTarget.includes('guadiana')) return DEFAULT_HOTEL_MIN_PRICES["Guadiana"];
-            return 0;
+            return resolveHotelMinPrice(hotelName, hotelMinPrices);
         }
 
         function saveHotelMinPrices() {
@@ -6416,115 +6398,11 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
         }
 
         function recalcMarketAverages(data) {
-            if (!Array.isArray(data) || data.length === 0) return;
-
-            // Detección de competidores con ventas no abiertas para el mes.
-            // Si un hotel de la competencia está todo el mes cerrado (cero días con venta abierta y días cerrados),
-            // no es que esté completo (sold out), sino que no ha abierto ventas para ese mes.
-            // En ese caso no debe tomarse en cuenta para las recomendaciones de precio (ni como soldComps ni en la media).
-            const monthStats = new Map();
-            data.forEach(d => {
-                const mKey = d.month || (d.dateISO ? d.dateISO.slice(0, 7) : 'all');
-                if (!monthStats.has(mKey)) monthStats.set(mKey, new Map());
-                const compMap = monthStats.get(mKey);
-
-                if (d.hotels) {
-                    for (const [compName, hData] of Object.entries(d.hotels)) {
-                        if (!compMap.has(compName)) compMap.set(compName, { total: 0, open: 0, closed: 0 });
-                        const stat = compMap.get(compName);
-                        stat.total++;
-                        const isOpen = hData && !hData.sold && hData.price > 0 && hData.status !== 'sold' && hData.status !== 'noData';
-                        const isClosed = hData && (hData.sold || hData.status === 'sold');
-                        if (isOpen) stat.open++;
-                        if (isClosed) stat.closed++;
-                    }
-                }
-            });
-
-            const isCompMonthClosed = (mKey, compName) => {
-                const compMap = monthStats.get(mKey);
-                if (!compMap) return false;
-                let stat = compMap.get(compName);
-                if (!stat) {
-                    const norm = String(compName).toLowerCase().trim();
-                    for (const [k, v] of compMap.entries()) {
-                        if (String(k).toLowerCase().trim() === norm) { stat = v; break; }
-                    }
-                }
-                if (!stat) return false;
-                if (stat.open > 0) return false;
-                if (stat.closed === 0) return false;
-                return stat.total >= 5 ? (stat.closed >= 5 || stat.closed === stat.total) : stat.closed === stat.total;
-            };
-
-            data.forEach(d => {
-                const mKey = d.month || (d.dateISO ? d.dateISO.slice(0, 7) : 'all');
-                let compPrices = [];
-                let siblingName = activeHotel === "Guadiana" ? "Cumbria" : (activeHotel === "Cumbria" ? "Guadiana" : "");
-
-                const activeComps = [];
-                if (siblingName && !ignoredCompetitors.has(siblingName)) {
-                    activeComps.push(siblingName);
-                }
-
-                competitorsList.forEach(c => {
-                    const isMyHotel = c.name.toLowerCase().includes(activeHotel.toLowerCase());
-                    const isLibere = c.name.toLowerCase().includes("líbere") || c.name.toLowerCase().includes("libere");
-
-                    if (!isMyHotel && !isLibere && c.name !== siblingName && !ignoredCompetitors.has(c.name)) {
-                        activeComps.push(c.name);
-                    }
-                });
-
-                // Marcar estado isMonthClosed en todos los hoteles del día para reflejarlo en la interfaz
-                if (d.hotels) {
-                    for (const [hName, hObj] of Object.entries(d.hotels)) {
-                        if (hObj && typeof hObj === 'object') {
-                            hObj.isMonthClosed = isCompMonthClosed(mKey, hName);
-                        }
-                    }
-                }
-
-                let soldComps = 0;
-
-                activeComps.forEach(compName => {
-                    const hData = d.hotels ? d.hotels[compName] : null;
-                    if (hData) {
-                        const monthClosed = isCompMonthClosed(mKey, compName);
-                        hData.isMonthClosed = monthClosed;
-
-                        // Si el hotel de la competencia no ha abierto ventas para el mes, no se cuenta como sold out ni en recomendaciones
-                        if (hData.sold && !monthClosed) soldComps++;
-                        if (hData.price > 0 && !hData.sold && !monthClosed) {
-                            const compMin = getHotelMinPrice(compName);
-                            if (ignoreCompetitorsBelowMin && compMin > 0 && hData.price < compMin) {
-                                // Omitir tarifa por estar por debajo del suelo mínimo configurado
-                            } else {
-                                compPrices.push({ name: compName, price: hData.price });
-                            }
-                        }
-                    }
-                });
-
-                // Ignorar hoteles con precio atípico (excesivamente alto o bajo respecto a la mediana del día)
-                const outlierRes = filterPriceOutliers(compPrices);
-                if (d.hotels) {
-                    Object.values(d.hotels).forEach(h => { if (h && typeof h === 'object') h.isOutlier = false; });
-                    outlierRes.outliers.forEach(o => {
-                        const h = d.hotels[o.name];
-                        if (h) { h.isOutlier = true; h.outlierMedian = outlierRes.median; }
-                    });
-                }
-                const keptPrices = outlierRes.kept.map(p => p.price);
-
-                d.activeCompPrices = keptPrices;
-                d.activeSoldComps = soldComps;
-
-                if (keptPrices.length > 0) {
-                    d.compAvg = keptPrices.reduce((a, b) => a + b, 0) / keptPrices.length;
-                } else {
-                    d.compAvg = 0;
-                }
+            // Regla compartida con Calendario, IA y 360 (js/price-outliers.js)
+            applyMarketAverages(data, activeHotel, competitorsList, {
+                ignored: ignoredCompetitors,
+                ignoreBelowMin: ignoreCompetitorsBelowMin,
+                getMinPrice: getHotelMinPrice
             });
         }
 

@@ -11,19 +11,20 @@
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <script src="js/theme-manager.js?v=20261001-ia-theme"></script>
     <script src="js/state.js"></script>
-    <script src="js/storage.js?v=20270102-1501"></script>
+    <script src="js/storage.js?v=20270102-1513"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-    <script src="js/version.js?v=20270102-1501"></script>
-    <script src="js/nav.js?v=20270102-1501"></script>
+    <script src="js/version.js?v=20270102-1513"></script>
+    <script src="js/nav.js?v=20270102-1513"></script>
     <script src="js/fflate.js"></script>
-    <script src="js/firebase-auth.js?v=20270102-1501"></script>
-    <script src="js/pricing-intelligence.js?v=20270102-1501"></script>
-    <script src="js/segment-analysis.js?v=20270102-1501"></script>
+    <script src="js/price-outliers.js?v=20270102-1513"></script>
+    <script src="js/firebase-auth.js?v=20270102-1513"></script>
+    <script src="js/pricing-intelligence.js?v=20270102-1513"></script>
+    <script src="js/segment-analysis.js?v=20270102-1513"></script>
 
     <link rel="stylesheet" href="css/tokens.css">
-    <link rel="stylesheet" href="css/nav.css?v=20270102-1501">
+    <link rel="stylesheet" href="css/nav.css?v=20270102-1513">
     <style>
         :root {
             /* Page-specific variables not in tokens.css */
@@ -855,7 +856,8 @@
 
             const years = rawYears.length ? rawYears : ['2026', '2025'];
             if (!selectedAIYear || !years.includes(selectedAIYear)) {
-                selectedAIYear = years[0];
+                const thisYear = String(new Date().getFullYear());
+                selectedAIYear = years.includes(thisYear) ? thisYear : years[0];
             }
             const ySel = document.getElementById('aiYearSelector');
             if (ySel) {
@@ -923,6 +925,8 @@
                 const compRaw = CapaStorage.getItem('revenue_data_v2');
                 if (compRaw) {
                     compData = JSON.parse(compRaw);
+                    // La media guardada es la del último hotel abierto en Competencia: recalcular para este
+                    applyMarketAverages(compData.data, currentHotel, compData.competitors);
                 }
             } catch(e) {}
 
@@ -3197,6 +3201,7 @@
             if (compCtxRaw) {
                 try {
                     const comp = JSON.parse(compCtxRaw);
+                    applyMarketAverages(comp.data, currentHotel, comp.competitors);
                     const myHotelData = comp.data.filter(d => d.hotels[currentHotel]);
                     if (myHotelData.length > 0) {
                         const avgPrice = myHotelData.reduce((acc, d) => acc + (d.hotels[currentHotel].price || 0), 0) / myHotelData.length;

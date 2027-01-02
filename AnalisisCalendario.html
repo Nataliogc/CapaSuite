@@ -15,15 +15,15 @@
     <!-- Libraries -->
     <script src="js/xlsx.full.min.js"></script>
     <script src="js/state.js"></script>
-    <script src="js/storage.js?v=20270102-1501"></script>
+    <script src="js/storage.js?v=20270102-1513"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-    <script src="js/price-outliers.js?v=20261209-1800"></script>
-    <script src="js/version.js?v=20270102-1501"></script>
-    <script src="js/nav.js?v=20270102-1501"></script>
+    <script src="js/price-outliers.js?v=20270102-1513"></script>
+    <script src="js/version.js?v=20270102-1513"></script>
+    <script src="js/nav.js?v=20270102-1513"></script>
     <script src="js/fflate.js"></script>
-    <script src="js/firebase-auth.js?v=20270102-1501"></script>
+    <script src="js/firebase-auth.js?v=20270102-1513"></script>
     <script src="js/theme-manager.js"></script>
 
     <style>
@@ -1165,7 +1165,7 @@
             letter-spacing: 0.5px;
         }
     </style>
-    <link rel="stylesheet" href="css/nav.css?v=20270102-1501">
+    <link rel="stylesheet" href="css/nav.css?v=20270102-1513">
 </head>
 
 <body>
@@ -1227,10 +1227,10 @@
                 <!-- Rellenado dinámicamente con año actual y próximo -->
             </select>
             <select id="metricSelector" onchange="renderCalendar()" style="min-width: 0; max-width: 100%;">
-                <option value="market_avg">🌐 Ver Media Mercado (Todos los Hoteles)</option>
+                <option value="market_avg">🌐 Ver Media Mercado (tu hotel + competencia)</option>
                 <option value="price" selected>🏷️ Ver Precios Hotel</option>
                 <option value="comp_avg">🏢 Ver Media Competencia</option>
-                <option value="diff_vs_avg">⚖️ Ver Diferencia vs Media (€)</option>
+                <option value="diff_vs_avg">⚖️ Ver Diferencia vs Competencia (€)</option>
                 <option value="occupancy">📊 Ver Ocupación</option>
             </select>
         </div>
@@ -1352,6 +1352,8 @@
             syncThemeIcon();
         };
 
+        let marketCompetitors;
+
         function getDayPriceMetrics(iso, dData, currentHotel) {
             let hotelPrice = 0;
             const ownData = dData?.hotels?.[currentHotel];
@@ -1364,49 +1366,26 @@
                 hotelPrice = (typeof v === 'object') ? (v.price || 0) : (Number(v) || 0);
             }
 
-            const allPrices = [];
-            const compPrices = [];
+            // Media de competencia ya calculada con la regla común (ver enrichRevenueData)
+            const compPrices = dData?.activeCompPrices || [];
+            const allPrices = hotelPrice > 0 ? [hotelPrice, ...compPrices] : compPrices;
+            const average = list => list.length > 0 ? Math.round(list.reduce((a, b) => a + b, 0) / list.length) : 0;
 
-            if (dData && dData.hotels) {
-                Object.entries(dData.hotels).forEach(([hName, val]) => {
-                    const price = (typeof val === 'object') ? (val.price || 0) : (Number(val) || 0);
-                    const isSold = (typeof val === 'object') && (val.sold === true || val.soldOut === true || val.price === 0 || val.price === '0');
-
-                    if (price > 0 && !isSold) {
-                        allPrices.push({ name: hName, price: price });
-                        const isCurrent = hName.toLowerCase().includes(currentHotel.toLowerCase()) || currentHotel.toLowerCase().includes(hName.toLowerCase());
-                        if (!isCurrent) {
-                            compPrices.push({ name: hName, price: price });
-                        }
-                    }
-                });
-            }
-
-            const hasCurrentInAll = allPrices.some(p => p.name.toLowerCase().includes(currentHotel.toLowerCase()) || currentHotel.toLowerCase().includes(p.name.toLowerCase()));
-            if (!hasCurrentInAll && hotelPrice > 0) {
-                allPrices.push({ name: currentHotel, price: hotelPrice });
-            }
-
-            // Ignorar precios atípicos (excesivamente altos o bajos respecto a la mediana)
-            const allPricesArr = filterPriceOutliers(allPrices).kept.map(p => p.price);
-            const compPricesArr = filterPriceOutliers(compPrices).kept.map(p => p.price);
-
-            const marketAvg = allPricesArr.length > 0 ? Math.round(allPricesArr.reduce((a, b) => a + b, 0) / allPricesArr.length) : 0;
-            const compAvg = compPricesArr.length > 0 ? Math.round(compPricesArr.reduce((a, b) => a + b, 0) / compPricesArr.length) : 0;
-            const minMarketPrice = allPricesArr.length > 0 ? Math.min(...allPricesArr) : 0;
-            const maxMarketPrice = allPricesArr.length > 0 ? Math.max(...allPricesArr) : 0;
-            const diffVsMarket = (hotelPrice > 0 && marketAvg > 0) ? (hotelPrice - marketAvg) : 0;
+            const marketAvg = average(allPrices);
+            const compAvg = average(compPrices);
+            const minMarketPrice = allPrices.length > 0 ? Math.min(...allPrices) : 0;
+            const maxMarketPrice = allPrices.length > 0 ? Math.max(...allPrices) : 0;
+            const diffVsComp = (hotelPrice > 0 && compAvg > 0) ? (hotelPrice - compAvg) : 0;
 
             return {
                 hotelPrice,
                 hotelClosed,
                 marketAvg,
                 compAvg,
-                diffVsMarket,
+                diffVsComp,
                 minMarketPrice,
                 maxMarketPrice,
-                totalHotelsReporting: allPricesArr.length,
-                allPrices
+                totalHotelsReporting: allPrices.length
             };
         }
 
@@ -1416,6 +1395,7 @@
             if (rawComp) {
                 const parsed = JSON.parse(rawComp);
                 revenueData = {}; // Reset
+                marketCompetitors = parsed.competitors;
                 parsed.data.forEach(d => { revenueData[d.dateISO] = d; });
             }
 
@@ -1701,7 +1681,7 @@
             `;
             insightsContainer.appendChild(pickupRoomsCard);
 
-            // 3. Media de Mercado (Todos los Hoteles) & Hotel Propio
+            // 3. Media de Competencia & Hotel Propio
             let periodMarketSum = 0;
             let periodMarketCount = 0;
             let periodHotelSum = 0;
@@ -1711,8 +1691,8 @@
                 const dt = new Date(d.dateISO);
                 if (dt.getFullYear() === year && (!isMonthSelected || dt.getMonth() === selectedMonth)) {
                     const m = getDayPriceMetrics(d.dateISO, d, hotel);
-                    if (m.marketAvg > 0) {
-                        periodMarketSum += m.marketAvg;
+                    if (m.compAvg > 0) {
+                        periodMarketSum += m.compAvg;
                         periodMarketCount++;
                     }
                     if (m.hotelPrice > 0) {
@@ -1730,11 +1710,11 @@
                 const marketCard = document.createElement('div');
                 marketCard.className = 'insight-card-premium';
                 marketCard.innerHTML = `
-                    <div class="insight-label">MEDIA MERCADO (${periodLabel})</div>
+                    <div class="insight-label">MEDIA COMPETENCIA (${periodLabel})</div>
                     <div class="insight-value" style="color:var(--primary);">
                         ${avgMarket}€
                     </div>
-                    <div class="insight-sub">Todos los hoteles (incluida competencia)</div>
+                    <div class="insight-sub">Mismos hoteles que en Análisis de Competencia</div>
                 `;
                 insightsContainer.appendChild(marketCard);
 
@@ -1747,7 +1727,7 @@
                         ${avgHotel > 0 ? avgHotel + '€' : '--€'}
                     </div>
                     <div class="insight-sub" style="color:${diffAvg >= 0 ? 'var(--secondary)' : 'var(--danger)'}; font-weight:700;">
-                        ${diffAvg >= 0 ? '▲ +' : '▼ '}${Math.abs(diffAvg)}€ (${diffAvg >= 0 ? '+' : ''}${diffPct}%) vs Media Mercado
+                        ${diffAvg >= 0 ? '▲ +' : '▼ '}${Math.abs(diffAvg)}€ (${diffAvg >= 0 ? '+' : ''}${diffPct}%) vs Competencia
                     </div>
                 `;
                 insightsContainer.appendChild(hotelPriceCard);
@@ -1793,6 +1773,7 @@
         }
 
         function enrichRevenueData() {
+            applyMarketAverages(Object.values(revenueData), document.getElementById('hotelSelector').value, marketCompetitors);
             const curY = new Date().getFullYear();
             const nextY = curY + 1;
             const yearsToEnrich = new Set([String(curY), String(nextY)]);
@@ -1876,7 +1857,7 @@
                                 const finalOtb = (otb >= 0) ? otb : (nested.otb || fallbackOtb);
                                 const finalOcc = (otb > 0) ? otb : ((occ > 0) ? occ : (nested.occ || finalOtb));
                                 const finalAdr = (adr > 0) ? adr : (nested.adr || fallbackAdr);
-                                const cleanNestedOtbPrev = (nested.otb_prev !== undefined && !(hName === 'Cumbria' && iso === '2027-01-02' && nested.otb_prev >= 50)) ? Math.round(nested.otb_prev) : null;
+                                const cleanNestedOtbPrev = (nested.otb_prev !== undefined && nested.otb_prev !== null && !(hName === 'Cumbria' && iso === '2027-01-02' && nested.otb_prev >= 50)) ? Math.round(nested.otb_prev) : null;
 
                                 revenueData[iso].occupancyData[hName] = { 
                                     otb: Math.round(finalOtb), 
@@ -1923,8 +1904,8 @@
                         v = pMetrics.compAvg;
                         if (v > 0) valid = true;
                     } else if (metric === 'diff_vs_avg') {
-                        if (pMetrics.hotelPrice > 0 && pMetrics.marketAvg > 0) {
-                            v = pMetrics.diffVsMarket;
+                        if (pMetrics.hotelPrice > 0 && pMetrics.compAvg > 0) {
+                            v = pMetrics.diffVsComp;
                             valid = true;
                         }
                     } else {
@@ -2090,8 +2071,8 @@
                             primaryText = `${Math.round(heatmapVal)}€`;
                             hasValue = true;
                         }
-                        if (pMetrics.marketAvg > 0) {
-                            subBadgeHtml = `<div class="cell-sub-market" title="Media mercado (todos los hoteles): ${pMetrics.marketAvg}€">Med: ${pMetrics.marketAvg}€</div>`;
+                        if (pMetrics.compAvg > 0) {
+                            subBadgeHtml = `<div class="cell-sub-market" title="Media de la competencia (igual que en Análisis de Competencia): ${pMetrics.compAvg}€">Comp: ${pMetrics.compAvg}€</div>`;
                         }
                     } else if (metric === 'market_avg') {
                         heatmapVal = pMetrics.marketAvg;
@@ -2112,12 +2093,12 @@
                             subBadgeHtml = `<div class="cell-sub-market" title="Precio hotel propio (${hotel}): ${pMetrics.hotelPrice}€">${hotel.substring(0,4)}: ${pMetrics.hotelPrice}€</div>`;
                         }
                     } else if (metric === 'diff_vs_avg') {
-                        if (pMetrics.hotelPrice > 0 && pMetrics.marketAvg > 0) {
-                            heatmapVal = pMetrics.diffVsMarket;
+                        if (pMetrics.hotelPrice > 0 && pMetrics.compAvg > 0) {
+                            heatmapVal = pMetrics.diffVsComp;
                             const sign = heatmapVal > 0 ? '+' : '';
                             primaryText = `${sign}${Math.round(heatmapVal)}€`;
                             hasValue = true;
-                            subBadgeHtml = `<div class="cell-sub-market" title="Hotel: ${pMetrics.hotelPrice}€ | Media Mercado: ${pMetrics.marketAvg}€">${pMetrics.hotelPrice}€ / ${pMetrics.marketAvg}€</div>`;
+                            subBadgeHtml = `<div class="cell-sub-market" title="Hotel: ${pMetrics.hotelPrice}€ | Media competencia: ${pMetrics.compAvg}€">${pMetrics.hotelPrice}€ / ${pMetrics.compAvg}€</div>`;
                         }
                     } else {
                         // Occupancy
@@ -2126,8 +2107,8 @@
                             primaryText = `${Math.round(occPct)}%`;
                             hasValue = true;
                         }
-                        if (pMetrics.marketAvg > 0) {
-                            subBadgeHtml = `<div class="cell-sub-market" title="Media mercado (todos los hoteles): ${pMetrics.marketAvg}€">Med: ${pMetrics.marketAvg}€</div>`;
+                        if (pMetrics.compAvg > 0) {
+                            subBadgeHtml = `<div class="cell-sub-market" title="Media de la competencia (igual que en Análisis de Competencia): ${pMetrics.compAvg}€">Comp: ${pMetrics.compAvg}€</div>`;
                         }
                     }
 
@@ -2253,10 +2234,10 @@
             const occPct = Math.round((roomsSold / cap) * 100);
 
             const pMetrics = getDayPriceMetrics(iso, dData, currentHotel);
-            const diffMarket = pMetrics.diffVsMarket;
-            const diffBadge = pMetrics.marketAvg > 0 && pMetrics.hotelPrice > 0 ? 
+            const diffMarket = pMetrics.diffVsComp;
+            const diffBadge = pMetrics.compAvg > 0 && pMetrics.hotelPrice > 0 ? 
                 `<span style="font-size:0.75rem; font-weight:800; color:${diffMarket >= 0 ? '#10b981' : '#ef4444'};">
-                    (${diffMarket >= 0 ? '+' : ''}${diffMarket}€ vs media)
+                    (${diffMarket >= 0 ? '+' : ''}${diffMarket}€ vs competencia)
                 </span>` : '';
 
             // --- DETALLES DE PICK-UP DIARIO ---

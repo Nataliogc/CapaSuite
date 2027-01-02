@@ -15,20 +15,21 @@
     <!-- Libraries -->
     <script src="js/chart.js"></script>
     <script src="js/state.js"></script>
-    <script src="js/storage.js?v=20270102-1501"></script>
+    <script src="js/storage.js?v=20270102-1513"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-    <script src="js/version.js?v=20270102-1501"></script>
-    <script src="js/nav.js?v=20270102-1501"></script>
+    <script src="js/version.js?v=20270102-1513"></script>
+    <script src="js/nav.js?v=20270102-1513"></script>
     <script src="js/fflate.js"></script>
-    <script src="js/firebase-auth.js?v=20270102-1501"></script>
-    <script src="js/segment-analysis.js?v=20270102-1501"></script>
+    <script src="js/price-outliers.js?v=20270102-1513"></script>
+    <script src="js/firebase-auth.js?v=20270102-1513"></script>
+    <script src="js/segment-analysis.js?v=20270102-1513"></script>
     <script src="js/theme-manager.js"></script>
     <script src="js/production-groups.js?v=20261001-exclude-segments"></script>
 
     <link rel="stylesheet" href="css/tokens.css">
-    <link rel="stylesheet" href="css/nav.css?v=20270102-1501">
+    <link rel="stylesheet" href="css/nav.css?v=20270102-1513">
     <style>
 
         * {
@@ -2630,7 +2631,7 @@
     <script>
         let db = {};
         let currentHotel = localStorage.getItem('active_hotel_suite') || "Guadiana";
-        let currentYear = "2026";
+        let currentYear = String(new Date().getFullYear());
         let currentMonth = "All";
         let currentViewMode = "projected"; // 'projected', 'real', 'otb'
         let charts = {};
@@ -5174,7 +5175,7 @@
                 let dailyDaysYTD = monthDaysRecorded.reduce((a, b) => a + b, 0);
                 let updateDaysYTD = 0;
                 if (prodYear === String(year) && prodMonth >= 0) {
-                    updateDaysYTD = (prodMonth * 30.42) + prodDay;
+                    updateDaysYTD = Math.round((Date.UTC(prodYear, prodMonth, prodDay) - Date.UTC(prodYear, 0, 0)) / 86400000);
                 }
                 const currentRealYear = new Date().getFullYear();
                 elapsedDays = (parseInt(year) < currentRealYear) ? 365 : (dailyDaysYTD > 0 ? dailyDaysYTD : (updateDaysYTD > 0 ? updateDaysYTD : 1));
@@ -5185,8 +5186,7 @@
                 if (prodYear === String(year) && prodMonth === midx) {
                     updateDaysInM = prodDay;
                 }
-                elapsedDays = daysInM > 0 ? daysInM : (updateDaysInM > 0 ? updateDaysInM : 30.42);
-                if (elapsedDays === 0) elapsedDays = 30.42;
+                elapsedDays = daysInM > 0 ? daysInM : (updateDaysInM > 0 ? updateDaysInM : new Date(parseInt(year), midx + 1, 0).getDate());
             }
             return { elapsedDays, prodMonth, prodDay, prodYear };
         }
@@ -5801,6 +5801,8 @@
                 try {
                     const raw = CapaStorage.getItem('revenue_data_v2');
                     if (raw) compData = JSON.parse(raw);
+                    // La media guardada es la del último hotel abierto en Competencia: recalcular para este
+                    if (compData) applyMarketAverages(compData.data, hotel, compData.competitors);
                 } catch(e) {}
 
                 if (compData && Array.isArray(compData.data)) {

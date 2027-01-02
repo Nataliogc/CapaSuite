@@ -8,6 +8,7 @@ const html = fs.readFileSync(path.join(__dirname, '../AnalisisCompetencia.html')
 
 function setupEnvironment() {
     const context = {
+        ...require('../js/price-outliers.js'),
         activeHotel: 'Guadiana',
         competitorsList: [
             { name: 'Hotel Santa Cecilia' },
@@ -19,6 +20,7 @@ function setupEnvironment() {
         useDayPartMultipliers: false,
         dayPartMultipliers: {},
         getHotelMinPrice: () => 0,
+        getDynamicDateHtml: () => '',
         console: { log: () => {}, warn: () => {}, error: () => {} },
         ensureHotelStructure: (d, h) => {
             if (!d.hotels) d.hotels = {};

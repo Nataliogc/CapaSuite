@@ -14,16 +14,16 @@
     
     <script src="js/chart.js"></script>
     <script src="js/state.js"></script>
-    <script src="js/storage.js?v=20270102-1501"></script>
+    <script src="js/storage.js?v=20270102-1513"></script>
 
     <!-- Firebase SDKs -->
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-    <script src="js/version.js?v=20270102-1501"></script>
-    <script src="js/nav.js?v=20270102-1501"></script>
+    <script src="js/version.js?v=20270102-1513"></script>
+    <script src="js/nav.js?v=20270102-1513"></script>
     <script src="js/fflate.js"></script>
-    <script src="js/firebase-auth.js?v=20270102-1501"></script>
+    <script src="js/firebase-auth.js?v=20270102-1513"></script>
     <script src="js/theme-manager.js"></script>
     <script src="js/production-groups.js?v=20261001-exclude-segments"></script>
 
@@ -659,7 +659,7 @@
             border-color: var(--primary);
         }
     </style>
-    <link rel="stylesheet" href="css/nav.css?v=20270102-1501">
+    <link rel="stylesheet" href="css/nav.css?v=20270102-1513">
 </head>
 
 <body>
@@ -705,9 +705,6 @@
 
             <div class="controls-bar">
                 <select id="yearSelector" class="control-select" onchange="changeYear(this.value)">
-                    <option value="2026">2026</option>
-                    <option value="2025">2025</option>
-                    <option value="2024">2024</option>
                 </select>
 
                 <select id="monthSelector" class="control-select" onchange="changeMonth(this.value)">
@@ -1072,7 +1069,7 @@
     <script>
         let db = {};
         let currentHotel = localStorage.getItem('active_hotel_suite') || "Guadiana";
-        let currentYear = "2026";
+        let currentYear = String(new Date().getFullYear());
         let currentMonth = "All";
         let currentViewMode = "projected"; // 'projected', 'real', 'otb'
         let staffChart = null;
@@ -1217,6 +1214,17 @@
             refreshAll();
         }
 
+        // Años con datos del hotel; por defecto el actual y, si no tiene datos, el más reciente (igual que 360 y Producción).
+        function refreshYearOptions() {
+            const ySel = document.getElementById('yearSelector');
+            if (!ySel) return;
+            const years = Object.keys(db[currentHotel] || {}).filter(k => /^20\d{2}$/.test(k)).sort((a, b) => b - a);
+            if (!years.length) years.push(currentYear);
+            if (!years.includes(currentYear)) currentYear = years[0];
+            ySel.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join('');
+            ySel.value = currentYear;
+        }
+
         function changeYear(y) {
             currentYear = y;
             refreshAll();
@@ -1296,6 +1304,7 @@
             if (rawDb) {
                 try { db = JSON.parse(rawDb); } catch(e) { db = {}; }
             }
+            refreshYearOptions();
 
             const costs = getRoomCosts(currentHotel);
             const hkConfig = costs.housekeeping || {

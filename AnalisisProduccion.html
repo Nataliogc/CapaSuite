@@ -13,17 +13,17 @@
     <script src="js/chart.js"></script>
     <script src="js/theme-manager.js"></script>
     <script src="js/state.js"></script>
-    <script src="js/storage.js?v=20270102-1501"></script>
-    <script src="js/version.js?v=20270102-1501"></script>
-    <script src="js/nav.js?v=20270102-1501"></script>
+    <script src="js/storage.js?v=20270102-1513"></script>
+    <script src="js/version.js?v=20270102-1513"></script>
+    <script src="js/nav.js?v=20270102-1513"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
     <script src="js/fflate.js"></script>
-    <script src="js/firebase-auth.js?v=20270102-1501"></script>
+    <script src="js/firebase-auth.js?v=20270102-1513"></script>
 
     <link rel="stylesheet" href="css/tokens.css">
-    <link rel="stylesheet" href="css/nav.css?v=20270102-1501">
+    <link rel="stylesheet" href="css/nav.css?v=20270102-1513">
     <style>
         #subMixModal {
             display: none;
@@ -1069,6 +1069,40 @@
         }
 
 
+        // Días naturales de un mes (midx 0-11) o del año completo (midx -1).
+        function getPeriodDays(year, midx) {
+            const y = parseInt(year);
+            return midx === -1 ? Math.round((Date.UTC(y + 1, 0, 1) - Date.UTC(y, 0, 1)) / 86400000) : new Date(y, midx + 1, 0).getDate();
+        }
+
+        // Comparativa de un mes: si está a medias, el año y el mes anteriores se prorratean a los mismos días.
+        function getMonthComparison(year, midx, prodYear, prodMonth, prodDay, now = new Date()) {
+            const y = parseInt(year);
+            const daysLYFull = getPeriodDays(y - 1, midx);
+            const daysLMFull = midx > 0 ? getPeriodDays(y, midx - 1) : 31;
+            const partial = y === now.getFullYear() && String(prodYear) === String(y) && midx === prodMonth
+                && prodDay > 0 && prodDay < getPeriodDays(y, midx);
+            const daysLY = partial ? Math.min(prodDay, daysLYFull) : daysLYFull;
+            const daysLM = partial ? Math.min(prodDay, daysLMFull) : daysLMFull;
+            return { partial, day: prodDay, daysLY, daysLM, fractionLY: daysLY / daysLYFull, fractionLM: daysLM / daysLMFull };
+        }
+
+        // Variación de la previsión frente a la carga anterior. Sin carga anterior no hay pick-up que mostrar.
+        function getOtbPickup(otb, otbPrev, midx) {
+            const hasData = arr => Array.isArray(arr) && arr.some(v => v > 0);
+            if (!otb || !otbPrev || !(hasData(otbPrev.rooms) || hasData(otbPrev.revenue))) return { rev: null, roomRev: null, rooms: null };
+            const value = arr => !Array.isArray(arr) ? 0 : (midx === -1 ? arr.reduce((a, b) => a + (b || 0), 0) : (arr[midx] || 0));
+            const diff = (cur, prev) => (hasData(cur) || hasData(prev)) ? value(cur) - value(prev) : null;
+            const habCur = otb.breakdown?.habitacion, habPrev = otbPrev.breakdown?.habitacion;
+            return {
+                rev: diff(otb.revenue, otbPrev.revenue),
+                // Solo es comparable si ambas cargas separan el ingreso de habitación, o si ninguna lo hace
+                roomRev: (hasData(habCur) && hasData(habPrev)) ? diff(habCur, habPrev)
+                    : ((!hasData(habCur) && !hasData(habPrev)) ? diff(otb.revenue, otbPrev.revenue) : null),
+                rooms: diff(otb.rooms, otbPrev.rooms)
+            };
+        }
+
         function render() {
             // Ensure db[currentHotel][currentYear] and its 'otb' property are initialized
             if (!db[currentHotel][currentYear]) db[currentHotel][currentYear] = {
@@ -1275,6 +1309,10 @@
                 }
             }
 
+            const monthComp = midx === -1 ? null : getMonthComparison(currentYear, midx, prodYear, prodMonth, prodDay);
+            const fLY = monthComp ? monthComp.fractionLY : 1;
+            const fLM = monthComp ? monthComp.fractionLM : 1;
+
             // --- YTD CORRECTION LOGIC ---
             // We need to compare Apples to Apples (YTD TY vs YTD LY)
             let revLY_YTD = 0, rmsLY_YTD = 0, paxLY_YTD = 0;
@@ -1315,9 +1353,9 @@
                 }
             } else {
                 if (totalLY) {
-                    revLY_YTD = getV(totalLY, midx);
-                    rmsLY_YTD = getR(totalLY, midx);
-                    paxLY_YTD = getP(totalLY, midx);
+                    revLY_YTD = getV(totalLY, midx) * fLY;
+                    rmsLY_YTD = getR(totalLY, midx) * fLY;
+                    paxLY_YTD = getP(totalLY, midx) * fLY;
                 }
             }
 
@@ -1326,16 +1364,16 @@
                 // Nothing to compare yet?
             }
 
-            const revLY = midx === -1 ? revLY_YTD : (totalLY ? getV(totalLY, midx) : 0);
-            const rmsLY = midx === -1 ? rmsLY_YTD : (totalLY ? getR(totalLY, midx) : 0);
-            const paxLY = midx === -1 ? paxLY_YTD : (totalLY ? getP(totalLY, midx) : 0);
+            const revLY = revLY_YTD;
+            const rmsLY = rmsLY_YTD;
+            const paxLY = paxLY_YTD;
 
             // Month over Month calculation
             let revLM = 0, rmsLM = 0, paxLM = 0;
             if (midx > 0) {
-                revLM = getV(totalTY, midx - 1);
-                rmsLM = getR(totalTY, midx - 1);
-                paxLM = getP(totalTY, midx - 1);
+                revLM = getV(totalTY, midx - 1) * fLM;
+                rmsLM = getR(totalTY, midx - 1) * fLM;
+                paxLM = getP(totalTY, midx - 1) * fLM;
             }
 
             // Grouping logic (Aware of subtotals to avoid double counting)
@@ -1422,11 +1460,11 @@
                         compLY += ((groupedLY.SPA?.revenue[m] || 0) + (groupedLY.PARKING?.revenue[m] || 0) + (groupedLY.MINIBAR?.revenue[m] || 0) + (groupedLY.VARIOS?.revenue[m] || 0) + (groupedLY.CAFETERIA?.revenue[m] || 0)) * f;
                     });
                 } else {
-                    compLY = getV(groupedLY.SPA, midx) + getV(groupedLY.PARKING, midx) + getV(groupedLY.MINIBAR, midx) + getV(groupedLY.VARIOS, midx) + getV(groupedLY.CAFETERIA, midx);
+                    compLY = (getV(groupedLY.SPA, midx) + getV(groupedLY.PARKING, midx) + getV(groupedLY.MINIBAR, midx) + getV(groupedLY.VARIOS, midx) + getV(groupedLY.CAFETERIA, midx)) * fLY;
                 }
             }
 
-            const compLM = midx > 0 ? (getV(groupedTY.SPA, midx - 1) + getV(groupedTY.PARKING, midx - 1) + getV(groupedTY.MINIBAR, midx - 1) + getV(groupedTY.VARIOS, midx - 1) + getV(groupedTY.CAFETERIA, midx - 1)) : 0;
+            const compLM = midx > 0 ? (getV(groupedTY.SPA, midx - 1) + getV(groupedTY.PARKING, midx - 1) + getV(groupedTY.MINIBAR, midx - 1) + getV(groupedTY.VARIOS, midx - 1) + getV(groupedTY.CAFETERIA, midx - 1)) * fLM : 0;
 
             // Note: Category 9 (OFICINAS) is excluded as it is considered non-hospitality
 
@@ -1439,10 +1477,10 @@
                     habRevLY += (groupedLY.HABITACION.revenue[item.month] || 0) * item.fraction;
                 });
             } else {
-                habRevLY = dataPrev ? getV(groupedLY.HABITACION, midx) : 0;
+                habRevLY = dataPrev ? getV(groupedLY.HABITACION, midx) * fLY : 0;
             }
 
-            const habRevLM = midx > 0 ? getV(groupedTY.HABITACION, midx - 1) : 0;
+            const habRevLM = midx > 0 ? getV(groupedTY.HABITACION, midx - 1) * fLM : 0;
 
             // KPIs
             // (Removed redundant local fmt/fmtNum definitions that were causing TDZ issues)
@@ -1458,13 +1496,7 @@
             if (options.roomsCumbria) HOTELS["Cumbria"].rooms = options.roomsCumbria;
 
             // --- CÁLCULO DE SUBIDA / VARIACIÓN VS ÚLTIMA ACTUALIZACIÓN ---
-            const otbCurrentRev = (data.otb && data.otb.revenue) ? getV(data.otb, midx) : 0;
-            const otbPrevRev = (data.otb_prev && data.otb_prev.revenue) ? getV(data.otb_prev, midx) : 0;
-            const otbPickupRev = otbCurrentRev - otbPrevRev;
-
-            const otbCurrentRooms = (data.otb && data.otb.rooms) ? getR(data.otb, midx) : 0;
-            const otbPrevRooms = (data.otb_prev && data.otb_prev.rooms) ? getR(data.otb_prev, midx) : 0;
-            const otbPickupRooms = otbCurrentRooms - otbPrevRooms;
+            const otbPickup = getOtbPickup(data.otb, data.otb_prev, midx);
 
             let prodPrevTotal = null;
             let prodPrevHab = null;
@@ -1491,9 +1523,9 @@
             }
 
             // Delta efectivo según disponibilidad de datos
-            const deltaTotalRev = (prodPrevTotal !== null) ? (revTY - prodPrevTotal) : (otbPickupRev !== 0 ? otbPickupRev : (data.otb_prev ? 0 : null));
-            const deltaHabRev = (prodPrevHab !== null) ? (habRevTY - prodPrevHab) : (otbPickupRev !== 0 ? otbPickupRev : (data.otb_prev ? 0 : null));
-            const deltaRooms = (prodPrevRooms !== null) ? (rmsTY - prodPrevRooms) : (otbPickupRooms !== 0 ? otbPickupRooms : (data.otb_prev ? 0 : null));
+            const deltaTotalRev = (prodPrevTotal !== null) ? (revTY - prodPrevTotal) : otbPickup.rev;
+            const deltaHabRev = (prodPrevHab !== null) ? (habRevTY - prodPrevHab) : otbPickup.roomRev;
+            const deltaRooms = (prodPrevRooms !== null) ? (rmsTY - prodPrevRooms) : otbPickup.rooms;
             const deltaPax = (prodPrevPax !== null) ? (paxTY - prodPrevPax) : null;
 
             const refDatePickup = prodSnapshotDate || data.otb_prev?.snapshotDate || data.updates?.prod || data.updates?.otb || "";
@@ -1557,7 +1589,7 @@
 
                     const label = midx === -1 
                         ? `vs Año Ant.<br><span style="font-size:0.75rem; color:var(--text-muted); font-weight:normal; margin-top:1px; display:inline-block;">(Acum: ${f_ly})</span>` 
-                        : `vs Año Ant.<br><span style="font-size:0.75rem; color:var(--text-muted); font-weight:normal; margin-top:1px; display:inline-block;">(Mes: ${f_ly})</span>`;
+                        : `vs Año Ant.<br><span style="font-size:0.75rem; color:var(--text-muted); font-weight:normal; margin-top:1px; display:inline-block;">(${monthComp.partial ? `Mes a día ${monthComp.day}` : 'Mes'}: ${f_ly})</span>`;
 
                     res += `<span class="${p >= 0 ? 'trend-up' : 'trend-down'}" style="display:block; cursor:help; line-height:1.2;" title="${tooltip}">
                         ${p >= 0 ? '▲' : '▼'} ${Math.abs(p)}% ${label}
@@ -1651,7 +1683,8 @@
             document.getElementById('kpi-adr').innerText = adrTY.toFixed(2).replace('.', ',') + " €";
             
             let deltaAdr = null;
-            if (deltaRooms !== null && deltaHabRev !== null && rmsTY > 0) {
+            // Solo con dos cargas de producción: el pick-up de la previsión no sirve para recalcular el ADR real
+            if (prodPrevRooms !== null && prodPrevHab !== null && rmsTY > 0) {
                 const prevRms = rmsTY - deltaRooms;
                 const prevRev = habRevTY - deltaHabRev;
                 if (prevRms > 0 && prevRev > 0) {
@@ -1667,7 +1700,7 @@
                 let dailyDaysYTD = monthDaysRecorded.reduce((a, b) => a + b, 0);
                 let updateDaysYTD = 0;
                 if (prodYear === String(currentYear) && prodMonth >= 0) {
-                    updateDaysYTD = (prodMonth * 30.42) + prodDay;
+                    updateDaysYTD = Math.round((Date.UTC(prodYear, prodMonth, prodDay) - Date.UTC(prodYear, 0, 0)) / 86400000);
                 }
                 const currentRealYear = new Date().getFullYear();
                 elapsedDays = (parseInt(currentYear) < currentRealYear) ? 365 : (dailyDaysYTD > 0 ? dailyDaysYTD : (updateDaysYTD > 0 ? updateDaysYTD : 1));
@@ -1683,27 +1716,29 @@
                 if (prodYear === String(currentYear) && prodMonth === midx) {
                     updateDaysInM = prodDay;
                 }
-                elapsedDays = daysInM > 0 ? daysInM : (updateDaysInM > 0 ? updateDaysInM : 30.42);
-                if (elapsedDays === 0) elapsedDays = 30.42;
+                elapsedDays = daysInM > 0 ? daysInM : (updateDaysInM > 0 ? updateDaysInM : getPeriodDays(currentYear, midx));
             }
 
             const occTY = (rmsTY / (HOTELS[currentHotel].rooms * elapsedDays) * 100);
-            const occLY = (rmsLY / (HOTELS[currentHotel].rooms * (midx === -1 ? elapsedDays : 30)) * 100);
-            const occLM = midx > 0 ? (rmsLM / (HOTELS[currentHotel].rooms * 30) * 100) : 0;
+            const occLY = (rmsLY / (HOTELS[currentHotel].rooms * (midx === -1 ? elapsedDays : monthComp.daysLY)) * 100);
+            const occLM = midx > 0 ? (rmsLM / (HOTELS[currentHotel].rooms * monthComp.daysLM) * 100) : 0;
             document.getElementById('kpi-occ').innerText = occTY.toFixed(1).replace('.', ',') + " %";
             
+            // El pick-up de la previsión se reparte entre todo el periodo, no solo entre los días ya producidos
+            const roomsDeltaDays = prodPrevRooms !== null ? elapsedDays : getPeriodDays(currentYear, midx);
+            const revDeltaDays = prodPrevHab !== null ? elapsedDays : getPeriodDays(currentYear, midx);
             const deltaOcc = (deltaRooms !== null && elapsedDays > 0 && HOTELS[currentHotel] && HOTELS[currentHotel].rooms > 0)
-                ? (deltaRooms / (HOTELS[currentHotel].rooms * elapsedDays) * 100)
+                ? (deltaRooms / (HOTELS[currentHotel].rooms * roomsDeltaDays) * 100)
                 : null;
             document.getElementById('trend-occ').innerHTML = trend(occTY, occLY, occLM, 'occ') + renderPickupBadge(deltaOcc, '%', true);
 
             const revparTY = habRevTY / (HOTELS[currentHotel].rooms * elapsedDays);
-            const revparLY = habRevLY / (HOTELS[currentHotel].rooms * (midx === -1 ? elapsedDays : 30));
-            const revparLM = midx > 0 ? habRevLM / (HOTELS[currentHotel].rooms * 30) : 0;
+            const revparLY = habRevLY / (HOTELS[currentHotel].rooms * (midx === -1 ? elapsedDays : monthComp.daysLY));
+            const revparLM = midx > 0 ? habRevLM / (HOTELS[currentHotel].rooms * monthComp.daysLM) : 0;
             document.getElementById('kpi-revpar').innerText = revparTY.toFixed(2).replace('.', ',') + " €";
 
             const deltaRevpar = (deltaHabRev !== null && elapsedDays > 0 && HOTELS[currentHotel] && HOTELS[currentHotel].rooms > 0)
-                ? (deltaHabRev / (HOTELS[currentHotel].rooms * elapsedDays))
+                ? (deltaHabRev / (HOTELS[currentHotel].rooms * revDeltaDays))
                 : null;
             document.getElementById('trend-revpar').innerHTML = trend(revparTY, revparLY, revparLM, 'revpar') + renderPickupBadge(deltaRevpar, '€', false, true);
 
@@ -1713,8 +1748,10 @@
             const customKey = `custom_budget_${currentYear}`;
             let budgetData = (db[currentHotel] && db[currentHotel][customKey]) ? db[currentHotel][customKey] : null;
             // Fallback: presupuesto por defecto del hotel si no hay uno guardado desde la Calculadora
+            let isReferenceBudget = false;
             if ((!budgetData || !budgetData.rev) && typeof DEFAULT_BUDGETS !== 'undefined' && DEFAULT_BUDGETS[currentHotel] && DEFAULT_BUDGETS[currentHotel][currentYear]) {
                 budgetData = DEFAULT_BUDGETS[currentHotel][currentYear];
+                isReferenceBudget = true;
             }
 
             const fmtDec = (n, d) => n.toFixed(d).replace('.', ',');
@@ -1732,8 +1769,8 @@
                     cont.style.display = 'block';
                     label.style.display = 'block';
                     bar.style.width = pct + '%';
-                    label.innerText = `Obj: ${formatter(target)} (${fmtDec(rawPct, 0)}%)`;
-                    label.title = `${fmtDec(rawPct, 1)}% del objetivo cumplido`;
+                    label.innerText = `${isReferenceBudget ? 'Obj. de referencia' : 'Obj'}: ${formatter(target)} (${fmtDec(rawPct, 0)}%)`;
+                    label.title = `${fmtDec(rawPct, 1)}% del objetivo cumplido${isReferenceBudget ? `. Objetivo predeterminado: no hay un presupuesto ${currentYear} guardado en Presupuesto` : ''}`;
                 } else {
                     cont.style.display = 'none';
                     label.style.display = 'none';
@@ -2267,7 +2304,7 @@
         function renderCharts(data, groupedTY, groupedLY, totalTY, totalLY, midx) {
             // 0. Prepare Metric Selector logic
             const chartMetric = document.getElementById('chartMetricSelector')?.value || 'total';
-            const getMetricData = (totalObj, groupedObj) => {
+            const getMetricData = (totalObj, groupedObj, year) => {
                 if (!totalObj) return null;
                 const months = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
                 switch (chartMetric) {
@@ -2282,15 +2319,15 @@
                     case 'occ':
                         return months.map(m => {
                             const rms = totalObj.rooms[m] || 0;
-                            const days = 30.42; // average
+                            const days = getPeriodDays(year, m);
                             return ((rms / (HOTELS[currentHotel].rooms * days)) * 100).toFixed(1);
                         });
                     default: return totalObj.revenue;
                 }
             };
 
-            const mainDataTY = getMetricData(totalTY, groupedTY);
-            const mainDataLY = totalLY ? getMetricData(totalLY, groupedLY) : null;
+            const mainDataTY = getMetricData(totalTY, groupedTY, currentYear);
+            const mainDataLY = totalLY ? getMetricData(totalLY, groupedLY, currentYear - 1) : null;
             const labelsMain = SHORT_MONTHS;
 
             const metricLabels = {
@@ -2355,10 +2392,12 @@
 
             // 4. Budget Data (Presupuesto)
             let budgetDataForChart = null;
+            let budgetChartLabel = `Presupuesto ${currentYear}`;
             const customKey = `custom_budget_${currentYear}`;
             const customBudget = (db[currentHotel] && db[currentHotel][customKey]) ? db[currentHotel][customKey] : ((DEFAULT_BUDGETS[currentHotel] && DEFAULT_BUDGETS[currentHotel][currentYear]) || null);
 
             if (customBudget && customBudget.rev && customBudget.rev.length === 12 && customBudget.rev.some(v => v > 0)) {
+                if (customBudget !== db[currentHotel]?.[customKey]) budgetChartLabel = `Presupuesto ${currentYear} (referencia, sin guardar)`;
                 if (chartMetric === 'total' || chartMetric === 'hab') {
                     budgetDataForChart = customBudget.rev;
                 } else if (chartMetric === 'adr') {
@@ -2374,6 +2413,7 @@
                 }
             } else {
                 // FALLBACK IF NO OFFICIAL BUDGET SAVED YET: use LY data + growth
+                budgetChartLabel = 'Estimación sobre el año anterior (sin presupuesto)';
                 if (mainDataLY && mainDataLY.length === 12) {
                     if (chartMetric === 'total' || chartMetric === 'hab') {
                         budgetDataForChart = mainDataLY.map(v => v * 1.050); // +5% revenue
@@ -2439,7 +2479,7 @@
                             }] : []),
                             // Add Budget dataset
                             ...(hasBudgetData ? [{
-                                label: `Presupuesto ${currentYear}`,
+                                label: budgetChartLabel,
                                 data: budgetDataForChart,
                                 borderColor: '#10b981', // Emerald 500
                                 backgroundColor: 'transparent',
@@ -2596,8 +2636,8 @@
 
                 const months = midx === -1 ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] : [midx];
                 months.forEach(m => {
-                    // RevPAR approximation using average 30.42 days for consistency with other charts
-                    const capacity = HOTELS[currentHotel].rooms * 30.42;
+                    const capacity = HOTELS[currentHotel].rooms * getPeriodDays(currentYear, m);
+                    const capacityLY = HOTELS[currentHotel].rooms * getPeriodDays(currentYear - 1, m);
 
                     // Current Year
                     const valHab = (groupedTY && groupedTY.HABITACION && groupedTY.HABITACION.revenue && groupedTY.HABITACION.revenue[m]) || 0;
@@ -2606,7 +2646,7 @@
                     // Last Year
                     if (totalLY) {
                         const valHabLY = (groupedLY && groupedLY.HABITACION && groupedLY.HABITACION.revenue && groupedLY.HABITACION.revenue[m]) || 0;
-                        lyPace.push(capacity > 0 ? (valHabLY / capacity).toFixed(2) : 0);
+                        lyPace.push(capacityLY > 0 ? (valHabLY / capacityLY).toFixed(2) : 0);
                     } else {
                         lyPace.push(0);
                     }
