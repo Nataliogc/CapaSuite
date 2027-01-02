@@ -18,7 +18,7 @@
    Do instead: probar cada cambio de datos también como usuario no administrador y de solo lectura (`isReadOnlyUser()`). Recepción no sube datos de competencia.
 
 ## Execution & Validation
-1. **[2026-12-31] La batería ya tiene fallos previos (v2.7.162: 222 pasan, 17 fallan)**
+1. **[2027-01-02] La batería ya tiene fallos previos (v2.7.164: 233 pasan, 14 fallan)**
    Do instead: ejecutar `node --test tests/*.test.cjs` antes y después, y comparar los nombres de los fallos; solo los nuevos son regresiones. Actualizar esta cifra al arreglarlos.
 2. **[2026-12-31] Los tests recortan código de los HTML buscando comentarios y firmas de función**
    Do instead: antes de renombrar o mover una función o un comentario marcador, buscarlo en `tests/` y ajustar el test a la vez.
@@ -44,5 +44,7 @@
    Do instead: excluir ambos de medias y listas de rivales, y respetar `ignored_competitors`.
 5. **[2026-12-31] No llamar "EN RANGO" a un precio solo por estar en ±5%**
    Do instead: sin histórico de pickup y con precio distinto de la BAR base, usar `MANTENER — PENDIENTE DE EVALUACIÓN DE DEMANDA`.
-6. **[2026-12-31] La bandeja de Expedia se vacía tras importar**
+6. **[2027-01-02] Los cupos se guardan en `manual_cupos_v1`; la producción solo recibe la marca de completo**
+   Do instead: usar `syncCuposToMasterDb`; Nexus Grupos lee `daily_otb[iso].isSoldOut`, así que no quitar esa marca. Las pantallas que muestren cupos deben refrescarse con la clave `manual_cupos_v1`.
+7. **[2026-12-31] La bandeja de Expedia se vacía tras importar**
    Do instead: mantener el ciclo de 1 lectura y 1 borrado en `js/expedia-inbox.js`, e importar siempre con `analyze()`.

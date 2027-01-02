@@ -16,11 +16,13 @@ function setup({ fail = false } = {}) {
         } }],
         competitorsList: [], distinctMonths: [], activeHotel: 'Guadiana',
         CapaStorage: { isAvailable: true, getItem: key => storage[key], setItem: (key, value) => { if (!fail) storage[key] = value; } },
+        document: { addEventListener() {}, getElementById: () => null }, isRateAlreadySent: () => false,
         window: { addEventListener() {} }, alert: message => alerts.push(message),
         console: { error() {} }, refreshActiveView() {}, ensureHotelStructure() {},
         confirm: () => true
     });
     vm.runInContext(html.slice(html.indexOf('        let manualPricesPending'), html.indexOf('        function calculateSmartYield')), context);
+    vm.runInContext(html.slice(html.indexOf('        const sinCalculos'), html.indexOf('        function saveData() {')), context);
     for (const name of ['setManualPrice', 'countModifiedPrices', 'countSavedManualPrices', 'resetAllManualPrices', 'resetToOriginalFilePrices']) {
         const start = html.indexOf(`        function ${name}(`);
         if (start !== -1) {
@@ -66,6 +68,15 @@ test('manual edits persist for both hotels without changing source timestamp or 
     assert.equal(reset.Guadiana.price, 65);
     assert.equal(reset.Cumbria.sold, true);
     assert.equal(reset.Cumbria.status, 'sold');
+});
+
+test('saving again without changes does not rewrite the competition module', () => {
+    const { run, storage } = setup();
+    run("setManualPrice(1, 'Guadiana', 80); saveManualPrices()");
+    const first = storage.revenue_data_v2;
+    run("CapaStorage.setItem = () => { throw new Error('guardado innecesario'); }; saveManualPrices()");
+    assert.equal(storage.revenue_data_v2, first);
+    assert.equal(run('manualPricesPending'), false);
 });
 
 test('failed storage keeps edits pending and reports failure', () => {

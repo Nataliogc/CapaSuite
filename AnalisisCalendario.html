@@ -15,15 +15,15 @@
     <!-- Libraries -->
     <script src="js/xlsx.full.min.js"></script>
     <script src="js/state.js"></script>
-    <script src="js/storage.js?v=20261231-2039"></script>
+    <script src="js/storage.js?v=20270102-1446"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
     <script src="js/price-outliers.js?v=20261209-1800"></script>
-    <script src="js/version.js?v=20261231-2039"></script>
-    <script src="js/nav.js?v=20261231-2039"></script>
+    <script src="js/version.js?v=20270102-1446"></script>
+    <script src="js/nav.js?v=20270102-1446"></script>
     <script src="js/fflate.js"></script>
-    <script src="js/firebase-auth.js?v=20261231-2039"></script>
+    <script src="js/firebase-auth.js?v=20270102-1446"></script>
     <script src="js/theme-manager.js"></script>
 
     <style>
@@ -1165,7 +1165,7 @@
             letter-spacing: 0.5px;
         }
     </style>
-    <link rel="stylesheet" href="css/nav.css?v=20261231-2039">
+    <link rel="stylesheet" href="css/nav.css?v=20270102-1446">
 </head>
 
 <body>
@@ -1327,7 +1327,8 @@
                     const compRaw = CapaStorage.getItem('revenue_data_v2') || '';
                     const prodRaw = CapaStorage.getItem('hotel_manager_db_v2') || '';
                     const evRaw = CapaStorage.getItem('custom_events') || '';
-                    const currentHash = `${compRaw.length}_${prodRaw.length}_${evRaw.length}`;
+                    const cuposRaw = CapaStorage.getItem('manual_cupos_v1') || '';
+                    const currentHash = `${compRaw.length}_${prodRaw.length}_${evRaw.length}_${cuposRaw}`;
 
                     if (currentHash !== lastSyncHash) {
                         lastSyncHash = currentHash;

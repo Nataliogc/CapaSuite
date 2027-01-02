@@ -15,24 +15,24 @@
     <script src="js/xlsx.full.min.js"></script>
     <script src="js/chart.js"></script>
     <script src="js/state.js"></script>
-    <script src="js/storage.js?v=20261231-2039"></script>
+    <script src="js/storage.js?v=20270102-1446"></script>
     <script src="js/revenue-history.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-    <script src="js/nav.js?v=20261231-2039"></script>
+    <script src="js/nav.js?v=20270102-1446"></script>
     <script src="js/theme-manager.js"></script>
     <script src="js/fflate.js"></script>
-    <script src="js/firebase-auth.js?v=20261231-2039"></script>
-    <script src="js/version.js?v=20261231-2039"></script>
+    <script src="js/firebase-auth.js?v=20270102-1446"></script>
+    <script src="js/version.js?v=20270102-1446"></script>
     <script src="js/expedia-inbox.js?v=20261215-1445"></script>
     <script src="js/comp-price-history.js?v=20261212-1700"></script>
     <script src="js/price-outliers.js?v=20261209-1800"></script>
-    <script src="js/pricing-intelligence.js?v=20261231-2039"></script>
-    <script src="js/competencia-intelligence-ui.js?v=20261231-2039"></script>
+    <script src="js/pricing-intelligence.js?v=20270102-1446"></script>
+    <script src="js/competencia-intelligence-ui.js?v=20270102-1446"></script>
 
     <link rel="stylesheet" href="css/tokens.css">
-    <link rel="stylesheet" href="css/nav.css?v=20261231-2039">
+    <link rel="stylesheet" href="css/nav.css?v=20270102-1446">
     <style>
         :root {
             /* Page-specific variables not in tokens.css */
@@ -1851,7 +1851,7 @@
         }
 
     </style>
-    <link rel="stylesheet" href="css/daily-table.css?v=20261231-2039">
+    <link rel="stylesheet" href="css/daily-table.css?v=20270102-1446">
 </head>
 
 <body style="padding: 0;">
@@ -2433,16 +2433,19 @@
                 try { recordManualCarry(processedData); } catch (e) {}
 
                 // Preserve the source timestamp and comparison history when saving edits.
-                const serialized = JSON.stringify({
+                const next = {
                     ...previous,
                     data: processedData,
                     competitors: competitorsList,
                     months: distinctMonths,
                     activeHotel,
                     manualPricesSavedAt: new Date().toISOString()
-                }, sinCalculos);
-                CapaStorage.setItem('revenue_data_v2', serialized);
-                if (CapaStorage.getItem('revenue_data_v2') !== serialized) throw new Error('No se pudo verificar el guardado');
+                };
+                if (!sameSavedCompetition(previous, next)) {
+                    const serialized = JSON.stringify(next, sinCalculos);
+                    CapaStorage.setItem('revenue_data_v2', serialized);
+                    if (CapaStorage.getItem('revenue_data_v2') !== serialized) throw new Error('No se pudo verificar el guardado');
+                }
                 if (!CapaStorage.isAvailable) {
                     alert('Tarifas conservadas en esta pestaña. El almacenamiento permanente no está disponible; no cierres la pestaña.');
                     return;
@@ -3401,14 +3404,22 @@
         // Los cálculos de precio se rehacen al abrir la página: guardarlos multiplicaba el tamaño (y el coste) de cada descarga.
         const sinCalculos = (key, value) => (key === '_yieldInfo' || key === '_yieldDirty') ? undefined : value;
 
+        // true si lo guardado ya es igual: la hora de guardado no cuenta como cambio, porque
+        // subiría el módulo y todos los equipos volverían a descargarlo.
+        function sameSavedCompetition(previous, next) {
+            const content = o => JSON.stringify([o.data, o.competitors, o.months, o.activeHotel, o.lastUpdate], sinCalculos);
+            return !!previous && Array.isArray(previous.data) && content(previous) === content(next);
+        }
+
         function saveData() {
             // lastUpdate = hora REAL de captura de las tarifas (Expedia/archivo).
             // Guardar configuración (competidores, mínimos...) no la cambia.
             const freshCapture = window.__capaFreshImport || null;
             let prevCapture = null;
+            let prev = null;
             try {
                 const prevRaw = CapaStorage.getItem('revenue_data_v2');
-                const prev = typeof prevRaw === 'string' ? JSON.parse(prevRaw) : prevRaw;
+                prev = typeof prevRaw === 'string' ? JSON.parse(prevRaw) : prevRaw;
                 prevCapture = prev && prev.lastUpdate ? prev.lastUpdate : null;
             } catch (e) { }
             const payload = {
@@ -3421,7 +3432,7 @@
             };
             try {
                 // 1. Try Main Save
-                CapaStorage.setItem('revenue_data_v2', JSON.stringify(payload, sinCalculos));
+                if (!sameSavedCompetition(prev, payload)) CapaStorage.setItem('revenue_data_v2', JSON.stringify(payload, sinCalculos));
 
                 // 2. Save Lite History (Critical for comparison functionality)
                 const lite = getLiteData(processedData);
@@ -6681,6 +6692,50 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
             }
         }
 
+        // Los cupos viven en su propio módulo (manual_cupos_v1), que todas las pantallas leen primero.
+        // La producción completa (hotel_manager_db_v2) solo se reescribe, y por tanto solo se vuelve a descargar
+        // en todos los equipos, si cambia la marca de «completo» (la usa Nexus Grupos para no dar precio),
+        // si el día aún no existe en la previsión o si al quitar el cupo queda una copia antigua que reaparecería.
+        function syncCuposToMasterDb(hotel, dates, hotelCupos, baseRooms) {
+            try {
+                const rawDb = CapaStorage.getItem('hotel_manager_db_v2');
+                if (!rawDb) return false;
+                const masterDb = typeof rawDb === 'string' ? JSON.parse(rawDb) : rawDb;
+                const hKey = Object.keys(masterDb).find(k => k.toLowerCase().includes(hotel.toLowerCase()));
+                if (!hKey || !masterDb[hKey]) return false;
+                let changed = false;
+                dates.forEach(iso => {
+                    const yearData = masterDb[hKey][iso.split('-')[0]];
+                    if (!yearData) return;
+                    const info = hotelCupos?.[iso];
+                    if (info && !yearData.daily_otb?.[iso]) {
+                        if (!yearData.daily_otb) yearData.daily_otb = {};
+                        yearData.daily_otb[iso] = { rooms: baseRooms, revenue: 0 };
+                        changed = true;
+                    }
+                    const day = yearData.daily_otb?.[iso];
+                    if (!day || typeof day !== 'object') return;
+                    if (!info) {
+                        if (!day.cupos && !day.isSoldOut && !day.cuposNote) return;
+                        delete day.cupos;
+                        delete day.isSoldOut;
+                        delete day.cuposNote;
+                        changed = true;
+                    } else if (!!day.isSoldOut !== !!info.isSoldOut) {
+                        day.cupos = info.cupos;
+                        day.isSoldOut = info.isSoldOut;
+                        day.cuposNote = info.note;
+                        changed = true;
+                    }
+                });
+                if (changed) CapaStorage.setItem('hotel_manager_db_v2', JSON.stringify(masterDb));
+                return changed;
+            } catch (err) {
+                console.warn('Error syncing cupos to hotel_manager_db_v2:', err);
+                return false;
+            }
+        }
+
         function getManualCupoFor(hotelName, dateISO) {
             if (!hotelName || !dateISO) return null;
             const db = getManualCuposDB();
@@ -6831,32 +6886,7 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
 
             saveManualCuposDB(cuposDB);
 
-            // Sincronizar también con hotel_manager_db_v2 en CapaStorage (para que lo vean el resto de pestañas)
-            try {
-                const rawDb = CapaStorage.getItem('hotel_manager_db_v2');
-                if (rawDb) {
-                    const masterDb = typeof rawDb === 'string' ? JSON.parse(rawDb) : rawDb;
-                    const hKey = Object.keys(masterDb).find(k => k.toLowerCase().includes(hotel.toLowerCase()));
-                    if (hKey && masterDb[hKey]) {
-                        datesToUpdate.forEach(iso => {
-                            const yr = iso.split('-')[0];
-                            if (masterDb[hKey][yr]) {
-                                if (!masterDb[hKey][yr].daily_otb) masterDb[hKey][yr].daily_otb = {};
-                                if (!masterDb[hKey][yr].daily_otb[iso]) masterDb[hKey][yr].daily_otb[iso] = { rooms: ctx.baseRooms, revenue: 0 };
-                                const dayObj = masterDb[hKey][yr].daily_otb[iso];
-                                if (typeof dayObj === 'object') {
-                                    dayObj.cupos = cuposVal;
-                                    dayObj.isSoldOut = isZeroAvail;
-                                    dayObj.cuposNote = note;
-                                }
-                            }
-                        });
-                        CapaStorage.setItem('hotel_manager_db_v2', JSON.stringify(masterDb));
-                    }
-                }
-            } catch(err) {
-                console.warn('Error syncing cupos to hotel_manager_db_v2:', err);
-            }
+            syncCuposToMasterDb(hotel, datesToUpdate, cuposDB[hotel], ctx.baseRooms);
 
             closeCuposModal();
             renderAll();
@@ -6875,20 +6905,7 @@ Sample Guad Cell: "${gRowData ? gRowData[startCol] : 'Undefined'}"
                 saveManualCuposDB(cuposDB);
             }
 
-            try {
-                const rawDb = CapaStorage.getItem('hotel_manager_db_v2');
-                if (rawDb) {
-                    const masterDb = typeof rawDb === 'string' ? JSON.parse(rawDb) : rawDb;
-                    const hKey = Object.keys(masterDb).find(k => k.toLowerCase().includes(hotel.toLowerCase()));
-                    const yr = iso.split('-')[0];
-                    if (hKey && masterDb[hKey]?.[yr]?.daily_otb?.[iso]) {
-                        delete masterDb[hKey][yr].daily_otb[iso].cupos;
-                        delete masterDb[hKey][yr].daily_otb[iso].isSoldOut;
-                        delete masterDb[hKey][yr].daily_otb[iso].cuposNote;
-                        CapaStorage.setItem('hotel_manager_db_v2', JSON.stringify(masterDb));
-                    }
-                }
-            } catch(e) {}
+            syncCuposToMasterDb(hotel, [iso], {}, ctx.baseRooms);
 
             closeCuposModal();
             renderAll();
