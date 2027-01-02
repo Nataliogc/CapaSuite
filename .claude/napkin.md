@@ -18,12 +18,14 @@
    Do instead: probar cada cambio de datos también como usuario no administrador y de solo lectura (`isReadOnlyUser()`). Recepción no sube datos de competencia.
 
 ## Execution & Validation
-1. **[2027-01-02] La batería ya tiene fallos previos (v2.7.166: 248 pasan, 13 fallan)**
+1. **[2027-01-02] La batería ya tiene fallos previos (v2.7.167: 253 pasan, 13 fallan)**
    Do instead: ejecutar `node --test tests/*.test.cjs` antes y después, y comparar los nombres de los fallos; solo los nuevos son regresiones. Actualizar esta cifra al arreglarlos.
 2. **[2026-12-31] Los tests recortan código de los HTML buscando comentarios y firmas de función**
    Do instead: antes de renombrar o mover una función o un comentario marcador, buscarlo en `tests/` y ajustar el test a la vez.
 3. **[2026-12-31] Los scripts sueltos también fallan de base**
    Do instead: para Firebase usar `node tools/test-firebase-optimization.js` (pasa entero). Comparar antes/después en `test-revenue-engine.js`, `validate-final-sync.js`, `test-hotel-switch-suite.js` y `tests/test-pricing-intelligence.js`.
+4. **[2027-01-02] Abrir una pantalla no debe guardar ni subir nada**
+   Do instead: no llamar a `CapaStorage.setItem` al cargar salvo cambio real; agrupar guardados con `withSingleSnapshotSave` y no hacer `JSON.parse` de `hotel_manager_db_v2` dentro de bucles por día (usar `readManagerDB`). Lo vigila `tests/guardados-innecesarios.test.cjs`.
 
 ## Shell & Command Reliability
 1. **[2026-12-31] Finales de línea mezclados: casi todos los HTML en CRLF, varios JS en LF**

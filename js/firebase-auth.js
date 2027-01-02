@@ -765,7 +765,8 @@ function syncStatus(message, failed = false) {
             display = isolated ? '⚠️ Sin datos compartidos' : isReadOnlyUser() ? '☁️ Conectado · Solo lectura' : '☁️ Conectado';
             status.className = isolated ? 'sync-badge sync-failed' : 'sync-badge sync-synced';
         } else if (isPending && !failed) {
-            display = '⏳ Guardando…';
+            // Consultar o descargar no es guardar: el distintivo debe decir lo que está pasando.
+            display = /descargando/i.test(message) ? '⏳ Actualizando…' : /comprobando/i.test(message) ? '⏳ Comprobando…' : '⏳ Guardando…';
             status.className = 'sync-badge sync-pending';
         } else if (failed) {
             display = '⚠️ Offline';
@@ -1504,6 +1505,8 @@ function resumeUnsaved(uid, remoteMeta) {
     for (const [key, mark] of Object.entries(readUnsaved(uid))) {
         if (!isSyncedKey(key) || pendingChanges.has(key)) continue;
         const value = CapaStorage.getItem(key);
+        // La nube ya tiene exactamente ese contenido: no hay nada que volver a subir.
+        if (validRemoteHash(remoteMeta, syncFields[key]) === mark.h) continue;
         // Solo si lo local sigue siendo aquello y nadie ha guardado ese módulo después.
         if (value != null && syncHash(String(value)) === mark.h && (remoteMeta[syncFields[key]] ?? null) === mark.t) {
             pendingChanges.set(key, { base: null, version: 1 });

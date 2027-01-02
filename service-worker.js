@@ -3,7 +3,7 @@
  * Gestiona el caché offline y las actualizaciones de la PWA.
  */
 
-const CACHE_NAME = 'capasuite-v2.7.166';
+const CACHE_NAME = 'capasuite-v2.7.167';
 
 // Recursos que se cachean en la instalación (shell de la app)
 const STATIC_ASSETS = [
@@ -20,9 +20,9 @@ const STATIC_ASSETS = [
   './Imagen/icon-192.png',
   './Imagen/icon-512.png',
   './css/tokens.css',
-  './css/nav.css?v=20270102-1513',
+  './css/nav.css?v=20270102-1528',
   './partials/nav.html',
-  './js/nav.js?v=20270102-1513',
+  './js/nav.js?v=20270102-1528',
   './js/xlsx.full.min.js',
   './Analisis360.html',
   './AnalisisCalendario.html',
@@ -31,19 +31,19 @@ const STATIC_ASSETS = [
   './js/revenue-review.js',
   './js/revenue-dashboard.js',
   './css/revenue-dashboard.css',
-  './js/storage.js?v=20270102-1513',
+  './js/storage.js?v=20270102-1528',
   './js/theme-manager.js',
   './js/state.js',
   './js/fflate.js',
   './js/chart.js',
   './js/daily-pickup.js',
-  './js/firebase-auth.js?v=20270102-1513',
-  './js/segment-analysis.js?v=20270102-1513',
+  './js/firebase-auth.js?v=20270102-1528',
+  './js/segment-analysis.js?v=20270102-1528',
   './js/segment-dashboard.js',
   './js/segment-review.js',
   './js/market-average-alerts.js?v=2.7.71',
   './js/production-groups.js',
-  './js/price-outliers.js?v=20270102-1513',
+  './js/price-outliers.js?v=20270102-1528',
 ];
 
 // ── Instalación: pre-cachear el shell ──────────────────────────────────────

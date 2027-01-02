@@ -594,6 +594,20 @@
         }
     };
 
+    // La recomendación consulta el presupuesto en cada día visible: la producción completa solo se
+    // descodifica otra vez si ha cambiado. Es de solo lectura; no modificar el objeto devuelto.
+    let _memManagerRaw = null;
+    let _memManagerDB = null;
+    function readManagerDB() {
+        const raw = getStoredItem('hotel_manager_db_v2');
+        if (!raw) return null;
+        if (raw !== _memManagerRaw) {
+            _memManagerDB = JSON.parse(raw);
+            _memManagerRaw = raw;
+        }
+        return _memManagerDB;
+    }
+
     function getMonthlyBudget(hotelName = 'Guadiana', year = 2027, monthNum = 1) {
         const hKey = normalizeHotel(hotelName);
         const yNum = Number(year) || 2027;
@@ -605,11 +619,10 @@
         // Comprobar si existe presupuesto personalizado en hotel_manager_db_v2
         let customBudget = null;
         try {
-            const rawDb = getStoredItem('hotel_manager_db_v2');
-            if (rawDb) {
-                const db = JSON.parse(rawDb);
+            const db = readManagerDB();
+            if (db) {
                 const customKey = `custom_budget_${yNum}`;
-                if (db && db[hKey] && db[hKey][customKey]) {
+                if (db[hKey] && db[hKey][customKey]) {
                     customBudget = db[hKey][customKey];
                 }
             }
@@ -794,6 +807,24 @@
         }
         _memSnapshotsDB = result;
         return result;
+    }
+
+    // La reconstrucción del historial aplica varios orígenes seguidos que pueden pisarse entre sí.
+    // Se acumulan en memoria y se guarda una sola vez al final, y solo si el resultado es distinto.
+    let _batchingSnapshots = false;
+    let _batchSnapshotsDB = null;
+    function withSingleSnapshotSave(work) {
+        if (_batchingSnapshots) return work();
+        _batchingSnapshots = true;
+        _batchSnapshotsDB = null;
+        try {
+            return work();
+        } finally {
+            const changedDB = _batchSnapshotsDB;
+            _batchingSnapshots = false;
+            _batchSnapshotsDB = null;
+            if (changedDB) saveSnapshotsDB(changedDB);
+        }
     }
 
     function saveSnapshotsDB(db) {
@@ -994,7 +1025,8 @@
         });
 
         if (hasAnyChange) {
-            saveSnapshotsDB(db);
+            if (_batchingSnapshots) _batchSnapshotsDB = db;
+            else saveSnapshotsDB(db);
         }
         return count;
     }
@@ -1068,13 +1100,23 @@
         });
     }
 
-    async function syncSnapshotsFromRevenueHistory() {
+    async function readRevenueHistoryRecords() {
+        const byHotel = {};
+        try {
+            if (!root.CapaRevenueHistory || typeof root.CapaRevenueHistory.list !== 'function') return byHotel;
+            for (const hotel of ['Guadiana', 'Cumbria']) byHotel[hotel] = await root.CapaRevenueHistory.list(hotel);
+        } catch (e) {
+            console.warn('[PricingIntelligence] Error al leer RevenueHistory:', e);
+        }
+        return byHotel;
+    }
+
+    function syncSnapshotsFromRevenueHistory(recordsByHotel) {
         let totalSynced = 0;
         try {
             // Use the repository's owner-scoped list and only confirmed forecasts.
-            if (!root.CapaRevenueHistory || typeof root.CapaRevenueHistory.list !== 'function') return 0;
             for (const hotel of ['Guadiana', 'Cumbria']) {
-                const records = await root.CapaRevenueHistory.list(hotel);
+                const records = recordsByHotel[hotel];
                 if (!Array.isArray(records)) continue;
                 const forecasts = records.filter(r => r && r.hotel === hotel && r.status === 'committed' &&
                     r.mode === 'forecast' && r.observation?.days)
@@ -1267,11 +1309,13 @@
         _historySyncInProgress = true;
 
         try {
-            syncSnapshotsFromManagerDB();
-            syncSnapshotsFromRevenueDataV2();
-            if (typeof root.CapaRevenueHistory !== 'undefined' && typeof root.CapaRevenueHistory.list === 'function') {
-                await syncSnapshotsFromRevenueHistory();
-            }
+            // Primero se lee todo (asíncrono) y después se aplica de una vez, en el mismo orden de siempre.
+            const historyRecords = await readRevenueHistoryRecords();
+            withSingleSnapshotSave(() => {
+                syncSnapshotsFromManagerDB();
+                syncSnapshotsFromRevenueDataV2();
+                syncSnapshotsFromRevenueHistory(historyRecords);
+            });
             _historySyncDone = true;
         } catch (e) {
             console.warn('[PricingIntelligence] Error en syncSnapshotsFromHistory:', e);
