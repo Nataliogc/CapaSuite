@@ -166,3 +166,46 @@ test('Producción y 360 usan las mismas reglas y no conservan copias propias', (
         }
     }
 });
+
+const loadChat = (db, config) => {
+    const ia = read('AnalisisIA.html');
+    const ctx = vm.createContext({
+        db, currentHotel: 'Guadiana', selectedAIYear: '2025', allGeneratedInsights: [],
+        CapaStorage: { getItem: key => key === 'upload_config_db_v2' ? config : null }, applyMarketAverages: market.applyMarketAverages
+    });
+    const budgets = ia.slice(ia.indexOf('        const DEFAULT_BUDGETS = {'), ia.indexOf('        // Load AI Avatar'));
+    vm.runInContext(read('js/production-groups.js') + budgets + ['getHotelRoomsCount', 'getYearBudget', 'isPastMonth', 'getRoomFigures', 'getChatYear', 'buildContextFromDB', 'generateLegacyResponse'].map(n => fn(ia, n)).join('\n'), ctx);
+    return ctx;
+};
+const hotelYear = scale => ({
+    service: {
+        a: { name: 'HABITACION DOBLE', revenue: year(1000 * scale), rooms: year(20) }, b: { name: 'SUITE', revenue: year(500 * scale), rooms: year(5) },
+        c: { name: 'DESAYUNO BUFFET', revenue: year(900), rooms: year() }, TOTAL_MASTER: { name: 'TOTAL_MASTER', revenue: year(1500 * scale + 900), rooms: year(20) }
+    },
+    otb: { revenue: year(700), rooms: year(7), breakdown: { habitacion: year(600) } }
+});
+
+test('el asistente usa los ingresos de todas las habitaciones, sin otros servicios, en ambos hoteles', () => {
+    const db = { Guadiana: { 2024: hotelYear(2), 2025: hotelYear(1), custom_budget_2025: { rev: year(3000), adr: year(75) } }, Cumbria: { 2025: hotelYear(3) } };
+    const c = loadChat(db), before = JSON.stringify(db);
+    for (const [hotel, revenue] of [['Guadiana', 1500], ['Cumbria', 4500]]) {
+        vm.runInContext('currentHotel = ' + JSON.stringify(hotel), c);
+        const context = plain(c.buildContextFromDB());
+        assert.equal(context.year, '2025', 'un presupuesto guardado no es un ejercicio');
+        assert.deepEqual(context.monthly_production, [{ month: 'Ene', room_revenue: revenue, rooms: 20, adr: revenue / 20 }]);
+        assert.equal(context.ytd_totals.total_hotel_revenue, revenue + 900);
+        assert.equal(context.forecast.otb_room_revenue_open_months, 0, 'un año cerrado no tiene cartera pendiente');
+        assert.match(c.generateLegacyResponse('como va enero').replace(/[.\u00a0]/g, ''), new RegExp('mes cerrado:\\*\\* \\*\\*' + revenue));
+    }
+    vm.runInContext('currentHotel = "Guadiana"', c);
+    assert.equal(c.buildContextFromDB().budget.compliance_pct, 50);
+    assert.equal(c.buildContextFromDB().historical_production[0].room_revenue, 3000);
+    assert.match(c.generateLegacyResponse('comparativa'), /Cumbria lidera/);
+    assert.equal(JSON.stringify(db), before);
+});
+
+test('el asistente y Personal no conservan cálculos propios de habitaciones', () => {
+    const ia = read('AnalisisIA.html'), personal = read('AnalisisPersonal.html');
+    assert.ok(!/roomKeys|Math\.max\(rRev, oRev\)/.test(ia));
+    for (const html of [ia, personal]) { assert.match(html, /getRoomProduction\(/); assert.match(html, /js\/production-groups\.js/); }
+});

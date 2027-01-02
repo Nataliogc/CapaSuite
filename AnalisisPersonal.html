@@ -14,18 +14,18 @@
     
     <script src="js/chart.js"></script>
     <script src="js/state.js"></script>
-    <script src="js/storage.js?v=20270102-1549"></script>
+    <script src="js/storage.js?v=20270102-1618"></script>
 
     <!-- Firebase SDKs -->
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-    <script src="js/version.js?v=20270102-1549"></script>
-    <script src="js/nav.js?v=20270102-1549"></script>
+    <script src="js/version.js?v=20270102-1618"></script>
+    <script src="js/nav.js?v=20270102-1618"></script>
     <script src="js/fflate.js"></script>
-    <script src="js/firebase-auth.js?v=20270102-1549"></script>
+    <script src="js/firebase-auth.js?v=20270102-1618"></script>
     <script src="js/theme-manager.js"></script>
-    <script src="js/production-groups.js?v=20270102-1549"></script>
+    <script src="js/production-groups.js?v=20270102-1618"></script>
 
     <style>
         :root {
@@ -659,7 +659,7 @@
             border-color: var(--primary);
         }
     </style>
-    <link rel="stylesheet" href="css/nav.css?v=20270102-1549">
+    <link rel="stylesheet" href="css/nav.css?v=20270102-1618">
 </head>
 
 <body>
@@ -1278,17 +1278,10 @@
             const otbRooms = new Array(12).fill(0);
             const projRooms = new Array(12).fill(0);
 
-            let habitacionService = null;
-            if (typeof getGroupedProduction === 'function') {
-                const grouped = getGroupedProduction(serviceDb);
-                habitacionService = grouped.HABITACION;
-            }
+            const hotelRoomsSold = getRoomProduction(serviceDb).rooms;
 
             for (let m = 0; m < 12; m++) {
-                let rRms = (habitacionService && habitacionService.rooms) ? (habitacionService.rooms[m] || 0) : 0;
-                if (rRms === 0 && serviceDb["TOTAL_MASTER"]?.rooms?.[m]) {
-                    rRms = serviceDb["TOTAL_MASTER"].rooms[m];
-                }
+                const rRms = hotelRoomsSold[m];
                 const oRms = otbHabRmsArr[m] || 0;
 
                 realRooms[m] = rRms;

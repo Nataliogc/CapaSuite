@@ -15,21 +15,21 @@
     <!-- Libraries -->
     <script src="js/chart.js"></script>
     <script src="js/state.js"></script>
-    <script src="js/storage.js?v=20270102-1549"></script>
+    <script src="js/storage.js?v=20270102-1618"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-    <script src="js/version.js?v=20270102-1549"></script>
-    <script src="js/nav.js?v=20270102-1549"></script>
+    <script src="js/version.js?v=20270102-1618"></script>
+    <script src="js/nav.js?v=20270102-1618"></script>
     <script src="js/fflate.js"></script>
-    <script src="js/price-outliers.js?v=20270102-1549"></script>
-    <script src="js/firebase-auth.js?v=20270102-1549"></script>
-    <script src="js/segment-analysis.js?v=20270102-1549"></script>
+    <script src="js/price-outliers.js?v=20270102-1618"></script>
+    <script src="js/firebase-auth.js?v=20270102-1618"></script>
+    <script src="js/segment-analysis.js?v=20270102-1618"></script>
     <script src="js/theme-manager.js"></script>
-    <script src="js/production-groups.js?v=20270102-1549"></script>
+    <script src="js/production-groups.js?v=20270102-1618"></script>
 
     <link rel="stylesheet" href="css/tokens.css">
-    <link rel="stylesheet" href="css/nav.css?v=20270102-1549">
+    <link rel="stylesheet" href="css/nav.css?v=20270102-1618">
     <style>
 
         * {
@@ -5332,52 +5332,6 @@
             if (typeof renderYieldStrategy === 'function') {
                 renderYieldStrategy(data, currentHotel, currentYear, midx);
             }
-        }
-
-        function getGroupedProduction(serviceDb) {
-            const grouped = {};
-            if (typeof PRODUCTION_GROUPS !== 'undefined') {
-                Object.keys(PRODUCTION_GROUPS).forEach(id => { 
-                    grouped[id] = { name: PRODUCTION_GROUPS[id].name, revenue: new Array(12).fill(0), rooms: new Array(12).fill(0), details: [] }; 
-                });
-            } else {
-                grouped["HABITACION"] = { name: "1. Habitación", revenue: new Array(12).fill(0), rooms: new Array(12).fill(0), details: [] };
-            }
-
-            if (!serviceDb) return grouped;
-
-            const subtotalRowsFound = {};
-            Object.values(serviceDb).forEach(s => {
-                const name = typeof normalizeStr === 'function' ? normalizeStr(s.name) : String(s.name || '').toUpperCase().trim();
-                if (name === "TOTAL" || name === "TOTAL_MASTER") return;
-                const gid = typeof getGroupID === 'function' ? getGroupID(s.name) : (name.includes('HABIT') || name.includes('ALOJA') ? 'HABITACION' : 'VARIOS');
-                if (gid && gid !== "OMIT" && (name.includes("TOTAL") || name.includes("SUBTOTAL"))) {
-                    const catName = (typeof PRODUCTION_GROUPS !== 'undefined' && PRODUCTION_GROUPS[gid]) ? normalizeStr(PRODUCTION_GROUPS[gid].name) : "";
-                    if (name.includes(catName.split('.')[1]?.trim() || "") || name.includes("ALOJAMIENTO") || name.includes("RESTAURANTE") || name.includes("DESAYUNO") || name.includes("EVENTO")) {
-                        subtotalRowsFound[gid] = s;
-                    }
-                }
-            });
-
-            Object.values(serviceDb).forEach(s => {
-                const name = typeof normalizeStr === 'function' ? normalizeStr(s.name) : String(s.name || '').toUpperCase().trim();
-                if (name === "TOTAL" || name === "TOTAL_MASTER") return;
-                const gid = typeof getGroupID === 'function' ? getGroupID(s.name) : (name.includes('HABIT') || name.includes('ALOJA') ? 'HABITACION' : 'VARIOS');
-                if (gid && gid !== "OMIT" && grouped[gid]) {
-                    const hasSubtotal = !!subtotalRowsFound[gid];
-                    const isThisTheSubtotal = subtotalRowsFound[gid] === s;
-
-                    if (!hasSubtotal || isThisTheSubtotal) {
-                        for (let i = 0; i < 12; i++) {
-                            if (s.revenue) grouped[gid].revenue[i] += (s.revenue[i] || 0);
-                            if (s.rooms) grouped[gid].rooms[i] += (s.rooms[i] || 0);
-                        }
-                    }
-                    grouped[gid].details.push(s);
-                }
-            });
-
-            return grouped;
         }
 
         const GROUP_TO_CATEGORY = {

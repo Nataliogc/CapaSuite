@@ -51,7 +51,7 @@ test('renderCharts populates serviceChart with multi-service mix (Habitación, R
     });
 
     vm.runInContext(fs.readFileSync(path.join(root, 'js/production-groups.js'), 'utf8'), ctx);
-    vm.runInContext(html.slice(html.indexOf('        function getGroupedProduction('), html.indexOf('        function renderKPIRow(')), ctx);
+    vm.runInContext(html.slice(html.indexOf('        const GROUP_TO_CATEGORY = {'), html.indexOf('        function renderKPIRow(')), ctx);
     vm.runInContext(html.slice(html.indexOf('        function segmentRoomRevenue('), html.indexOf('        function renderTables(')), ctx);
 
     const yearData = ctx.db['Guadiana']['2026'];
@@ -106,7 +106,7 @@ test('renderTables populates servicesTable with all departments breakdown', () =
     });
 
     vm.runInContext(fs.readFileSync(path.join(root, 'js/production-groups.js'), 'utf8'), ctx);
-    vm.runInContext(html.slice(html.indexOf('        function getGroupedProduction('), html.indexOf('        function renderKPIRow(')), ctx);
+    vm.runInContext(html.slice(html.indexOf('        const GROUP_TO_CATEGORY = {'), html.indexOf('        function renderKPIRow(')), ctx);
     vm.runInContext(html.slice(html.indexOf('        function segmentRoomRevenue('), html.indexOf('        function renderCharts(')), ctx);
     vm.runInContext(html.slice(html.indexOf('        function renderTables('), html.indexOf('        function toggleComplementarySection(')), ctx);
 

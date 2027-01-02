@@ -11,20 +11,21 @@
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <script src="js/theme-manager.js?v=20261001-ia-theme"></script>
     <script src="js/state.js"></script>
-    <script src="js/storage.js?v=20270102-1549"></script>
+    <script src="js/storage.js?v=20270102-1618"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-    <script src="js/version.js?v=20270102-1549"></script>
-    <script src="js/nav.js?v=20270102-1549"></script>
+    <script src="js/version.js?v=20270102-1618"></script>
+    <script src="js/nav.js?v=20270102-1618"></script>
     <script src="js/fflate.js"></script>
-    <script src="js/price-outliers.js?v=20270102-1549"></script>
-    <script src="js/firebase-auth.js?v=20270102-1549"></script>
-    <script src="js/pricing-intelligence.js?v=20270102-1549"></script>
-    <script src="js/segment-analysis.js?v=20270102-1549"></script>
+    <script src="js/price-outliers.js?v=20270102-1618"></script>
+    <script src="js/firebase-auth.js?v=20270102-1618"></script>
+    <script src="js/pricing-intelligence.js?v=20270102-1618"></script>
+    <script src="js/production-groups.js?v=20270102-1618"></script>
+    <script src="js/segment-analysis.js?v=20270102-1618"></script>
 
     <link rel="stylesheet" href="css/tokens.css">
-    <link rel="stylesheet" href="css/nav.css?v=20270102-1549">
+    <link rel="stylesheet" href="css/nav.css?v=20270102-1618">
     <style>
         :root {
             /* Page-specific variables not in tokens.css */
@@ -805,7 +806,37 @@
         }
 
         function getHotelRoomsCount(h) {
-            return (h === 'Cumbria') ? 59 : 108;
+            return getHotelCapacity(h);
+        }
+
+        // Presupuesto guardado del ejercicio o, si no hay, el de referencia: el mismo que usan Producción y 360
+        function getYearBudget(hotel, year) {
+            return db[hotel]?.[`custom_budget_${year}`] || DEFAULT_BUDGETS[hotel]?.[year] || null;
+        }
+
+        function isPastMonth(year, m, now = new Date()) {
+            const y = parseInt(year);
+            return y < now.getFullYear() || (y === now.getFullYear() && m < now.getMonth());
+        }
+
+        // Cifras de habitación de un ejercicio. La previsión solo cuenta en los meses que no han terminado.
+        function getRoomFigures(yearData, year) {
+            const real = getRoomProduction(yearData?.service);
+            const otbRooms = yearData?.otb?.breakdown?.habitacion_rn || yearData?.otb?.rooms || [];
+            return {
+                revenue: real.revenue,
+                rooms: real.rooms,
+                otbRevenue: getOtbRoomRevenue(yearData?.otb).map((v, m) => isPastMonth(year, m) ? 0 : v),
+                otbRooms: Array.from({ length: 12 }, (_, m) => isPastMonth(year, m) ? 0 : Number(otbRooms[m]) || 0)
+            };
+        }
+
+        // Ejercicio del que habla el chat: el que está elegido en pantalla
+        function getChatYear(hData) {
+            const years = Object.keys(hData).filter(k => /^20\d{2}$/.test(k)).sort();
+            const thisYear = String(new Date().getFullYear());
+            if (years.includes(selectedAIYear)) return selectedAIYear;
+            return years.includes(thisYear) ? thisYear : (years[years.length - 1] || thisYear);
         }
 
         let selectedAIYear = null;
@@ -874,36 +905,17 @@
             const monthNames  = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
 
             // 1. Build real production arrays
-            let realRev = new Array(12).fill(0);
-            let realRN  = new Array(12).fill(0);
-            if (yearData.service) {
-                const roomNorm = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase();
-                const roomKeys = ["HABITACION","ALOJAMIENTO","ESTANCIA"];
-                let found = false;
-                for (const [key, val] of Object.entries(yearData.service)) {
-                    if (roomKeys.some(rk => roomNorm(key).includes(rk))) {
-                        realRev = val.revenue || new Array(12).fill(0);
-                        realRN  = val.rooms   || new Array(12).fill(0);
-                        found = true; break;
-                    }
-                }
-                if (!found && yearData.service["TOTAL_MASTER"]) {
-                    realRev = yearData.service["TOTAL_MASTER"].revenue || new Array(12).fill(0);
-                    realRN  = yearData.service["TOTAL_MASTER"].rooms   || new Array(12).fill(0);
-                }
-            }
+            const { revenue: realRev, rooms: realRN } = getRoomProduction(yearData.service);
 
             // 2. Budget
-            const budgetKey = `custom_budget_${lastYear}`;
-            const budget = hotelData[budgetKey] || hotelData[`custom_budget`] || (typeof DEFAULT_BUDGETS !== 'undefined' && DEFAULT_BUDGETS[currentHotel] && DEFAULT_BUDGETS[currentHotel][lastYear]);
+            const budget = getYearBudget(currentHotel, lastYear);
             const budgetRev = (budget && budget.rev && budget.rev.some(v => v > 0)) ? budget.rev : null;
-            const budgetRN  = (budget && (budget.rn || budget.rooms) && (budget.rn || budget.rooms).some(v => v > 0)) ? (budget.rn || budget.rooms) : null;
 
             // 3. OTB
             let otbRev = new Array(12).fill(0);
             let otbRN  = new Array(12).fill(0);
             if (yearData.otb) {
-                otbRev = yearData.otb.breakdown?.habitacion || yearData.otb.revenue || new Array(12).fill(0);
+                otbRev = getOtbRoomRevenue(yearData.otb);
                 otbRN  = yearData.otb.breakdown?.habitacion_rn || yearData.otb.rooms || new Array(12).fill(0);
             }
 
@@ -1806,8 +1818,11 @@
             // AUDIT 7: Ritmo de Pick-up (Pace) & Velocidad de Cartera
             // ============================================================
             if (yearData.otb && yearData.otb_prev) {
-                const currTotal  = otbRev.reduce((a, b) => a + b, 0);
-                const prevOTBRev = yearData.otb_prev.breakdown?.habitacion || yearData.otb_prev.revenue || new Array(12).fill(0);
+                // Habitación contra habitación; si una de las dos cargas no trae desglose, total contra total
+                const byRooms = !!(yearData.otb.breakdown?.habitacion && yearData.otb_prev.breakdown?.habitacion);
+                const curOTBRev  = (byRooms ? yearData.otb.breakdown.habitacion : yearData.otb.revenue) || new Array(12).fill(0);
+                const prevOTBRev = (byRooms ? yearData.otb_prev.breakdown.habitacion : yearData.otb_prev.revenue) || new Array(12).fill(0);
+                const currTotal  = curOTBRev.reduce((a, b) => a + b, 0);
                 const prevTotal  = prevOTBRev.reduce((a, b) => a + b, 0);
                 const pickup     = currTotal - prevTotal;
                 const totOtbRN   = otbRN.reduce((a, b) => a + b, 0);
@@ -1816,9 +1831,9 @@
 
                 const monthlyPickup = [];
                 for (let m = 0; m < 12; m++) {
-                    const p = (otbRev[m] || 0) - (prevOTBRev[m] || 0);
-                    if (Math.abs(p) > 20 || (otbRev[m] || 0) > 0) {
-                        monthlyPickup.push({ monthIdx: m, monthName: monthNames[m], pickup: p, curOTB: otbRev[m] || 0 });
+                    const p = (curOTBRev[m] || 0) - (prevOTBRev[m] || 0);
+                    if (Math.abs(p) > 20 || (curOTBRev[m] || 0) > 0) {
+                        monthlyPickup.push({ monthIdx: m, monthName: monthNames[m], pickup: p, curOTB: curOTBRev[m] || 0 });
                     }
                 }
                 monthlyPickup.sort((a,b) => b.pickup - a.pickup);
@@ -1880,11 +1895,10 @@
             // ============================================================
             // AUDIT 8: Cumplimiento de Presupuesto & Plan Táctico
             // ============================================================
-            if (budgetRev) {
+            // Solo para el ejercicio en curso: en otro año, "este mes" sería el de un ejercicio distinto
+            if (budgetRev && budgetYr === curYear) {
                 const targetRevCurM = budgetRev[curMonth] || 0;
-                const targetRNCurM = budgetRN ? (budgetRN[curMonth] || 0) : Math.round(targetRevCurM / 85);
                 const soldCurM = (realRev[curMonth] || 0) + (otbRev[curMonth] || 0);
-                const soldRNCurM = (realRN[curMonth] || 0) + (otbRN[curMonth] || 0);
                 const gapCurM = targetRevCurM - soldCurM;
                 const daysInMonth = new Date(curYear, curMonth + 1, 0).getDate();
                 const daysRemaining = Math.max(1, daysInMonth - now.getDate());
@@ -1999,15 +2013,14 @@
             const complianceGoodDates = [];
             const complianceRiskDates = [];
 
+            const prevRoomRev = getRoomProduction(prevYearData?.service).revenue;
             for (let m = 0; m < 12; m++) {
                 const daysInM = new Date(budgetYr, m + 1, 0).getDate();
                 const mName = monthNames[m];
                 const rRev = realRev[m] || 0;
                 const oRev = otbRev[m] || 0;
                 const targetM = budgetRev ? (budgetRev[m] || 0) : 0;
-                const prevMRev = (prevYearData && prevYearData.service) 
-                    ? ((typeof getGroupedProduction === 'function' ? getGroupedProduction(prevYearData.service)?.HABITACION?.revenue?.[m] : null) || prevYearData.service["TOTAL_MASTER"]?.revenue?.[m] || 0) 
-                    : 0;
+                const prevMRev = prevRoomRev[m] || 0;
                 const benchmarkFinal = targetM > 0 ? targetM : prevMRev;
 
                 // Distancia en meses desde el mes actual del sistema
@@ -2078,7 +2091,7 @@
                     // PRIORIDAD ALTA: MES SIGUIENTE (Ventana de 15-45 días vista)
                     // ========================================================
                     // A 30-45 días de distancia el hotel debe contar con un 35% - 45% de la cartera contratada
-                    const soldNext = Math.max(rRev, oRev);
+                    const soldNext = rRev + oRev;
                     const expectedRatio = 0.35;
                     const expectedPace = benchmarkFinal * expectedRatio;
                     const paceDiff = soldNext - expectedPace;
@@ -2114,7 +2127,7 @@
                     // NO alertar como riesgo/caída porque falta mucho lead time.
                     // Solo reconocer en positivo si ya cuenta con una cartera excepcional anticipada (>30% con mucha antelación).
                     // ========================================================
-                    const soldFuture = Math.max(rRev, oRev);
+                    const soldFuture = rRev + oRev;
                     if (benchmarkFinal > 0 && soldFuture >= benchmarkFinal * 0.30) {
                         goodMonthsList.push({ month: mName, sold: soldFuture, target: benchmarkFinal, diff: soldFuture, pct: (soldFuture/benchmarkFinal)*100, isFutureAdvance: true });
                         totalComplianceSurplus += soldFuture;
@@ -3091,15 +3104,14 @@
             const hData = db[currentHotel];
             if (!hData) return { error: "No data loaded for this hotel." };
 
-            const years = Object.keys(hData).sort().reverse();
-            const lastYear = years[0]; // 2025 or 2026
-            const prevYear = years[1];
-            const yearData = hData[lastYear];
-            const prevYearData = prevYear ? hData[prevYear] : null;
+            const lastYear = getChatYear(hData);
+            const yearData = hData[lastYear] || {};
+            const prevYearData = hData[String(parseInt(lastYear) - 1)] || null;
 
             let context = {
                 hotel: currentHotel,
                 year: lastYear,
+                figures_basis: "Ingresos y ADR solo de habitación, salvo total_hotel_revenue (incluye el resto de servicios)",
                 monthly_production: [],
                 historical_production: [],
                 ytd_totals: {},
@@ -3109,82 +3121,59 @@
 
             const months = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
 
-            // Production Summary
-            if (yearData.service && yearData.service["TOTAL_MASTER"]) {
-                const m = yearData.service["TOTAL_MASTER"];
-                
-                // Only include months with data to save tokens
-                m.revenue.forEach((rev, idx) => {
-                    if (rev > 0 || m.rooms[idx] > 0) {
-                        context.monthly_production.push({
-                            month: months[idx],
-                            revenue: Math.round(rev),
-                            rooms: m.rooms[idx],
-                            adr: m.rooms[idx] > 0 ? Math.round(rev / m.rooms[idx]) : 0
-                        });
-                    }
-                });
+            const figures = getRoomFigures(yearData, lastYear);
+            const sum = arr => arr.reduce((a, b) => a + (Number(b) || 0), 0);
+            const sumClosed = arr => arr.reduce((a, b, m) => a + (isPastMonth(lastYear, m) ? Number(b) || 0 : 0), 0);
+            // Solo los meses con datos, para gastar menos tokens
+            const summarize = ({ revenue, rooms }) => revenue.map((rev, idx) => ({
+                month: months[idx],
+                room_revenue: Math.round(rev),
+                rooms: rooms[idx],
+                adr: rooms[idx] > 0 ? Number((rev / rooms[idx]).toFixed(2)) : 0
+            })).filter(m => m.room_revenue > 0 || m.rooms > 0);
 
+            // Production Summary
+            if (yearData.service) {
+                context.monthly_production = summarize(figures);
                 context.ytd_totals = {
-                    total_revenue: Math.round(m.revenue.reduce((a, b) => a + b, 0)),
-                    total_rooms: m.rooms.reduce((a, b) => a + b, 0)
+                    room_revenue: Math.round(sum(figures.revenue)),
+                    total_rooms: sum(figures.rooms),
+                    total_hotel_revenue: Math.round(sum(yearData.service["TOTAL_MASTER"]?.revenue || []))
                 };
             }
 
             // Historical Production Summary (Last Year)
-            if (prevYearData && prevYearData.service && prevYearData.service["TOTAL_MASTER"]) {
-                const m = prevYearData.service["TOTAL_MASTER"];
-                
-                m.revenue.forEach((rev, idx) => {
-                    if (rev > 0 || m.rooms[idx] > 0) {
-                        context.historical_production.push({
-                            month: months[idx],
-                            revenue: Math.round(rev),
-                            rooms: m.rooms[idx],
-                            adr: m.rooms[idx] > 0 ? Math.round(rev / m.rooms[idx]) : 0
-                        });
-                    }
-                });
-            }
+            if (prevYearData?.service) context.historical_production = summarize(getRoomProduction(prevYearData.service));
 
             // Forecast & Pick-up Summary
             if (yearData.otb) {
                 context.forecast = {
-                    total_otb_revenue: Math.round(yearData.otb.revenue.reduce((a, b) => a + b, 0)),
-                    total_otb_rooms: yearData.otb.rooms.reduce((a, b) => a + b, 0)
+                    otb_room_revenue_open_months: Math.round(sum(figures.otbRevenue)),
+                    otb_rooms_open_months: sum(figures.otbRooms)
                 };
-                
-                if (yearData.otb_prev) {
-                    const curr = yearData.otb.revenue.reduce((a, b) => a + b, 0);
-                    const prev = yearData.otb_prev.revenue.reduce((a, b) => a + b, 0);
+                if (!yearData.otb.breakdown?.habitacion && sum(yearData.otb.revenue || []) > 0) {
+                    context.forecast.warning = 'La previsión cargada no desglosa el ingreso de habitación: dato incompleto';
+                }
+
+                if (yearData.otb.breakdown?.habitacion && yearData.otb_prev?.breakdown?.habitacion) {
                     context.pickup_velocity = {
-                        net_change_revenue: Math.round(curr - prev),
+                        net_change_room_revenue: Math.round(sum(yearData.otb.breakdown.habitacion) - sum(yearData.otb_prev.breakdown.habitacion)),
                         last_update: yearData.otb_prev.snapshotDate
                     };
                 }
             }
 
-            // Budget Summary
-            const budgetCtxKey = `custom_budget_${lastYear}`;
-            const budgetCtx = hData[budgetCtxKey];
+            // Budget Summary: el cumplimiento compara meses cerrados con el objetivo de esos mismos meses
+            const budgetCtx = getYearBudget(currentHotel, lastYear);
             if (budgetCtx && budgetCtx.rev) {
-                const totalBudgetRev = budgetCtx.rev.reduce((a, b) => a + b, 0);
-                const now2 = new Date();
-                const curM2 = now2.getMonth();
-                const curY2 = now2.getFullYear();
-                const bYear = parseInt(lastYear);
-                let ytdBudgetCtx = 0, ytdRealCtx = 0;
-                for (let i = 0; i < 12; i++) {
-                    if ((bYear < curY2) || (bYear === curY2 && i < curM2)) {
-                        ytdBudgetCtx += budgetCtx.rev[i] || 0;
-                    }
-                }
+                const closedBudget = sumClosed(budgetCtx.rev), closedReal = sumClosed(figures.revenue);
                 context.budget = {
                     year: lastYear,
-                    total_annual_budget: Math.round(totalBudgetRev),
-                    ytd_budget: Math.round(ytdBudgetCtx),
-                    ytd_real: Math.round(context.ytd_totals.total_revenue || 0),
-                    compliance_pct: ytdBudgetCtx > 0 ? Math.round((context.ytd_totals.total_revenue || 0) / ytdBudgetCtx * 100) : null
+                    is_reference_not_saved: !hData[`custom_budget_${lastYear}`],
+                    total_annual_budget: Math.round(getBudgetTotals(budgetCtx, -1).rev),
+                    closed_months_budget: Math.round(closedBudget),
+                    closed_months_real: Math.round(closedReal),
+                    compliance_pct: closedBudget > 0 ? Math.round(closedReal / closedBudget * 100) : null
                 };
             }
 
@@ -3242,33 +3231,28 @@
             let targetMonthIdx = -1;
             monthNames.forEach((m, idx) => { if (q.includes(m)) targetMonthIdx = idx; });
 
-            const years = Object.keys(hData).filter(k => !k.startsWith('custom')).sort().reverse();
-            const curY = years[0] || '2026';
-            const curData = hData[curY] || {};
+            const curY = getChatYear(hData);
+            const figures = getRoomFigures(hData[curY], curY);
 
             // 1. Month specific query
             if (targetMonthIdx !== -1) {
                 const mName = monthNames[targetMonthIdx].charAt(0).toUpperCase() + monthNames[targetMonthIdx].slice(1);
-                const mMaster = curData.service?.["TOTAL_MASTER"];
-                const curRev = mMaster ? (mMaster.revenue[targetMonthIdx] || 0) : 0;
-                const curRN = mMaster ? (mMaster.rooms[targetMonthIdx] || 0) : 0;
+                const curRev = figures.revenue[targetMonthIdx], curRN = figures.rooms[targetMonthIdx];
                 const curAdr = curRN > 0 ? (curRev / curRN) : 0;
 
-                const otbRev = curData.otb?.breakdown?.habitacion?.[targetMonthIdx] || curData.otb?.revenue?.[targetMonthIdx] || 0;
-                const otbRN = curData.otb?.breakdown?.habitacion_rn?.[targetMonthIdx] || curData.otb?.rooms?.[targetMonthIdx] || 0;
-
-                const budgetKey = `custom_budget_${curY}`;
-                const bRev = hData[budgetKey]?.rev?.[targetMonthIdx] || 0;
+                const otbRev = figures.otbRevenue[targetMonthIdx], otbRN = figures.otbRooms[targetMonthIdx];
+                const isClosedMonth = isPastMonth(curY, targetMonthIdx);
+                const bRev = parseFloat(getYearBudget(hotelName, curY)?.rev?.[targetMonthIdx]) || 0;
 
                 let res = `📊 **Diagnóstico de Revenue para ${mName} (${curY}) - ${hotelName}:**\n\n`;
                 if (curRev > 0) {
-                    res += `• **Producción Real Cerrada:** **${fmtEuro(curRev)}** (${curRN} habs • ADR: **${curAdr.toFixed(2)} €**).\n`;
+                    res += `• **Habitación, ${isClosedMonth ? 'mes cerrado' : 'real hasta hoy'}:** **${fmtEuro(curRev)}** (${curRN} habs • ADR: **${curAdr.toFixed(2)} €**).\n`;
                 }
                 if (otbRev > 0) {
-                    res += `• **Cartera OTB en Libros:** **${fmtEuro(otbRev)}** (${otbRN} habs • ADR OTB: **${(otbRN > 0 ? otbRev/otbRN : 0).toFixed(2)} €**).\n`;
+                    res += `• **Cartera pendiente de habitación (OTB):** **${fmtEuro(otbRev)}** (${otbRN} habs • ADR OTB: **${(otbRN > 0 ? otbRev/otbRN : 0).toFixed(2)} €**).\n`;
                 }
                 if (bRev > 0) {
-                    const totalProd = Math.max(curRev, otbRev);
+                    const totalProd = curRev + otbRev; // la previsión de un mes cerrado ya es 0
                     const cumpl = (totalProd / bRev * 100).toFixed(1);
                     res += `• **Objetivo Presupuesto:** **${fmtEuro(bRev)}** (Cumplimiento actual: **${cumpl}%**).\n`;
                 }
@@ -3284,21 +3268,19 @@
 
             // 2. Comparison between hotels
             if (q.includes('mejor') || q.includes('comparativa') || q.includes('ambos') || (q.includes('guadiana') && q.includes('cumbria'))) {
-                const gData = db['Guadiana']?.[curY];
-                const cData = db['Cumbria']?.[curY];
-                const gRev = gData?.service?.["TOTAL_MASTER"]?.revenue?.reduce((a,b)=>a+b,0) || 0;
-                const cRev = cData?.service?.["TOTAL_MASTER"]?.revenue?.reduce((a,b)=>a+b,0) || 0;
-                const gOTB = gData?.otb?.revenue?.reduce((a,b)=>a+b,0) || 0;
-                const cOTB = cData?.otb?.revenue?.reduce((a,b)=>a+b,0) || 0;
+                const total = arr => arr.reduce((a, b) => a + b, 0);
+                const gFig = getRoomFigures(db['Guadiana']?.[curY], curY), cFig = getRoomFigures(db['Cumbria']?.[curY], curY);
+                const gRev = total(gFig.revenue), cRev = total(cFig.revenue);
+                const gOTB = total(gFig.otbRevenue), cOTB = total(cFig.otbRevenue);
 
                 return `⚖️ **Comparativa Ejecutiva de Rendimiento (${curY}):**\n\n` +
-                    `🏨 **Sercotel Guadiana (108 habs):**\n` +
-                    `• Facturación Real acumulada: **${fmtEuro(gRev)}**\n` +
-                    `• Cartera OTB futura: **${fmtEuro(gOTB)}**\n\n` +
-                    `🏨 **Cumbria Spa & Hotel (59 habs):**\n` +
-                    `• Facturación Real acumulada: **${fmtEuro(cRev)}**\n` +
-                    `• Cartera OTB futura: **${fmtEuro(cOTB)}**\n\n` +
-                    `💡 **Veredicto de Revenue:** Guadiana lidera en volumen absoluto por su mayor capacidad de inventario (108 habs), mientras que Cumbria maximiza su rentabilidad en fines de semana gracias al componente ocio y spa. En ambos establecimientos, la mayor oportunidad reside en corregir fechas con sub-pricing frente a sus respectivos competidores.`;
+                    `🏨 **Sercotel Guadiana (${getHotelCapacity('Guadiana')} habs):**\n` +
+                    `• Ingresos reales de habitación: **${fmtEuro(gRev)}**\n` +
+                    `• Cartera pendiente de habitación (OTB): **${fmtEuro(gOTB)}**\n\n` +
+                    `🏨 **Cumbria Spa & Hotel (${getHotelCapacity('Cumbria')} habs):**\n` +
+                    `• Ingresos reales de habitación: **${fmtEuro(cRev)}**\n` +
+                    `• Cartera pendiente de habitación (OTB): **${fmtEuro(cOTB)}**\n\n` +
+                    `💡 **Veredicto de Revenue:** ${gRev === cRev ? 'Ambos hoteles están igualados en ingresos reales de habitación.' : `${gRev > cRev ? 'Guadiana' : 'Cumbria'} lidera en ingresos reales de habitación (+${fmtEuro(Math.abs(gRev - cRev))}).`} En ambos establecimientos, la mayor oportunidad reside en corregir fechas con sub-pricing frente a sus respectivos competidores.`;
             }
 
             // 3. Strategy query

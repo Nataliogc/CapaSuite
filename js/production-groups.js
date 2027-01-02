@@ -104,3 +104,56 @@ function getBudgetTotals(budget, midx) {
     });
     return { rev, rn, adr: rn > 0 ? rev / rn : 0 };
 }
+
+// Producción por grupos de servicio; si un grupo trae fila de subtotal se usa solo esa, para no contar dos veces.
+function getGroupedProduction(serviceDb) {
+    const grouped = {};
+    if (typeof PRODUCTION_GROUPS !== 'undefined') {
+        Object.keys(PRODUCTION_GROUPS).forEach(id => { 
+            grouped[id] = { name: PRODUCTION_GROUPS[id].name, revenue: new Array(12).fill(0), rooms: new Array(12).fill(0), details: [] }; 
+        });
+    } else {
+        grouped["HABITACION"] = { name: "1. Habitación", revenue: new Array(12).fill(0), rooms: new Array(12).fill(0), details: [] };
+    }
+
+    if (!serviceDb) return grouped;
+
+    const subtotalRowsFound = {};
+    Object.values(serviceDb).forEach(s => {
+        const name = typeof normalizeStr === 'function' ? normalizeStr(s.name) : String(s.name || '').toUpperCase().trim();
+        if (name === "TOTAL" || name === "TOTAL_MASTER") return;
+        const gid = typeof getGroupID === 'function' ? getGroupID(s.name) : (name.includes('HABIT') || name.includes('ALOJA') ? 'HABITACION' : 'VARIOS');
+        if (gid && gid !== "OMIT" && (name.includes("TOTAL") || name.includes("SUBTOTAL"))) {
+            const catName = (typeof PRODUCTION_GROUPS !== 'undefined' && PRODUCTION_GROUPS[gid]) ? normalizeStr(PRODUCTION_GROUPS[gid].name) : "";
+            if (name.includes(catName.split('.')[1]?.trim() || "") || name.includes("ALOJAMIENTO") || name.includes("RESTAURANTE") || name.includes("DESAYUNO") || name.includes("EVENTO")) {
+                subtotalRowsFound[gid] = s;
+            }
+        }
+    });
+
+    Object.values(serviceDb).forEach(s => {
+        const name = typeof normalizeStr === 'function' ? normalizeStr(s.name) : String(s.name || '').toUpperCase().trim();
+        if (name === "TOTAL" || name === "TOTAL_MASTER") return;
+        const gid = typeof getGroupID === 'function' ? getGroupID(s.name) : (name.includes('HABIT') || name.includes('ALOJA') ? 'HABITACION' : 'VARIOS');
+        if (gid && gid !== "OMIT" && grouped[gid]) {
+            const hasSubtotal = !!subtotalRowsFound[gid];
+            const isThisTheSubtotal = subtotalRowsFound[gid] === s;
+
+            if (!hasSubtotal || isThisTheSubtotal) {
+                for (let i = 0; i < 12; i++) {
+                    if (s.revenue) grouped[gid].revenue[i] += (s.revenue[i] || 0);
+                    if (s.rooms) grouped[gid].rooms[i] += (s.rooms[i] || 0);
+                }
+            }
+            grouped[gid].details.push(s);
+        }
+    });
+
+    return grouped;
+}
+
+// Producción de habitación por mes: ingresos de todos sus conceptos y habitaciones vendidas del hotel.
+function getRoomProduction(serviceDb) {
+    const room = getGroupedProduction(serviceDb).HABITACION;
+    return { revenue: room.revenue, rooms: getHotelRooms(serviceDb, room.rooms) };
+}

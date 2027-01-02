@@ -18,7 +18,7 @@
    Do instead: probar cada cambio de datos también como usuario no administrador y de solo lectura (`isReadOnlyUser()`). Recepción no sube datos de competencia.
 
 ## Execution & Validation
-1. **[2027-01-02] La batería ya tiene fallos previos (v2.7.168: 259 pasan, 13 fallan)**
+1. **[2027-01-02] La batería ya tiene fallos previos (v2.7.169: 261 pasan, 13 fallan)**
    Do instead: ejecutar `node --test tests/*.test.cjs` antes y después, y comparar los nombres de los fallos; solo los nuevos son regresiones. Actualizar esta cifra al arreglarlos.
 2. **[2026-12-31] Los tests recortan código de los HTML buscando comentarios y firmas de función**
    Do instead: antes de renombrar o mover una función o un comentario marcador, buscarlo en `tests/` y ajustar el test a la vez.
@@ -50,5 +50,5 @@
    Do instead: usar `syncCuposToMasterDb`; Nexus Grupos lee `daily_otb[iso].isSoldOut`, así que no quitar esa marca. Las pantallas que muestren cupos deben refrescarse con la clave `manual_cupos_v1`.
 7. **[2026-12-31] La bandeja de Expedia se vacía tras importar**
    Do instead: mantener el ciclo de 1 lectura y 1 borrado en `js/expedia-inbox.js`, e importar siempre con `analyze()`.
-8. **[2027-01-02] Producción y 360 comparten reglas de cifras en `js/production-groups.js`**
-   Do instead: habitaciones, previsión, días, capacidad, comparativa y objetivo se calculan con `getHotelRooms`, `getOtbRoomRevenue`, `getPeriodDays`, `getHotelCapacity`, `getComparableMonths` y `getBudgetTotals`; no rehacerlos en la página. Las habitaciones salen de `TOTAL_MASTER`, no de sumar conceptos.
+8. **[2027-01-02] Producción, 360, IA y Personal comparten reglas de cifras en `js/production-groups.js`**
+   Do instead: habitaciones, previsión, días, capacidad, comparativa y objetivo se calculan con `getRoomProduction`, `getHotelRooms`, `getOtbRoomRevenue`, `getPeriodDays`, `getHotelCapacity`, `getComparableMonths` y `getBudgetTotals`; no rehacerlos en la página. Las habitaciones salen de `TOTAL_MASTER`, no de sumar conceptos.

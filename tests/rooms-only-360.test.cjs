@@ -4,7 +4,7 @@ const html=fs.readFileSync(path.join(root,'Analisis360.html'),'utf8');
 function setup(){
  const ctx=vm.createContext({currentYear:'2099'});
  vm.runInContext(fs.readFileSync(path.join(root,'js/production-groups.js'),'utf8'),ctx);
- vm.runInContext(html.slice(html.indexOf('        function getGroupedProduction('),html.indexOf('        function renderKPIRow(')),ctx);
+ vm.runInContext(html.slice(html.indexOf('        const GROUP_TO_CATEGORY = {'),html.indexOf('        function renderKPIRow(')),ctx);
  vm.runInContext(html.slice(html.indexOf('        function segmentRoomRevenue('),html.indexOf('        function renderCharts(')),ctx);
  return ctx;
 }
