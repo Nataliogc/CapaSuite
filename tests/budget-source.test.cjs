@@ -3,7 +3,7 @@ const html=fs.readFileSync(path.join(__dirname,'../Analisis360.html'),'utf8');
 const code=html.slice(html.indexOf('            // BUDGET COMPARISON'),html.indexOf('            // PICK-UP MONITOR'));
 function render(hotel,year,db,nodes={}){
  const before=JSON.stringify(db);
- vm.runInNewContext(code,{hotel,currentYear:year,db,midx:-1,habRev:100,adr:50,fmt:String,document:{getElementById:id=>nodes[id]||=( {style:{}} )}});
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../js/production-groups.js'),'utf8')+code,{revpar:1,cap:108,fullDays:365,hotel,currentYear:year,db,midx:-1,habRev:100,adr:50,fmt:String,document:{getElementById:id=>nodes[id]||=( {style:{}} )}});
  assert.equal(JSON.stringify(db),before);
  return nodes;
 }

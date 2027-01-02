@@ -38,3 +38,69 @@
             }
             return "VARIOS";
         }
+
+// ---- Reglas comunes de cifras: Producción y 360 deben usar siempre estas funciones ----
+
+// Habitaciones vendidas por mes: manda el total del hotel que trae el informe. La suma de conceptos
+// (camas supletorias, salidas tarde…) solo se usa si ese mes no trae total.
+function getHotelRooms(serviceDb, conceptRooms) {
+    const master = serviceDb?.TOTAL_MASTER?.rooms || [];
+    return Array.from({ length: 12 }, (_, m) => Number(master[m]) || Number(conceptRooms?.[m]) || 0);
+}
+
+// Ingreso de habitación previsto por mes. Sin desglose no se sustituye por el total, que incluye otros servicios.
+function getOtbRoomRevenue(otb) {
+    const rooms = otb?.breakdown?.habitacion;
+    return Array.from({ length: 12 }, (_, m) => Number(rooms?.[m]) || 0);
+}
+
+// Habitaciones del hotel: las configuradas en Cargar Datos o, si no hay, las de siempre.
+function getHotelCapacity(hotel) {
+    const fallback = hotel === 'Cumbria' ? 59 : 108;
+    try {
+        const raw = typeof CapaStorage !== 'undefined' ? CapaStorage.getItem('upload_config_db_v2') : null;
+        return parseInt(JSON.parse(raw || '{}')?.options?.['rooms' + hotel]) || fallback;
+    } catch (e) { return fallback; }
+}
+
+// Días de un mes (midx 0-11) o del año completo (midx -1), con años bisiestos.
+function getPeriodDays(year, midx) {
+    const y = parseInt(year);
+    return midx === -1 ? Math.round((Date.UTC(y + 1, 0, 1) - Date.UTC(y, 0, 1)) / 86400000) : new Date(y, midx + 1, 0).getDate();
+}
+
+// Comparativa de un mes: si está a medias, el año y el mes anteriores se prorratean a los mismos días.
+function getMonthComparison(year, midx, prodYear, prodMonth, prodDay, now = new Date()) {
+    const y = parseInt(year);
+    const daysLYFull = getPeriodDays(y - 1, midx);
+    const daysLMFull = midx > 0 ? getPeriodDays(y, midx - 1) : 31;
+    const partial = y === now.getFullYear() && String(prodYear) === String(y) && midx === prodMonth
+        && prodDay > 0 && prodDay < getPeriodDays(y, midx);
+    const daysLY = partial ? Math.min(prodDay, daysLYFull) : daysLYFull;
+    const daysLM = partial ? Math.min(prodDay, daysLMFull) : daysLMFull;
+    return { partial, day: prodDay, daysLY, daysLM, fractionLY: daysLY / daysLYFull, fractionLM: daysLM / daysLMFull };
+}
+
+// Acumulado del año: meses comparables con el año anterior y qué parte de cada uno.
+function getComparableMonths(year, revenue, prodMonth, prodDay, now = new Date()) {
+    const y = parseInt(year), curY = now.getFullYear(), months = [];
+    for (let m = 0; m < 12; m++) {
+        if (!(revenue?.[m] > 0 || y < curY || (y === curY && m < now.getMonth()))) continue;
+        const days = getPeriodDays(y, m);
+        const partial = y === curY && m === prodMonth && prodDay > 0 && prodDay < days;
+        months.push({ month: m, fraction: partial ? prodDay / days : 1 });
+    }
+    return months;
+}
+
+// Objetivo de un mes o del año. El ADR anual se pondera por habitaciones: no es la media de los 12 meses.
+function getBudgetTotals(budget, midx) {
+    const months = midx === -1 ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] : [midx];
+    let rev = 0, rn = 0;
+    months.forEach(m => {
+        const r = parseFloat(budget?.rev?.[m]) || 0, adr = parseFloat(budget?.adr?.[m]) || 0;
+        rev += r;
+        rn += parseFloat(budget?.rn?.[m]) || (adr > 0 ? r / adr : 0);
+    });
+    return { rev, rn, adr: rn > 0 ? rev / rn : 0 };
+}

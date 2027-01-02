@@ -62,7 +62,7 @@ test('los datos antiguos sin lista de competidores siguen teniendo media', () =>
 });
 
 const pro = vm.createContext({ Date, Math, Array, parseInt, String });
-vm.runInContext(['getPeriodDays', 'getMonthComparison', 'getOtbPickup'].map(n => fn(read('AnalisisProduccion.html'), n)).join('\n'), pro);
+vm.runInContext(read('js/production-groups.js') + fn(read('AnalisisProduccion.html'), 'getOtbPickup'), pro);
 
 test('el año y el mes anteriores usan sus días reales, también en bisiesto', () => {
     const now = new Date(2027, 5, 15);
@@ -119,5 +119,50 @@ test('Calendario no inventa pick-up al volver a calcular sin carga anterior', ()
         const day = ctx.revenueData[iso].occupancyData[hotel];
         assert.equal(day.otb, 30);
         assert.equal(day.otb_prev, null);
+    }
+});
+
+const year = (...head) => [...head, ...Array(12 - head.length).fill(0)];
+
+test('las habitaciones vendidas son las del total del hotel, no la suma de conceptos', () => {
+    const rooms = plain(pro.getHotelRooms({ TOTAL_MASTER: { rooms: year(900, 0, 50) } }, year(1100, 80, 60)));
+    assert.deepEqual(rooms.slice(0, 4), [900, 80, 50, 0], 'solo usa los conceptos el mes que no trae total');
+    assert.deepEqual(plain(pro.getHotelRooms(undefined, undefined)), year());
+});
+
+test('la previsión de habitaciones nunca se rellena con el ingreso de otros servicios', () => {
+    assert.deepEqual(plain(pro.getOtbRoomRevenue({ revenue: year(900, 500), breakdown: { habitacion: year(700, 0) } })), year(700, 0));
+    assert.deepEqual(plain(pro.getOtbRoomRevenue({ revenue: year(900) })), year());
+});
+
+test('el objetivo anual de ADR se pondera por habitaciones', () => {
+    const budget = { rev: year(1000, 9000), rn: year(20, 100), adr: year(50, 90) };
+    const total = plain(pro.getBudgetTotals(budget, -1));
+    assert.deepEqual([total.rev, total.rn], [10000, 120]);
+    assert.ok(Math.abs(total.adr - 10000 / 120) < 1e-9);
+    assert.equal(pro.getBudgetTotals({ rev: year(1000), adr: year(50) }, 0).rn, 20);
+    assert.deepEqual(plain(pro.getBudgetTotals(null, -1)), { rev: 0, rn: 0, adr: 0 });
+});
+
+test('el acumulado del año compara el mes en curso por los mismos días', () => {
+    const months = plain(pro.getComparableMonths('2027', year(10, 10, 10), 2, 10, new Date(2027, 2, 11)));
+    assert.deepEqual(months.map(m => m.month), [0, 1, 2]);
+    assert.ok(Math.abs(months[2].fraction - 10 / 31) < 1e-9);
+    assert.equal(pro.getComparableMonths('2026', year(), 11, 31, new Date(2027, 2, 11)).length, 12);
+});
+
+test('la capacidad configurada se aplica a cada hotel por separado', () => {
+    const ctx = vm.createContext({ CapaStorage: { getItem: () => JSON.stringify({ options: { roomsGuadiana: 104 } }) } });
+    vm.runInContext(read('js/production-groups.js'), ctx);
+    assert.deepEqual([ctx.getHotelCapacity('Guadiana'), ctx.getHotelCapacity('Cumbria')], [104, 59]);
+    assert.deepEqual([pro.getHotelCapacity('Guadiana'), pro.getHotelCapacity('Cumbria')], [108, 59]);
+});
+
+test('Producción y 360 usan las mismas reglas y no conservan copias propias', () => {
+    for (const html of [read('AnalisisProduccion.html'), read('Analisis360.html')]) {
+        for (const name of ['getPeriodDays', 'getMonthComparison', 'getComparableMonths', 'getBudgetTotals', 'getOtbRoomRevenue']) {
+            assert.ok(html.includes(name + '('), name);
+            assert.ok(!html.includes('function ' + name + '('), name + ' duplicada');
+        }
     }
 });

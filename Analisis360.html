@@ -15,21 +15,21 @@
     <!-- Libraries -->
     <script src="js/chart.js"></script>
     <script src="js/state.js"></script>
-    <script src="js/storage.js?v=20270102-1528"></script>
+    <script src="js/storage.js?v=20270102-1549"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-    <script src="js/version.js?v=20270102-1528"></script>
-    <script src="js/nav.js?v=20270102-1528"></script>
+    <script src="js/version.js?v=20270102-1549"></script>
+    <script src="js/nav.js?v=20270102-1549"></script>
     <script src="js/fflate.js"></script>
-    <script src="js/price-outliers.js?v=20270102-1528"></script>
-    <script src="js/firebase-auth.js?v=20270102-1528"></script>
-    <script src="js/segment-analysis.js?v=20270102-1528"></script>
+    <script src="js/price-outliers.js?v=20270102-1549"></script>
+    <script src="js/firebase-auth.js?v=20270102-1549"></script>
+    <script src="js/segment-analysis.js?v=20270102-1549"></script>
     <script src="js/theme-manager.js"></script>
-    <script src="js/production-groups.js?v=20261001-exclude-segments"></script>
+    <script src="js/production-groups.js?v=20270102-1549"></script>
 
     <link rel="stylesheet" href="css/tokens.css">
-    <link rel="stylesheet" href="css/nav.css?v=20270102-1528">
+    <link rel="stylesheet" href="css/nav.css?v=20270102-1549">
     <style>
 
         * {
@@ -2980,7 +2980,7 @@
 
             const serviceDb = yearData.service || {};
             const grouped = (typeof getGroupedProduction === 'function') ? getGroupedProduction(serviceDb) : {};
-            const habRms = grouped["HABITACION"]?.rooms || serviceDb["TOTAL_MASTER"]?.rooms || new Array(12).fill(0);
+            const habRms = getHotelRooms(serviceDb, grouped["HABITACION"]?.rooms);
             const habRev = grouped["HABITACION"]?.revenue || new Array(12).fill(0);
 
             const segRms = new Array(12).fill(0);
@@ -3583,15 +3583,14 @@
             const otbPrevData = (yearData && yearData.otb_prev) || {};
             const otbRms = otbData.breakdown?.habitacion_rn || otbData.rooms || new Array(12).fill(0);
             const otbPrevRms = otbPrevData.breakdown?.habitacion_rn || otbPrevData.rooms || new Array(12).fill(0);
-            const otbRev = otbData.breakdown?.habitacion || otbData.revenue || new Array(12).fill(0);
-            const otbPrevRev = otbPrevData.breakdown?.habitacion || otbPrevData.revenue || new Array(12).fill(0);
+            const otbRev = getOtbRoomRevenue(otbData);
+            const otbPrevRev = getOtbRoomRevenue(otbPrevData);
 
             // 3. Extraer Datos Reales Consolidados (serviceDb y segment)
             const serviceDb = (yearData && yearData.service) || {};
             const groupedTY = (typeof getGroupedProduction === 'function') ? getGroupedProduction(serviceDb) : {};
-            const habRealRmsArr = groupedTY["HABITACION"]?.rooms || new Array(12).fill(0);
+            const habRealRmsArr = getHotelRooms(serviceDb, groupedTY["HABITACION"]?.rooms);
             const habRealRevArr = groupedTY["HABITACION"]?.revenue || new Array(12).fill(0);
-            const masterRoomsArr = serviceDb["TOTAL_MASTER"]?.rooms || new Array(12).fill(0);
 
             const segRmsArr = new Array(12).fill(0);
             const segRevArr = new Array(12).fill(0);
@@ -3627,7 +3626,6 @@
             const monthMetrics = [];
             for (let m = 0; m < 12; m++) {
                 let rRms = Number(habRealRmsArr[m]) || 0;
-                if (rRms === 0 && masterRoomsArr[m]) rRms = Number(masterRoomsArr[m]) || 0;
                 if (rRms === 0 && segRmsArr[m] > 0) rRms = segRmsArr[m];
 
                 let rRev = Number(habRealRevArr[m]) || 0;
@@ -5178,7 +5176,7 @@
                     updateDaysYTD = Math.round((Date.UTC(prodYear, prodMonth, prodDay) - Date.UTC(prodYear, 0, 0)) / 86400000);
                 }
                 const currentRealYear = new Date().getFullYear();
-                elapsedDays = (parseInt(year) < currentRealYear) ? 365 : (dailyDaysYTD > 0 ? dailyDaysYTD : (updateDaysYTD > 0 ? updateDaysYTD : 1));
+                elapsedDays = (parseInt(year) < currentRealYear) ? getPeriodDays(year, -1) : (dailyDaysYTD > 0 ? dailyDaysYTD : (updateDaysYTD > 0 ? updateDaysYTD : 1));
                 if (elapsedDays === 0) elapsedDays = 1;
             } else {
                 let daysInM = monthDaysRecorded[midx];
@@ -5409,11 +5407,12 @@
                 return m < curMonth;
             };
 
-            const otbHabRevArr = otbData.breakdown?.habitacion || new Array(12).fill(0);
+            const otbHabRevArr = getOtbRoomRevenue(otbData);
             const missingRoomBreakdown = !otbData.breakdown?.habitacion && (otbData.revenue || []).some((v, m) =>
                 v !== 0 && (midx === -1 || midx === m) && (mode === 'otb' || (mode === 'projected' && !isMonthClosed(m))));
             const otbHabRmsArr = otbData.breakdown?.habitacion_rn || otbData.rooms || new Array(12).fill(0);
 
+            const realRmsArr = getHotelRooms(serviceDb, groupedTY.HABITACION?.rooms);
             let realHabRevTotal = 0, realHabRmsTotal = 0;
             let projHabRevTotal = 0, projHabRmsTotal = 0;
             let otbHabRevTotal = 0, otbHabRmsTotal = 0;
@@ -5422,10 +5421,7 @@
                 if (midx !== -1 && m !== midx) continue;
 
                 const rRev = groupedTY.HABITACION?.revenue?.[m] || 0;
-                let rRms = groupedTY.HABITACION?.rooms?.[m] || 0;
-                if (rRms === 0 && serviceDb["TOTAL_MASTER"]?.rooms?.[m]) {
-                    rRms = serviceDb["TOTAL_MASTER"].rooms[m];
-                }
+                const rRms = realRmsArr[m];
 
                 const oRev = otbHabRevArr[m] || 0;
                 const oRms = otbHabRmsArr[m] || 0;
@@ -5535,7 +5531,7 @@
 
             const monthNames = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
             const shortMonths = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
-            const hotelRooms = hotel === 'Cumbria' ? 59 : 108;
+            const hotelRooms = getHotelCapacity(hotel);
             const now = new Date();
             const curY = now.getFullYear();
             const curM = now.getMonth();
@@ -5544,14 +5540,14 @@
             // 1. Production (Real + OTB)
             const grouped = getGroupedProduction(data.service);
             const realHabRev = grouped["HABITACION"]?.revenue || new Array(12).fill(0);
-            const realHabRN = grouped["HABITACION"]?.rooms || data.service?.["TOTAL_MASTER"]?.rooms || new Array(12).fill(0);
+            const realHabRN = getHotelRooms(data.service, grouped["HABITACION"]?.rooms);
 
-            const otbRev = data.otb?.breakdown?.habitacion || data.otb?.revenue || new Array(12).fill(0);
+            const otbRev = getOtbRoomRevenue(data.otb);
             const otbRN = data.otb?.breakdown?.habitacion_rn || data.otb?.rooms || new Array(12).fill(0);
 
             // 2. Budget
             const budgetKey = `custom_budget_${year}`;
-            const budgetObj = (db[hotel] && db[hotel][budgetKey]) || (db[hotel] && db[hotel]['custom_budget']) || (typeof DEFAULT_BUDGETS !== 'undefined' && DEFAULT_BUDGETS[hotel] && DEFAULT_BUDGETS[hotel][year]);
+            const budgetObj = (db[hotel] && db[hotel][budgetKey]) || (typeof DEFAULT_BUDGETS !== 'undefined' && DEFAULT_BUDGETS[hotel] && DEFAULT_BUDGETS[hotel][year]);
             const budgetRev = (budgetObj && budgetObj.rev && budgetObj.rev.some(v => v > 0)) ? budgetObj.rev : null;
 
             // 3. Previous Year Benchmark
@@ -5575,8 +5571,8 @@
 
                 const rRev = realHabRev[m] || 0;
                 const oRev = otbRev[m] || 0;
-                // In closed months, actual revenue; in open/current, projection (Real + OTB or max)
-                const sold = isPassed ? rRev : (isCurrent ? (rRev + oRev) : Math.max(rRev, oRev));
+                // Mes cerrado: real. Mes abierto: real + previsión, igual que la cabecera y Producción.
+                const sold = isPassed ? rRev : (rRev + oRev);
                 const target = budgetRev ? (budgetRev[m] || 0) : (prevHabRev[m] ? prevHabRev[m] * 1.05 : 0);
                 const prevRev = prevHabRev[m] || 0;
 
@@ -5927,19 +5923,10 @@
             const habRev = habData.revenue;
             const totalRms = habData.rooms;
             const adr = totalRms > 0 ? (habRev / totalRms) : 0;
-            const cap = (hotel === "Cumbria" ? 59 : 108);
+            const cap = getHotelCapacity(hotel);
 
-            let days = 365;
-            if (mode === 'real') {
-                days = elapsedDays;
-            } else {
-                if (midx === -1) {
-                    days = 365;
-                } else {
-                    const yNum = parseInt(currentYear);
-                    days = new Date(yNum, midx + 1, 0).getDate();
-                }
-            }
+            const fullDays = getPeriodDays(currentYear, midx);
+            let days = mode === 'real' ? elapsedDays : fullDays;
             if (days <= 0) days = 1;
 
             const occ = (totalRms / (cap * days)) * 100;
@@ -5960,9 +5947,9 @@
             const occSubEl = document.getElementById('kpi-occ-sublabel');
             if (occSubEl) {
                 if (mode === 'real') {
-                    occSubEl.innerText = midx === -1 ? `Día ${Math.floor(elapsedDays)} de 365 (YTD)` : `${Math.floor(elapsedDays)} de ${days} días (YTD)`;
+                    occSubEl.innerText = midx === -1 ? `Día ${Math.floor(elapsedDays)} de ${fullDays} (YTD)` : `${Math.floor(elapsedDays)} de ${fullDays} días (YTD)`;
                 } else if (mode === 'projected') {
-                    occSubEl.innerText = midx === -1 ? `Proy. 365 días (${fmtNum(totalRms)} RN)` : `Proy. ${monthNames[midx]} (${days} d · ${fmtNum(totalRms)} RN)`;
+                    occSubEl.innerText = midx === -1 ? `Proy. ${fullDays} días (${fmtNum(totalRms)} RN)` : `Proy. ${monthNames[midx]} (${days} d · ${fmtNum(totalRms)} RN)`;
                 } else {
                     occSubEl.innerText = midx === -1 ? `Cartera OTB (${fmtNum(totalRms)} RN)` : `OTB ${monthNames[midx]} (${fmtNum(totalRms)} RN)`;
                 }
@@ -5981,33 +5968,31 @@
 
             // VS LAST YEAR (Real 2025)
             const prevYear = String(parseInt(currentYear) - 1);
+            // Sin año anterior no hay comparativa: no dejar en pantalla la del hotel o año consultado antes
+            document.getElementById('kpi-rev-vs-prev').innerText = `Sin datos de ${prevYear} para comparar`;
             if (db[hotel][prevYear] && db[hotel][prevYear].service) {
                 const groupedLY = getGroupedProduction(db[hotel][prevYear].service);
                 const pyRevArr = groupedLY.HABITACION?.revenue || [];
                 
                 if (pyRevArr && pyRevArr.length > 0) {
                     let pyRev = 0;
-                    if (midx === -1) {
-                        if (mode === 'real') {
-                            const now = new Date();
-                            const curM = now.getMonth();
-                            for (let i = 0; i < 12; i++) {
-                                if (i < curM) pyRev += (pyRevArr[i] || 0);
-                                else if (i === curM && elapsedInfo.prodDay > 0) {
-                                    const dim = new Date(parseInt(prevYear), i + 1, 0).getDate();
-                                    pyRev += (pyRevArr[i] || 0) * (elapsedInfo.prodDay / dim);
-                                }
-                            }
-                        } else {
-                            pyRev = pyRevArr.reduce((a, b) => a + b, 0);
-                        }
+                    let sameDays = false;
+                    if (mode !== 'real') {
+                        pyRev = midx === -1 ? pyRevArr.reduce((a, b) => a + b, 0) : (pyRevArr[midx] || 0);
+                    } else if (midx === -1) {
+                        getComparableMonths(currentYear, yearData.service?.TOTAL_MASTER?.revenue, elapsedInfo.prodMonth, elapsedInfo.prodDay)
+                            .forEach(({ month, fraction }) => { pyRev += (pyRevArr[month] || 0) * fraction; });
                     } else {
-                        pyRev = pyRevArr[midx] || 0;
+                        const comp = getMonthComparison(currentYear, midx, elapsedInfo.prodYear, elapsedInfo.prodMonth, elapsedInfo.prodDay);
+                        sameDays = comp.partial;
+                        pyRev = (pyRevArr[midx] || 0) * comp.fractionLY;
                     }
 
                     const grow = pyRev > 0 ? ((habRev - pyRev) / pyRev * 100) : 0;
-                    const badgeText = mode === 'real' ? 'vs Año Ant. (YTD)' : 'vs Año Anterior';
-                    document.getElementById('kpi-rev-vs-prev').innerHTML = `<span style="color:${grow >= 0 ? 'var(--secondary)' : '#ef4444'}">${grow >= 0 ? '↗' : '↘'} ${Math.abs(grow).toFixed(1)}%</span> ${badgeText} <span style="font-size:0.75rem; color:var(--text-muted); font-weight:normal; margin-left:4px;">(Acum: ${fmt(pyRev)})</span>`;
+                    if (pyRev > 0) {
+                        const badgeText = mode === 'real' ? (sameDays ? `vs Año Ant. (a día ${elapsedInfo.prodDay})` : 'vs Año Ant. (YTD)') : 'vs Año Anterior';
+                        document.getElementById('kpi-rev-vs-prev').innerHTML = `<span style="color:${grow >= 0 ? 'var(--secondary)' : '#ef4444'}">${grow >= 0 ? '↗' : '↘'} ${Math.abs(grow).toFixed(1)}%</span> ${badgeText} <span style="font-size:0.75rem; color:var(--text-muted); font-weight:normal; margin-left:4px;">(Acum: ${fmt(pyRev)})</span>`;
+                    }
                 }
             }
 
@@ -6043,11 +6028,12 @@
 
             if (budget && budget.rev) {
                 document.getElementById('budget-source').textContent = budgetSource;
-                const bRev = midx === -1 ? budget.rev.reduce((a, b) => a + b, 0) : budget.rev[midx];
-                const bAdr = midx === -1 ? (budget.adr.reduce((a, b) => a + b, 0) / 12) : budget.adr[midx];
+                const { rev: bRev, adr: bAdr } = getBudgetTotals(budget, midx);
+                const bRevpar = bRev / (cap * fullDays);
                 
                 const pctRev = bRev > 0 ? Math.min(100, (habRev / bRev * 100)) : 0;
                 const pctAdr = bAdr > 0 ? Math.min(100, (adr / bAdr * 100)) : 0;
+                const pctRevpar = bRevpar > 0 ? (revpar / bRevpar * 100) : 0;
                 
                 document.getElementById('budget-target-rev').innerText = `(Obj: ${fmt(bRev)})`;
                 document.getElementById('budget-target-rev').title = budgetSource;
@@ -6059,7 +6045,7 @@
                 document.getElementById('budget-bar-adr').style.width = pctAdr + '%';
                 document.getElementById('budget-pct-adr').innerText = Math.round(adr / bAdr * 100) + '%';
                 
-                document.getElementById('budget-bar-revpar').style.width = pctRev + '%';
+                document.getElementById('budget-bar-revpar').style.width = Math.min(100, pctRevpar) + '%';
 
                 let yieldLevel = "Media";
                 let yieldCol = "var(--accent)";
@@ -6067,7 +6053,7 @@
                 else if (pctAdr < 90) { yieldLevel = "Baja (Alerta)"; yieldCol = "#ef4444"; }
                 
                 document.getElementById('kpi-adr-vs-prev').innerHTML = `<span style="color:${yieldCol}">⚡</span> Yield Intensity: <span style="color:${yieldCol}">${yieldLevel}</span>`;
-                document.getElementById('budget-pct-revpar').innerText = pctRev.toFixed(0) + '% del ideal';
+                document.getElementById('budget-pct-revpar').innerText = pctRevpar.toFixed(0) + '% del objetivo';
             } else {
                 document.getElementById('budget-target-rev').innerText = '';
                 document.getElementById('budget-source').textContent = 'Sin presupuesto para este hotel y año';
@@ -6105,8 +6091,10 @@
             let comparedDays = 0;
 
             const roomsHelper = entry => entry !== null && typeof entry === 'object' ? entry.rooms : entry;
-            const revHelper = entry => {
+            const roomRevenueOf = entry => entry?.breakdown?.habitacion;
+            const revHelper = (entry, byRooms) => {
                 if (entry === null || entry === undefined) return 0;
+                if (byRooms) return roomRevenueOf(entry);
                 if (typeof entry === 'object') {
                     const r = entry.revenue !== undefined ? entry.revenue : entry.accommodation;
                     return Number.isFinite(r) ? r : 0;
@@ -6135,8 +6123,10 @@
                         comparable = false;
                         return;
                     }
-                    const cR = revHelper(currOtb[date]);
-                    const pR = revHelper(prevOtb[date]);
+                    // Ingreso de habitación cuando ambas cargas lo desglosan; si no, el mismo criterio en las dos
+                    const byRooms = Number.isFinite(roomRevenueOf(currOtb[date])) && Number.isFinite(roomRevenueOf(prevOtb[date]));
+                    const cR = revHelper(currOtb[date], byRooms);
+                    const pR = revHelper(prevOtb[date], byRooms);
 
                     comparedDays++;
                     totalPickup += (c - p);
@@ -6157,8 +6147,9 @@
                 if (midx !== -1) {
                     const cR = yearData.otb.rooms?.[midx] || 0;
                     const pR = yearData.otb_prev.rooms?.[midx] || 0;
-                    const cV = yearData.otb.breakdown?.habitacion?.[midx] || yearData.otb.revenue?.[midx] || 0;
-                    const pV = yearData.otb_prev.breakdown?.habitacion?.[midx] || yearData.otb_prev.revenue?.[midx] || 0;
+                    const byRooms = !!(yearData.otb.breakdown?.habitacion && yearData.otb_prev.breakdown?.habitacion);
+                    const cV = (byRooms ? yearData.otb.breakdown.habitacion : yearData.otb.revenue)?.[midx] || 0;
+                    const pV = (byRooms ? yearData.otb_prev.breakdown.habitacion : yearData.otb_prev.revenue)?.[midx] || 0;
                     if (cR > 0 || pR > 0 || cV > 0 || pV > 0) {
                         totalPickup = cR - pR;
                         totalPickupRev = cV - pV;
@@ -6169,8 +6160,9 @@
                 } else {
                     const cRArr = yearData.otb.rooms || [];
                     const pRArr = yearData.otb_prev.rooms || [];
-                    const cVArr = yearData.otb.breakdown?.habitacion || yearData.otb.revenue || [];
-                    const pVArr = yearData.otb_prev.breakdown?.habitacion || yearData.otb_prev.revenue || [];
+                    const byRooms = !!(yearData.otb.breakdown?.habitacion && yearData.otb_prev.breakdown?.habitacion);
+                    const cVArr = (byRooms ? yearData.otb.breakdown.habitacion : yearData.otb.revenue) || [];
+                    const pVArr = (byRooms ? yearData.otb_prev.breakdown.habitacion : yearData.otb_prev.revenue) || [];
                     const sum = arr => arr.reduce((a, b) => a + (Number(b) || 0), 0);
                     const cR = sum(cRArr);
                     const pR = sum(pRArr);
@@ -6232,10 +6224,11 @@
             }
 
             // BUDGET OCCUPANCY (Progress Bar)
-            const occTarget = 75;
+            // El objetivo sale del presupuesto, como en Producción; sin presupuesto se mantiene el 75 %
+            const occTarget = (getBudgetTotals(budget, midx).rn / (cap * fullDays) * 100) || 75;
             const pctOcc = Math.min(100, (occ / occTarget * 100));
             document.getElementById('budget-bar-occ').style.width = pctOcc + '%';
-            document.getElementById('budget-pct-occ').innerText = Math.round(occ) + '%';
+            document.getElementById('budget-pct-occ').innerText = `Obj: ${occTarget.toFixed(1).replace('.', ',')}% (${Math.round(occ / occTarget * 100)}%)`;
 
             // 5. CÁLCULO DE COSTES Y MARGEN NETO DE HABITACIÓN
             const roomCosts = getRoomCosts(hotel);
@@ -6685,9 +6678,10 @@
                     const yearData = db[currentHotel]?.[currentYear] || {};
                     const groupedTY = getGroupedProduction(yearData.service || {});
                     const otbData = yearData.otb || { revenue: new Array(12).fill(0), rooms: new Array(12).fill(0), breakdown: {} };
-                    const otbHabRevArr = otbData.breakdown?.habitacion || new Array(12).fill(0);
+                    const otbHabRevArr = getOtbRoomRevenue(otbData);
                     const otbHabRmsArr = otbData.breakdown?.habitacion_rn || otbData.rooms || new Array(12).fill(0);
-                    const cap = (currentHotel === 'Cumbria' ? 59 : 108);
+                    const cap = getHotelCapacity(currentHotel);
+                    const realRmsArr = getHotelRooms(yearData.service, groupedTY.HABITACION?.rooms);
 
                     const now = new Date();
                     const curY = now.getFullYear();
@@ -6702,10 +6696,7 @@
                     const curMonthlyRN = new Array(12).fill(0);
                     for (let m = 0; m < 12; m++) {
                         const rRev = groupedTY.HABITACION?.revenue?.[m] || 0;
-                        let rRms = groupedTY.HABITACION?.rooms?.[m] || 0;
-                        if (rRms === 0 && yearData.service?.["TOTAL_MASTER"]?.rooms?.[m]) {
-                            rRms = yearData.service["TOTAL_MASTER"].rooms[m];
-                        }
+                        const rRms = realRmsArr[m];
                         const oRev = otbHabRevArr[m] || 0;
                         const oRms = otbHabRmsArr[m] || 0;
 
@@ -6730,7 +6721,7 @@
                     const bMonthlyAdr = budget.adr || new Array(12).fill(0);
                     const bMonthlyRN = new Array(12).fill(0);
                     for (let m = 0; m < 12; m++) {
-                        bMonthlyRN[m] = bMonthlyAdr[m] > 0 ? Math.round(bMonthlyRev[m] / bMonthlyAdr[m]) : 0;
+                        bMonthlyRN[m] = getBudgetTotals(budget, m).rn;
                     }
 
                     let curRevTarget = 0, curRNTarget = 0, curAdrTarget = 0, curRevparTarget = 0;
@@ -6740,7 +6731,7 @@
                         curRevTarget = curMonthlyRev.reduce((a, b) => a + b, 0);
                         curRNTarget = curMonthlyRN.reduce((a, b) => a + b, 0);
                         curAdrTarget = curRNTarget > 0 ? (curRevTarget / curRNTarget) : 0;
-                        const daysYear = 365;
+                        const daysYear = getPeriodDays(currentYear, -1);
                         curRevparTarget = (cap * daysYear) > 0 ? (curRevTarget / (cap * daysYear)) : 0;
 
                         bRevTarget = bMonthlyRev.reduce((a, b) => a + b, 0);
@@ -6756,7 +6747,7 @@
 
                         bRevTarget = bMonthlyRev[midx] || 0;
                         bRNTarget = bMonthlyRN[midx] || 0;
-                        bAdrTarget = bMonthlyAdr[midx] || 0;
+                        bAdrTarget = getBudgetTotals(budget, midx).adr;
                         bRevparTarget = (cap * mDays) > 0 ? (bRevTarget / (cap * mDays)) : 0;
                     }
 
